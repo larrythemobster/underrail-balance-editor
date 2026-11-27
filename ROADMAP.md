@@ -1,0 +1,10 @@
+# Roadmap
+
+The initial mechanic list guides experiments. It is not the product specification.
+
+1. **Identify the build.** Run the normal game once to install its redistributables. Close it and record store, build ID, DLC evidence, file version, PE/CLR metadata, SHA-256 and MVID. Take a verified-clean backup outside the game directory. Make an isolated working copy and account for shared save paths and cloud sync before launching it.
+2. **Trace three effects without changing files.** Start with an early unique weapon with a known base damage, one feat with a measurable numeric effect, and the global AP refresh as a candidate. Compare tooltip, attack resolution and player/NPC paths. Find the generated weapon path with a fixed blueprint, components and quality. Mark observations that still require an in-game test.
+3. **Prove the bootstrap.** Test a no-op x86 .NET Framework launcher/plugin pair against the copied build if metadata supports it. Capture startup and shutdown; compare the unmodified and modded executable hashes. Test on a vanilla and a modded run. Compare with the upstream loader and document exact pins. Do not work around a required change to the storefront binary.
+4. **Test one change at a time.** Change the known weapon's base range of damage, then the feat effect, then the global mechanic. Keep a deterministic baseline or use repeated trials for effects with randomness. Check tooltip/gameplay agreement, no duplicate application, vanilla relaunch, modded save and reload from a disposable slot, then vanilla reload. Compare installed file hashes after each experiment.
+5. **Make the gate strict.** Reject an unknown hash, ambiguous target, missing required DLC or invalid config before any patch runs. Treat one changed DLL as a new build. Remap manually and repeat the three tests before updating the allowlist.
+6. **Build the editor once the proof holds.** Ask the client for the full scope first. Add typed configuration, editor validation, vanilla/modded launch and per-build compatibility status. Only expose mechanics tested on an explicitly supported build.
