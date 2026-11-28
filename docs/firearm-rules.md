@@ -71,3 +71,62 @@ including normal shots, burst/special attacks where applicable, NPC use,
 merchant/loot generation and save rollback. Add individual model matching,
 critical chance/damage, range and accuracy only after tracing their read
 paths. Do not ship this as fully validated support.
+
+## Live recipe catalog verification
+
+The modern production profile was loaded in Anode. The existing saved Q60
+Hawker displayed 23-37 mechanical damage and 10 base AP (175%, absolute AP
+10). The test-only fixture now accepts the marker value "catalog", which
+constructs each frame/barrel combination at quality 40 using the real game's
+recipes and logs the actual weapon tooltip. Snipers use the ordinary scope.
+It does not insert items into the inventory or modify any saves.
+
+Use this specific temporary test profile to reproduce the catalog check:
+
+```ini
+schemaVersion=1
+[category:pistol]
+damagePercent=125
+baseAttackAp=14
+[subtype:Pistol_5]
+damagePercent=175
+baseAttackAp=10
+[category:smg]
+damagePercent=125
+[category:assaultRifle]
+damagePercent=125
+[category:sniper]
+damagePercent=125
+```
+
+Build and install the separate PistolGameplayFixture in the isolated game
+copy, write "catalog" into its enable marker, launch via Anode, load Modtest,
+and hover a weapon. Verify the fresh BepInEx log with:
+
+```powershell
+./tests/verify-firearm-catalog.ps1 -LogPath <fresh LogOutput.log>
+```
+
+All 33 valid recipe outputs were checked against the stored mechanical damage
+bounds and AP using the exact configured rules. Every one matched, covering
+all 13 firearm subtypes. Invalid frame/barrel pairings did not produce an
+item. This establishes actual asset-backed recipe and tooltip behavior;
+normal shots, burst attacks, NPC behavior, and AP overrides for non-pistols
+are not yet verified in live combat.
+
+| Family | Recipe outputs | Observed model family keys |
+| --- | ---: | --- |
+| Pistol | 9 | pistol.1 Hawker; pistol.2 Hammerer; pistol.3 Neo Luger; pistol.4 Falchion |
+| SMG | 7 | smg.1 Jaguar; smg.2 Steel Cat; smg.3 Jackrabbit; smg.4 Impala |
+| Assault rifle | 9 | rifle.1 Marauder; rifle.2 Huszar; rifle.3 Hornet; rifle.4 Chimera |
+| Sniper rifle | 8 | sniper.1 Corsair; sniper.2 Harbinger; sniper.3 Reaper; sniper.4 Spearhead |
+
+The serialized visual-model getter bk3.a3 (token 060089DE, IL SHA-256
+f2c628b39c5cbf77aac3565ff7a6980da3f8bf421b1b1fbb49bcd7c91ecee85f)
+returns the model key; the next numeric segment identifies caliber and
+sniper keys also carry a scope segment. These are candidates for stable
+model selectors, not yet implemented. Confirm enhancement suffix handling
+and whether unique/predefined weapons share keys before enabling such rules.
+
+Fixture removed after the test; all four original save slots were verified
+unchanged against their backup. Full raw catalog evidence is local only.
