@@ -1,0 +1,54 @@
+﻿using System;
+using System.Globalization;
+using System.IO;
+
+namespace UnderrailBalance.Plugin
+{
+    // Independent opt-in experimental profile; existing schema 2 weapon profiles stay unchanged.
+    internal sealed class PistolSettings
+    {
+        internal readonly int? DamagePercent;
+        internal readonly int? BaseAttackAp;
+
+        internal PistolSettings(int? damagePercent, int? baseAttackAp)
+        {
+            DamagePercent = damagePercent;
+            BaseAttackAp = baseAttackAp;
+        }
+
+        internal static PistolSettings Read(Stream stream)
+        {
+            if (stream.Length > 1024) throw new InvalidDataException("Pistol profile exceeds 1024 bytes.");
+            bool schema = false;
+            int? damage = null, ap = null;
+            using (var reader = new StreamReader(stream))
+            {
+                string line;
+                while ((line = reader.ReadLine()) != null)
+                {
+                    line = line.Trim();
+                    if (line.Length == 0 || line[0] == '#') continue;
+                    if (!schema)
+                    {
+                        if (line != "schemaVersion=1") throw new InvalidDataException("Expected pistol schemaVersion=1.");
+                        schema = true;
+                        continue;
+                    }
+                    int pos = line.IndexOf('=');
+                    int value;
+                    if (pos < 1 || !int.TryParse(line.Substring(pos + 1).Trim(), NumberStyles.None,
+                        CultureInfo.InvariantCulture, out value))
+                        throw new InvalidDataException("Expected key=integer.");
+                    switch (line.Substring(0, pos).Trim())
+                    {
+                        case "damagePercent" when !damage.HasValue && value >= 25 && value <= 300: damage = value; break;
+                        case "baseAttackAp" when !ap.HasValue && value >= 1 && value <= 50: ap = value; break;
+                        default: throw new InvalidDataException("Unknown, duplicate or out-of-range pistol setting: " + line);
+                    }
+                }
+            }
+            if (!schema) throw new InvalidDataException("Missing pistol schema.");
+            return new PistolSettings(damage, ap);
+        }
+    }
+}

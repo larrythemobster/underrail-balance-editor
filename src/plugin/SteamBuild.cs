@@ -79,7 +79,7 @@ namespace UnderrailBalance.Plugin
             return new SteamBuild(load, getDamage, getType, getAp, setAp, ctor, mechanical);
         }
 
-        private static MethodBase Verify(Module module, int token, string expectedHash)
+        internal static MethodBase Verify(Module module, int token, string expectedHash)
         {
             var method = module.ResolveMethod(token);
             var bytes = method.GetMethodBody()?.GetILAsByteArray();

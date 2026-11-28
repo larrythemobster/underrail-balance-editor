@@ -24,3 +24,28 @@ On this build the player pistol recipe and the generated pistol route share a st
 Crafted pistols store their computed base ranges in their own definition. Unlike the predefined item path, the recipe alone cannot change a pistol that already exists in a save. Test two frame qualities with fixed components and compare preview, inventory, and actual attacks. Then reload an old pistol and compare it with a newly crafted one. The exact vendor and loot paths that use this generator still need tracing.
 
 PC gameplay control: using the same `5mm Hawker` blueprint, 5 mm barrel, and test character, quality-20 and quality-60 Hawker frames yielded base mechanical damage of 10–17 and 13–21 respectively. The inventory tooltip matched the crafting preview for each item. Base attack AP was 16 for both. The predefined-weapon plugin was loaded but does not target the Hawker. These are vanilla recipe results; a crafting override, attack comparison and save/reload were not tested.
+
+## Experimental read-site mapping (2026-11-28)
+
+The exact same executable SHA-256 and MVID above were rechecked. The recipe
+method ezh.by (token 06009B9D) produces an independent weapon definition;
+coj.rf (06002EA8) delegates generated pistols through this recipe. The recipe
+uses the live damage list for construction. The definition serializer writes
+the underlying damage list and base AP directly. The experimental approach
+avoids the recipe, serialization, and global getter patches.
+
+| Role | Method | Token | IL SHA-256 |
+| --- | --- | --- | --- |
+| Weapon subtype | bke.ae | 06008963 | b74d0ff6fd0b7a82ec82ad395481450d49462d6f94205bd7a7efb7fc1218729c |
+| Range lower bound | a1q.a | 06009D95 | 50b4bc3fcf9adfb83e035436a7fd94d71179645d14cf54dbc0adc57eed8e08fe |
+| Range upper bound | a1q.b | 06009D97 | 4db8f7e463d4808d3a02ef16fbea069ed9ea15746bae20b3ac47bdb6a47a3aa4 |
+| Weapon tooltip (5 damage, 1 AP read) | cq4.g | 0600BEF2 | be029b6012a5dd66323e7d15c8a04001554976be4cbf4089e09c6890138abc01 |
+| Combat damage (1 damage read) | euf.a | 06009D27 | 512e991ba69c5480b4db40da4df4c250de58abb740730e9bea782c271fd19f68 |
+| Alternate combat damage (1 damage read) | euf.a | 06009D2B | 443c6e14d06abc683f8ea39fd508fc34133acb8704963688d482685c5f834029 |
+| Action AP calculation (1 AP read) | dcu.av | 06009CB1 | eba0a4450e4fc07dd013c97560170509b89da1bde7ff52674f3045577686149d |
+
+Each call-site count is checked during Harmony transpilation. Any mismatched
+mapping disables the experimental plugin. The chosen subtype is Pistol_5,
+rather than an unverified Hawker model identifier. Other possible read sites
+include AI evaluations er2.c, ek6.c, feat dnd.cy and DPS helper euf.e; these
+are not patched yet. No claim of comprehensive weapon support is made.

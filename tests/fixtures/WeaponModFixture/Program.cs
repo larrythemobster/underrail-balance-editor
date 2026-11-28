@@ -26,6 +26,8 @@ namespace WeaponModFixture
         }
 
         public DamageType GetDamageType() { return Type; }
+        public int GetMinimum() { return Minimum; }
+        public int GetMaximum() { return Maximum; }
     }
 
     public class Definition { }
@@ -157,6 +159,7 @@ namespace WeaponModFixture
             Load(wrongRange, "weapons/jackknife");
             ExpectRange((DamageRange)wrongRange.Damage[0], DamageType.Mechanical, 5, 9, "List with wrong range type changed.");
             Assert(notices.Count == 3, "Expected two successes and one shape warning, got " + notices.Count);
+            PistolFixture.Run();
             Console.WriteLine("WeaponModFixture passed");
         }
     }
