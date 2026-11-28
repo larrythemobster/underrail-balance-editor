@@ -1,39 +1,33 @@
-# Development progress
+﻿# Development progress
 
-## Current milestone: crafted/generated pistol runtime reads
+## Current milestone: crafted/generated pistol runtime reads — validated for 5mm Hawker
 
-- Existing predefined Jackknife damage and Boning Knife AP behavior remains
-  documented in docs/weapon-mod.md.
-- Existing plugin and fixtures build: zero warnings/errors.
-- Synthetic Harmony fixture and exact-game assembly probes: passed.
-- Exact-game pistol probe: all four production transpilers installed; expected
-  scaled mechanical ranges and AP returned by real weapon-type read helpers,
-  while backing values, unrelated caliber and repeated reads remained correct.
-- Anode interactive game launch and Modtest load: passed.
-- Real game recipe outputs for two Hawkers: passed.
-- Live inventory and tooltip verification: Q20 15–26 / 12 AP and Q60
-  20–32 / 12 AP; stored vanilla values 10–17 / 16 and 13–21 / 16.
-  Unmodified Boning Knife remained 5–10 / 12 AP.
-- Test-only fixture inserted two recipe outputs into Modtest's in-memory
-  inventory. It is separate from the production DLL, opt-in, exact-build
-  gated and name-gated. Remove its enable marker before creating a disposable save.
-- Local backup of the four Modtest slots exists in UnderrailBalanceEditor.
-  Original installation is unchanged. The game copy is not a verified
-  clean Steam installation.
-- Live equipped Q60 Hawker normal attack cost: 11 AP (12 base); actual shot not yet observed.
-- Save/reload and rollback passed: named disposable slot ubetest created after removing fixture marker. Both pistols restored vanilla damage and 16 AP in direct unmodded launch, then reapplied 150%/12 AP with production plugin alone.
-- Original four save slots were compared by SHA-256 with backup and were unchanged.
-- Still unverified: normal crafting screen preview, actual firearm damage
-  and AP deduction, generated vendor/loot items, existing weapon save/reload,
-  and vanilla reload with the profile disabled.
+- Predefined Jackknife damage and Boning Knife AP verified previously.
+- Synthetic and exact-game assembly smoke tests passed.
+- Real game recipe outputs and inventory tooltips verified for quality 20 and 60.
+- Normal crafting UI previews: Q20 15-26 damage / 12 AP, Q60 20-32 / 12 AP.
+- Q20 created normally using Create; resulting item matched preview.
+- Q60 UI creation not attempted: requires 49 Mechanics; recipe fixture verified output.
+- Equipped Q60 calculated attack cost: 11 AP with 12 base.
+- Actual combat: modded shots consumed 11 AP each (50 -> 39 -> 28)
+  and dealt 53 critical and 25 non-critical mechanical damage.
+- Vanilla control: 15 AP per shot (50 -> 35 -> 20), one miss and 20
+  non-critical mechanical damage. Random damage rolls are not matched.
+- Save rollback passed for both quality levels using ubetest; vanilla restored
+  original damage and base AP, and production plugin alone reapplied changes.
+- All four original save slots SHA-256 verified unchanged.
+- Fixture removed from game copy; current game launch is vanilla.
+- Working copy is not a verified clean Steam installation.
 
 ## Next action
 
-Load ubetest (two fully loaded Hawkers, production plugin only). Compare actual firearm attacks and AP consumption with vanilla from the same disposable save. Confirm the normal crafting screen separately. Do not generalize to other calibers before these checks.
+Generalize the weapon rules and test additional weapon subtypes incrementally.
+Keep game-specific mappings separate, preserve stored definitions, and check
+vendor/loot generated items. DOMINATING and clean Steam tests remain open.
+See docs/pistol-mod.md for exact evidence, screenshots and fixture instructions.
 
-Anode: use interactive launch (anode run) for game visibility and screenshot
-inspection. The game cursor is vertically scaled in the current windowed
-configuration; verify hover positions. Audio is not needed.
+Anode: use interactive launch (anode run); verify cursor hover because
+windowed coordinates are vertically scaled. Audio is unnecessary.
 
 Repeat headless checks with PowerShell 7:
 
@@ -42,7 +36,3 @@ Repeat headless checks with PowerShell 7:
 . ./scripts/weapon-mod-tools.ps1
 ./tests/weapon-mod-smoke.ps1 -DotNet $DotNet -LoaderRoot (Get-WeaponModLoader) -GameAssembly C:\Games\Underrail\underrail.exe
 ```
-
-Important source: src/plugin/PistolPlugin.cs, PistolReadPatch.cs,
-PistolSettings.cs, tests/fixtures/WeaponModFixture/PistolGameProbe.cs,
-tests/fixtures/PistolGameplayFixture/Fixture.cs and docs/pistol-mod.md.

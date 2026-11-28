@@ -2,7 +2,7 @@
 
 Status: experimental, disabled unless explicitly configured. Tested in a synthetic
 x86 Harmony fixture and installed successfully in the mapped local game process.
-Actual recipe construction and inventory tooltips are now verified (see below). Normal crafting-screen preview, attack damage and AP deduction are not yet verified. Save/reload and rollback are verified below.
+Actual recipe construction and inventory tooltips are now verified (see below). Normal crafting-screen preview, live firearm damage, actual AP deduction and save/reload are verified below.
 
 ## Profile
 
@@ -127,3 +127,46 @@ combat-loaded-equipped.png. SHA-256 comparison of all files in the four
 previous save slots against the backup confirmed they were unchanged.
 The fixture was not loaded during either reload. No actual shot or AP
 deduction was verified yet.
+
+## Live crafting screen and firearm combat validation
+
+The opt-in test fixture marker can contain "craft" to supply the Pistol
+blueprint, Hawker frames of quality 20 and 60, and two 5mm barrels, in addition
+to the two loaded fixture pistols. This does not alter the production mod.
+Using the normal UI, downloaded the blueprint, opened Crafting and selected
+both frame qualities with a 5mm barrel. Q20 showed 15-26 mechanical damage
+and 12 base AP; Q60 showed 20-32 and 12 base AP. The Q20 preview had
+Mechanics 15 and was craftable; clicked Create and inspected the resulting
+weapon, which matched the preview exactly. Q60 preview was verified but its
+49 Mechanics requirement exceeded the character's skill, so Q60 creation
+through the UI was not attempted. Recipe generation for Q60 was previously
+verified by the fixture.
+
+In the same disposable session, spawned an ordinary Rathound through the
+game's built-in console (spawnentity creatures\rathound, select tile).
+With the equipped Q60 Hawker, standard 5mm ammo and the 150% / 12 AP profile,
+two actual Attack actions fired and consumed one round each:
+
+| Run | Starting AP | AP after first shot | AP after second shot | Combat log |
+| --- | --- | --- | --- | --- |
+| Modded | 50 | 39 | 28 | 53 critical mechanical; 25 non-critical mechanical |
+| Vanilla | 50 | 35 | 20 | First shot missed; 20 non-critical mechanical |
+
+The second modded target was freshly spawned. Vanilla was launched directly
+from the same working copy and loaded ubetest with the fixture removed.
+Both runs used Modtest on Beginner, the Q60 Hawker and ordinary Rathounds.
+AP deductions were 11 and 15 respectively, matching the actual combat HUD.
+The damage samples are random and not matched RNG rolls; they establish
+live combat behavior, not an empirical measurement of the exact multiplier.
+No new save was written during these combat/crafting experiments.
+The four original save slots still match the backup by SHA-256.
+
+Screenshot evidence (local UnderrailBalanceEditor directory, not committed):
+- craft-q20-preview.png (actually Q60 preview; durability 870)
+- craft-preview-other.png (Q20 preview; durability 240)
+- craft-created-tooltip.png (Q20 item and creation log)
+- pistol-first-shot.png and pistol-second-shot.png (modded damage/AP)
+- vanilla-pistol-shot.png and vanilla-pistol-hit.png (vanilla damage/AP)
+
+Remaining scope: other weapon subtypes, normal vendor/loot generation,
+DOMINATING playthroughs and clean Steam installation compatibility.

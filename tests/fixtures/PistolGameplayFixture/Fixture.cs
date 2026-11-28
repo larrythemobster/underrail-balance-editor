@@ -79,6 +79,7 @@ namespace UnderrailBalance.Testing
                 var bag = T("efk").GetProperty("Bag").GetValue(__2, null);
                 var insert = M(T("dcw"), "z3", T("coh"), typeof(bool));
                 var results = new List<object>();
+                var craftInputs = new List<object>();
                 foreach (var quality in new[] { 20, 60 })
                 {
                     object found = null;
@@ -100,6 +101,7 @@ namespace UnderrailBalance.Testing
                         var definition = T("coh").GetProperty("Definition").GetValue(weapon, null);
                         if (!((string)name.Invoke(definition, null)).Contains("Hawker")) continue;
                         found = weapon;
+                        craftInputs.Add(frame); craftInputs.Add(barrel);
                         var loaded = (IList)T("cd1").GetProperty("LoadedAmmo").GetValue(weapon, null);
                         var standard = Enum.Parse(T("TimelapseVertigo.Rules.Items.AmmoType"), "Caliber_5_Std");
                         loaded.Clear();
@@ -114,7 +116,15 @@ namespace UnderrailBalance.Testing
                     if (found == null) throw new InvalidOperationException("No Hawker recipe output at quality " + quality);
                     results.Add(found);
                 }
-                foreach (var item in results) insert.Invoke(bag, new[] { item, (object)false });
+                                foreach (var item in results) insert.Invoke(bag, new[] { item, (object)false });
+                if (File.ReadAllText(Path.Combine(Paths.ConfigPath, "underrailbalance.testing.pistol.enable")).Trim() == "craft")
+                {
+                    var blueprint = M(T("ez2"), "a", typeof(string)).Invoke(null, new object[] { "blueprints\\pistol" });
+                    if (blueprint == null) throw new InvalidOperationException("Missing pistol blueprint");
+                    insert.Invoke(bag, new[] { blueprint, (object)false });
+                    foreach (var item in craftInputs) insert.Invoke(bag, new[] { item, (object)false });
+                    logger.LogInfo("FIXTURE crafting inputs added: blueprint, Q20/Q60 frames, barrels.");
+                }
                 logger.LogInfo("FIXTURE: two real recipe outputs added to disposable Modtest inventory. Remove enable marker before creating a separate disposable test save.");
             }
             catch (Exception e) { logger.LogError("FIXTURE failed: " + e); }
