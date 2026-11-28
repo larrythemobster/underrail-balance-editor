@@ -2,30 +2,38 @@
 
 ## Current milestone: crafted/generated pistol runtime reads
 
-Last completed: mapped and implemented an opt-in 5mm pistol read-site experiment.
-
 - Existing predefined Jackknife damage and Boning Knife AP behavior remains
   documented in docs/weapon-mod.md.
-- Existing plugin and fixture build: zero warnings/errors.
-- Synthetic Harmony fixture: passed, including 150% damage, AP overrides,
-  two quality baselines, other subtype exclusion, repeated reads, unchanged
-  stored definitions, non-mechanical damage and malformed profile rejection.
-- Existing exact-game assembly controlled definition probe: passed.
-- Actual isolated local game launch through Anode: BepInEx loaded both plugins;
-  experimental patch reported successful installation at 150%/12 AP.
-- Anode screenshot displayed the desktop; window inspection was unavailable.
-  No new gameplay tooltip, combat, crafting or persistence test has passed yet.
-- Local installation matches the mapped executable hash but is not a verified
-  clean Steam installation. Startup logs included audio/SteamHelper warnings.
-- Save folder is shared with the Windows Documents profile; do not use real
-  saves until isolation is verified.
+- Existing plugin and fixtures build: zero warnings/errors.
+- Synthetic Harmony fixture and exact-game assembly probes: passed.
+- Exact-game pistol probe: all four production transpilers installed; expected
+  scaled mechanical ranges and AP returned by real weapon-type read helpers,
+  while backing values, unrelated caliber and repeated reads remained correct.
+- Anode interactive game launch and Modtest load: passed.
+- Real game recipe outputs for two Hawkers: passed.
+- Live inventory and tooltip verification: Q20 15–26 / 12 AP and Q60
+  20–32 / 12 AP; stored vanilla values 10–17 / 16 and 13–21 / 16.
+  Unmodified Boning Knife remained 5–10 / 12 AP.
+- Test-only fixture inserted two recipe outputs into Modtest's in-memory
+  inventory. It is separate from the production DLL, opt-in, exact-build
+  gated and name-gated. Do not save while the fixture is enabled.
+- Local backup of the four Modtest slots exists in UnderrailBalanceEditor.
+  Original installation is unchanged. The game copy is not a verified
+  clean Steam installation.
+- Still unverified: normal crafting screen preview, actual firearm damage
+  and AP deduction, generated vendor/loot items, existing weapon save/reload,
+  and vanilla reload with the profile disabled.
 
 ## Next action
 
-Establish a disposable save environment and a visible game window in Anode.
-Follow docs/pistol-mod.md's validation plan. Do not expand to more calibers or
-the editor until the current proof has real gameplay evidence. Investigate
-special attack, AI and DPS read paths as needed.
+Equip one test Hawker, obtain/load 5 mm ammunition, compare real attacks
+and AP consumption with vanilla, then perform an explicitly disposable
+save/reload test with the fixture disabled. Confirm the normal crafting
+screen separately. Do not generalize to other calibers before these checks.
+
+Anode: use interactive launch (anode run) for game visibility and screenshot
+inspection. The game cursor is vertically scaled in the current windowed
+configuration; verify hover positions. Audio is not needed.
 
 Repeat headless checks with PowerShell 7:
 
@@ -36,4 +44,5 @@ Repeat headless checks with PowerShell 7:
 ```
 
 Important source: src/plugin/PistolPlugin.cs, PistolReadPatch.cs,
-PistolSettings.cs, tests/fixtures/WeaponModFixture/PistolFixture.cs.
+PistolSettings.cs, tests/fixtures/WeaponModFixture/PistolGameProbe.cs,
+tests/fixtures/PistolGameplayFixture/Fixture.cs and docs/pistol-mod.md.

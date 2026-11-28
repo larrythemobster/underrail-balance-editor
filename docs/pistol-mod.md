@@ -1,8 +1,8 @@
-﻿# Experimental 5mm pistol runtime balancing
+# Experimental 5mm pistol runtime balancing
 
 Status: experimental, disabled unless explicitly configured. Tested in a synthetic
 x86 Harmony fixture and installed successfully in the mapped local game process.
-Actual crafting preview, attack damage, AP deduction and save/reload are not yet verified.
+Actual recipe construction and inventory tooltips are now verified (see below). Normal crafting-screen preview, attack damage, AP deduction and save/reload are not yet verified.
 
 ## Profile
 
@@ -54,3 +54,47 @@ the game applies other modifiers.
 6. Check AI, special attacks and other read sites before generalizing.
 
 Do not open or overwrite a real save. Use a verified isolated save environment.
+
+## Live recipe and tooltip verification (2026-11-28)
+
+Anode interactive launch ("anode run", not "anode exec") reached the main
+menu and loaded the backed-up level-one Modtest character. Input was verified.
+The windowed game cursor has a nonconstant vertical offset; use fresh
+screenshots to confirm the actual pointer position.
+
+A separate test-only BepInEx fixture (tests/fixtures/PistolGameplayFixture)
+invoked the real pistol recipe with 5 mm barrels and frame qualities 20 and
+60, then inserted only the two resulting weapons into the disposable Modtest
+inventory. It requires an explicit enable marker and checks the mapped
+executable hash, MVID and character name. It must never be distributed with
+the production plugin or enabled for a real character.
+
+| Quality | Stored mechanical damage | Stored base AP | Live inventory damage | Live inventory base AP |
+| --- | --- | --- | --- | --- |
+| 20 | 10–17 | 16 | 15–26 | 12 |
+| 60 | 13–21 | 16 | 20–32 | 12 |
+
+The production tooltip implementation generated the same values logged by
+the fixture and displayed them in the actual inventory. The unmodified
+Boning Knife still showed 5–10 damage and 12 AP. Screenshot evidence:
+fixture-q20.png, fixture-q60.png and fixture-inventory.png under the local
+UnderrailBalanceEditor directory. These captures stay outside Git.
+
+The optional exact-assembly smoke probe now checks installation of all four
+production transpilers and their real weapon-type read helpers for both
+quality baselines, unaffected 9 mm subtype, repeated reads and original
+backing values. This is not a substitute for the live combat test.
+
+Build the separate test fixture using the verified loader core directory
+and the same .NET SDK as the production plugin:
+
+```powershell
+& $DotNet build tests/fixtures/PistolGameplayFixture/PistolGameplayFixture.csproj -c Release "-p:BepInExCoreDir=$core"
+```
+
+Copy the fixture DLL only into an isolated test copy's BepInEx/plugins.
+Create an empty or text enable marker named
+underrailbalance.testing.pistol.enable in BepInEx/config. Start the game
+with Anode's interactive launcher, load Modtest and hover an existing
+weapon. Inspect the two Hawkers. Remove the marker and fixture DLL after
+closing the game. No save should be written while the fixture is enabled.

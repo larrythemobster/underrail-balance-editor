@@ -1,0 +1,98 @@
+﻿using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Security.Cryptography;
+using BepInEx;
+using BepInEx.NET.Common;
+using BepInEx.Logging;
+using HarmonyLib;
+
+namespace UnderrailBalance.Testing
+{
+    // Separate disposable test plugin, never distributed with the balance editor.
+    [BepInPlugin("underrailbalance.testing.pistol", "Pistol Gameplay Fixture (TEST ONLY)", "0.1.0")]
+    public sealed class Fixture : BasePlugin
+    {
+        private static ManualLogSource logger;
+        private static Module game;
+        private static bool attempted;
+        private const string Hash = "c76248ff1082ce852fbcec25349cd2e15a80696bcee3f1b7e1d74bb19daa8a7c";
+        public override void Load()
+        {
+            if (!File.Exists(Path.Combine(Paths.ConfigPath, "underrailbalance.testing.pistol.enable"))) return;
+            logger = Log;
+            try
+            {
+                using (var stream = File.OpenRead(Paths.ExecutablePath))
+                using (var sha = SHA256.Create())
+                    if (BitConverter.ToString(sha.ComputeHash(stream)).Replace("-", "").ToLowerInvariant() != Hash)
+                        throw new InvalidOperationException("Unsupported fixture build.");
+                game = AppDomain.CurrentDomain.GetAssemblies().Single(a => !a.IsDynamic &&
+                    string.Equals(a.Location, Paths.ExecutablePath, StringComparison.OrdinalIgnoreCase)).ManifestModule;
+                if (game.ModuleVersionId != new Guid("36eb253f-6e79-4887-af36-33cd9f957ba4"))
+                    throw new InvalidOperationException("Unsupported fixture MVID.");
+                var method = game.ResolveMethod(0x0600bef2);
+                HarmonyInstance.Patch(method, postfix: new HarmonyMethod(typeof(Fixture).GetMethod("AfterTooltip",
+                    BindingFlags.NonPublic | BindingFlags.Static)));
+                Log.LogInfo("TEST ONLY: hover a weapon while playing Modtest to prepare two disposable Hawkers.");
+            }
+            catch (Exception e) { Log.LogError(e); }
+        }
+        private static Type T(string name) => game.Assembly.GetType(name, true);
+        private static MethodInfo M(Type t, string name, params Type[] args) =>
+            t.GetMethod(name, BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance, null, args, null);
+        private static void AfterTooltip(object __2)
+        {
+            if (attempted || __2 == null || (string)T("efk").GetProperty("Name").GetValue(__2, null) != "Modtest") return;
+            attempted = true;
+            try
+            {
+                var load = M(T("zp"), "a", typeof(string));
+                var recipe = Activator.CreateInstance(T("ezh"));
+                var dictType = typeof(Dictionary<,>).MakeGenericType(typeof(string), T("coh"));
+                var build = M(T("cwp"), "a", T("efk"), dictType);
+                var name = M(T("bk3"), "az");
+                var bag = T("efk").GetProperty("Bag").GetValue(__2, null);
+                var insert = M(T("dcw"), "z3", T("coh"), typeof(bool));
+                var results = new List<object>();
+                foreach (var quality in new[] { 20, 60 })
+                {
+                    object found = null;
+                    for (int i = 1; i <= 4 && found == null; i++)
+                    {
+                        var frame = load.Invoke(null, new object[] { "Weapons\\PistolFrame" + i });
+                        var barrel = load.Invoke(null, new object[] { "Weapons\\Barrel5" });
+                        if (frame == null || barrel == null) continue;
+                        T("fv").GetProperty("QualityLevel").SetValue(frame, quality, null);
+                        var components = (IDictionary)Activator.CreateInstance(dictType);
+                        components.Add("frame", frame);
+                        components.Add("barrel", barrel);
+                        components.Add("enhancement1", null);
+                        components.Add("enhancement2", null);
+                        var output = build.Invoke(recipe, new[] { null, components });
+                        if (output == null) continue;
+                        var weapon = M(T("cfe"), "a").Invoke(output, null);
+                        if (weapon == null) continue;
+                        var definition = T("coh").GetProperty("Definition").GetValue(weapon, null);
+                        if (!((string)name.Invoke(definition, null)).Contains("Hawker")) continue;
+                        found = weapon;
+                        var ranges = (IList)game.ResolveMethod(0x06008973).Invoke(definition, null);
+                        var rawAp = game.ResolveMethod(0x0600898f).Invoke(definition, null);
+                        var text = Activator.CreateInstance(T("ecs"));
+                        game.ResolveMethod(0x0600bef2).Invoke(null, new[] { text, weapon, __2 });
+                        logger.LogInfo("FIXTURE Q" + quality + " stored damage=" + ranges[0] +
+                            ", stored AP=" + rawAp + "; actual tooltip=" + M(T("ecs"), "a").Invoke(text, null));
+                    }
+                    if (found == null) throw new InvalidOperationException("No Hawker recipe output at quality " + quality);
+                    results.Add(found);
+                }
+                foreach (var item in results) insert.Invoke(bag, new[] { item, (object)false });
+                logger.LogInfo("FIXTURE: two real recipe outputs added to disposable Modtest inventory. Do not save with fixture enabled.");
+            }
+            catch (Exception e) { logger.LogError("FIXTURE failed: " + e); }
+        }
+    }
+}
