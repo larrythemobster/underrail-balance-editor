@@ -1,0 +1,134 @@
+﻿using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using System.Reflection.Emit;
+using HarmonyLib;
+
+namespace UnderrailBalance.Plugin
+{
+    // Replace only reviewed read call sites. Never alter the definition or the live range list:
+    // crafting uses that same list to construct items, and independent definitions are serialized.
+    internal sealed class PistolReadPatch
+    {
+        internal sealed class Site
+        {
+            internal readonly MethodInfo Method;
+            internal readonly int DamageCalls, ApCalls;
+            internal Site(MethodInfo method, int damageCalls, int apCalls)
+            {
+                Method = method; DamageCalls = damageCalls; ApCalls = apCalls;
+            }
+        }
+
+        private static PistolReadPatch active;
+        private readonly MethodInfo damage, ap, subtype, kind, lower, upper, replacementDamage, replacementAp;
+        private readonly ConstructorInfo range;
+        private readonly object pistolSubtype, mechanical;
+        private readonly PistolSettings settings;
+        private readonly Dictionary<MethodBase, Site> sites = new Dictionary<MethodBase, Site>();
+
+        private PistolReadPatch(MethodInfo damage, MethodInfo ap, MethodInfo subtype, MethodInfo kind,
+            MethodInfo lower, MethodInfo upper, ConstructorInfo range, object pistolSubtype, object mechanical,
+            PistolSettings settings, Site[] targets)
+        {
+            this.damage = damage; this.ap = ap; this.subtype = subtype; this.kind = kind;
+            this.lower = lower; this.upper = upper; this.range = range;
+            this.pistolSubtype = pistolSubtype; this.mechanical = mechanical; this.settings = settings;
+            replacementDamage = typeof(PistolReadPatch).GetMethod(nameof(ReadDamage), BindingFlags.Static | BindingFlags.NonPublic)
+                .MakeGenericMethod(range.DeclaringType);
+            replacementAp = typeof(PistolReadPatch).GetMethod(nameof(ReadAp), BindingFlags.Static | BindingFlags.NonPublic);
+            if (damage.ReturnType != replacementDamage.ReturnType || ap.ReturnType != typeof(int) ||
+                !damage.DeclaringType.IsAssignableFrom(ap.DeclaringType) ||
+                !subtype.DeclaringType.IsAssignableFrom(damage.DeclaringType) ||
+                lower.ReturnType != typeof(int) || upper.ReturnType != typeof(int))
+                throw new InvalidDataException("Unexpected pistol read signatures.");
+            foreach (var target in targets) sites.Add(target.Method, target);
+        }
+
+        internal static void Install(Harmony harmony, MethodInfo damage, MethodInfo ap, MethodInfo subtype,
+            MethodInfo kind, MethodInfo lower, MethodInfo upper, ConstructorInfo range, object pistolSubtype,
+            object mechanical, PistolSettings settings, params Site[] targets)
+        {
+            if (active != null) throw new InvalidOperationException("Pistol read patch already installed.");
+            active = new PistolReadPatch(damage, ap, subtype, kind, lower, upper, range, pistolSubtype,
+                mechanical, settings, targets);
+            var transpiler = typeof(PistolReadPatch).GetMethod(nameof(Rewrite), BindingFlags.Static | BindingFlags.NonPublic);
+            try
+            {
+                foreach (var target in targets)
+                    harmony.Patch(target.Method, transpiler: new HarmonyMethod(transpiler));
+            }
+            catch
+            {
+                foreach (var target in targets)
+                    harmony.Unpatch(target.Method, HarmonyPatchType.Transpiler, harmony.Id);
+                active = null;
+                throw;
+            }
+        }
+
+        private static IEnumerable<CodeInstruction> Rewrite(IEnumerable<CodeInstruction> instructions, MethodBase original)
+        {
+            var patch = active;
+            var site = patch.sites[original];
+            int d = 0, a = 0;
+            var rewritten = new List<CodeInstruction>();
+            foreach (var instruction in instructions)
+            {
+                if (instruction.opcode == OpCodes.Callvirt && Equals(instruction.operand, patch.damage))
+                {
+                    d++; instruction.opcode = OpCodes.Call; instruction.operand = patch.replacementDamage;
+                }
+                else if (instruction.opcode == OpCodes.Callvirt && Equals(instruction.operand, patch.ap))
+                {
+                    a++; instruction.opcode = OpCodes.Call; instruction.operand = patch.replacementAp;
+                }
+                rewritten.Add(instruction);
+            }
+            if (d != site.DamageCalls || a != site.ApCalls)
+                throw new InvalidDataException("Unexpected pistol read call count in " + original);
+            return rewritten;
+        }
+
+        private bool Matches(object definition) => definition != null &&
+            pistolSubtype.Equals(subtype.Invoke(definition, null));
+
+        private static List<T> ReadDamage<T>(object definition)
+        {
+            var patch = active;
+            var original = (List<T>)patch.damage.Invoke(definition, null);
+            if (original == null || !patch.settings.DamagePercent.HasValue ||
+                patch.settings.DamagePercent.Value == 100 || !patch.Matches(definition)) return original;
+            int index = -1;
+            for (int i = 0; i < original.Count; i++)
+            {
+                if (!patch.mechanical.Equals(patch.kind.Invoke(original[i], null))) continue;
+                if (index != -1) return original;
+                index = i;
+            }
+            if (index == -1) return original;
+            object current = original[index];
+            int min = (int)patch.lower.Invoke(current, null), max = (int)patch.upper.Invoke(current, null);
+            if (min < 0 || max < min) return original;
+            int percent = patch.settings.DamagePercent.Value;
+            var copy = new List<T>(original);
+            copy[index] = (T)patch.range.Invoke(new[] { patch.mechanical, (object)Scale(min, percent), Scale(max, percent) });
+            return copy;
+        }
+
+        internal static int Scale(int value, int percent)
+        {
+            // Match integer round-to-nearest; avoid overflow for unusual modded definitions.
+            return (int)Math.Min(int.MaxValue, Math.Round(value * (double)percent / 100.0, MidpointRounding.AwayFromZero));
+        }
+
+        private static int ReadAp(object definition)
+        {
+            var patch = active;
+            int original = (int)patch.ap.Invoke(definition, null);
+            return patch.settings.BaseAttackAp.HasValue && patch.Matches(definition)
+                ? patch.settings.BaseAttackAp.Value : original;
+        }
+    }
+}
