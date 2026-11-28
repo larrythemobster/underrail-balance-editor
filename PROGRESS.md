@@ -1,4 +1,4 @@
-﻿# Development progress
+# Development progress
 
 ## Current milestone: crafted/generated pistol runtime reads
 
@@ -16,20 +16,20 @@
   Unmodified Boning Knife remained 5–10 / 12 AP.
 - Test-only fixture inserted two recipe outputs into Modtest's in-memory
   inventory. It is separate from the production DLL, opt-in, exact-build
-  gated and name-gated. Do not save while the fixture is enabled.
+  gated and name-gated. Remove its enable marker before creating a disposable save.
 - Local backup of the four Modtest slots exists in UnderrailBalanceEditor.
   Original installation is unchanged. The game copy is not a verified
   clean Steam installation.
+- Live equipped Q60 Hawker normal attack cost: 11 AP (12 base); actual shot not yet observed.
+- Save/reload and rollback passed: named disposable slot ubetest created after removing fixture marker. Both pistols restored vanilla damage and 16 AP in direct unmodded launch, then reapplied 150%/12 AP with production plugin alone.
+- Original four save slots were compared by SHA-256 with backup and were unchanged.
 - Still unverified: normal crafting screen preview, actual firearm damage
   and AP deduction, generated vendor/loot items, existing weapon save/reload,
   and vanilla reload with the profile disabled.
 
 ## Next action
 
-Equip one test Hawker, obtain/load 5 mm ammunition, compare real attacks
-and AP consumption with vanilla, then perform an explicitly disposable
-save/reload test with the fixture disabled. Confirm the normal crafting
-screen separately. Do not generalize to other calibers before these checks.
+Load ubetest (two fully loaded Hawkers, production plugin only). Compare actual firearm attacks and AP consumption with vanilla from the same disposable save. Confirm the normal crafting screen separately. Do not generalize to other calibers before these checks.
 
 Anode: use interactive launch (anode run) for game visibility and screenshot
 inspection. The game cursor is vertically scaled in the current windowed
