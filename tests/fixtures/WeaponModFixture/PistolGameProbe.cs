@@ -18,7 +18,7 @@ namespace WeaponModFixture
             if (!condition) throw new InvalidOperationException(message);
         }
 
-        internal static void Run(SteamBuild build)
+        internal static void Run(SteamBuild build, bool modern = false)
         {
             var module = build.GetDamage.Module;
             var subtype = (MethodInfo)module.ResolveMethod(0x06008963);
@@ -31,6 +31,9 @@ namespace WeaponModFixture
 
             File.WriteAllText(Path.Combine(Paths.ConfigPath, "underrailbalance.pistol.cfg"),
                 "schemaVersion=1\ndamagePercent=150\nbaseAttackAp=12\n");
+            if (modern)
+                File.WriteAllText(Path.Combine(Paths.ConfigPath, "underrailbalance.firearms.cfg"),
+                    "schemaVersion=1\n[category:pistol]\ndamagePercent=125\nbaseAttackAp=14\n[subtype:Pistol_5]\ndamagePercent=150\nbaseAttackAp=12\n[category:smg]\ndamagePercent=200\n[subtype:Smg_762]\nbaseAttackAp=9\n[category:assaultRifle]\nbaseAttackAp=18\n[subtype:Sniper_86]\ndamagePercent=50\n");
             var plugin = new PistolPlugin();
             plugin.Load();
 
@@ -66,10 +69,44 @@ namespace WeaponModFixture
                 var repeated = (IList)readDamage.Invoke(null, new[] { definition });
                 Check(expected.Equals(repeated[0]), "Real damage read compounded.");
                 setSubtype.Invoke(definition, new[] { other });
-                Check(ReferenceEquals(original, readDamage.Invoke(null, new[] { definition })) &&
-                    (int)readAp.Invoke(null, new[] { definition }) == 16, "Other caliber changed.");
+                if (!modern)
+                    Check(ReferenceEquals(original, readDamage.Invoke(null, new[] { definition })) &&
+                        (int)readAp.Invoke(null, new[] { definition }) == 16, "Other caliber changed.");
+                else
+                {
+                    foreach (var test in new[]
+                    {
+                        new { Name = "Pistol_9", Percent = 125, Ap = 14 },
+                        new { Name = "Pistol_44", Percent = 125, Ap = 14 },
+                        new { Name = "Pistol_762", Percent = 125, Ap = 14 },
+                        new { Name = "Smg_5", Percent = 200, Ap = 16 },
+                        new { Name = "Smg_762", Percent = 200, Ap = 9 },
+                        new { Name = "Smg_86", Percent = 200, Ap = 16 },
+                        new { Name = "AssaultRifle_762", Percent = 100, Ap = 18 },
+                        new { Name = "AssaultRifle_86", Percent = 100, Ap = 18 },
+                        new { Name = "AssaultRifle_9", Percent = 100, Ap = 18 },
+                        new { Name = "Sniper_86", Percent = 50, Ap = 16 },
+                        new { Name = "Sniper_127", Percent = 100, Ap = 16 },
+                        new { Name = "Sniper_762", Percent = 100, Ap = 16 },
+                        new { Name = "Pistol_Laser", Percent = 100, Ap = 16 },
+                        new { Name = "Knife", Percent = 100, Ap = 16 }
+                    })
+                    {
+                        setSubtype.Invoke(definition, new[] { Enum.Parse(enumType, test.Name) });
+                        var changed = (IList)readDamage.Invoke(null, new[] { definition });
+                        var want = build.RangeConstructor.Invoke(new[] { build.Mechanical,
+                            (object)PistolReadPatch.Scale(values[0], test.Percent),
+                            PistolReadPatch.Scale(values[1], test.Percent) });
+                        Check(want.Equals(changed[0]) && (int)readAp.Invoke(null, new[] { definition }) == test.Ap,
+                            "Wrong rule: " + test.Name);
+                        Check(ReferenceEquals(original, build.GetDamage.Invoke(definition, null)) &&
+                            originalRange.Equals(original[0]) && (int)build.GetAttackAp.Invoke(definition, null) == 16,
+                            "Stored values changed: " + test.Name);
+                        Check(test.Percent != 100 || ReferenceEquals(changed, original), "Vanilla range copied.");
+                    }
+                }
             }
-            Console.WriteLine("PistolGameProbe passed");
+            Console.WriteLine(modern ? "FirearmGameProbe passed" : "PistolGameProbe passed");
         }
     }
 }

@@ -86,12 +86,13 @@ namespace WeaponModFixture
 
         private static void Main(string[] args)
         {
-            if (args.Length == 1 && args[0] == "--probe-game-assembly")
+            if (args.Length == 1 && (args[0] == "--probe-game-assembly" || args[0] == "--probe-firearm-assembly"))
             {
-                GameAssemblyProbe.Run();
+                GameAssemblyProbe.Run(args[0] == "--probe-firearm-assembly");
                 return;
             }
 
+            FirearmRuleFixture.Run();
             const string valid = "schemaVersion=2\n[jackknife]\nminimumDamage=30\nmaximumDamage=45\n[boningknife]\nbaseAttackAp=20\n";
             var rules = WeaponSettings.Read(new MemoryStream(Encoding.UTF8.GetBytes(valid)));
             ExpectInvalidConfig(valid.Replace("schemaVersion=2", "schemaVersion=1"));

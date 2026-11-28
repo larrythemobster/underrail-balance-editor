@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
@@ -24,17 +24,16 @@ namespace UnderrailBalance.Plugin
         private static PistolReadPatch active;
         private readonly MethodInfo damage, ap, subtype, kind, lower, upper, replacementDamage, replacementAp;
         private readonly ConstructorInfo range;
-        private readonly object pistolSubtype, mechanical;
-        private readonly PistolSettings settings;
+        private readonly object mechanical;
+        private readonly Dictionary<object, PistolSettings> rules;
         private readonly Dictionary<MethodBase, Site> sites = new Dictionary<MethodBase, Site>();
 
         private PistolReadPatch(MethodInfo damage, MethodInfo ap, MethodInfo subtype, MethodInfo kind,
-            MethodInfo lower, MethodInfo upper, ConstructorInfo range, object pistolSubtype, object mechanical,
-            PistolSettings settings, Site[] targets)
+            MethodInfo lower, MethodInfo upper, ConstructorInfo range, object mechanical, Dictionary<object, PistolSettings> rules, Site[] targets)
         {
             this.damage = damage; this.ap = ap; this.subtype = subtype; this.kind = kind;
             this.lower = lower; this.upper = upper; this.range = range;
-            this.pistolSubtype = pistolSubtype; this.mechanical = mechanical; this.settings = settings;
+            this.mechanical = mechanical; this.rules = new Dictionary<object, PistolSettings>(rules);
             replacementDamage = typeof(PistolReadPatch).GetMethod(nameof(ReadDamage), BindingFlags.Static | BindingFlags.NonPublic)
                 .MakeGenericMethod(range.DeclaringType);
             replacementAp = typeof(PistolReadPatch).GetMethod(nameof(ReadAp), BindingFlags.Static | BindingFlags.NonPublic);
@@ -50,9 +49,16 @@ namespace UnderrailBalance.Plugin
             MethodInfo kind, MethodInfo lower, MethodInfo upper, ConstructorInfo range, object pistolSubtype,
             object mechanical, PistolSettings settings, params Site[] targets)
         {
-            if (active != null) throw new InvalidOperationException("Pistol read patch already installed.");
-            active = new PistolReadPatch(damage, ap, subtype, kind, lower, upper, range, pistolSubtype,
-                mechanical, settings, targets);
+            Install(harmony, damage, ap, subtype, kind, lower, upper, range, mechanical,
+                new Dictionary<object, PistolSettings> { { pistolSubtype, settings } }, targets);
+        }
+
+        internal static void Install(Harmony harmony, MethodInfo damage, MethodInfo ap, MethodInfo subtype,
+            MethodInfo kind, MethodInfo lower, MethodInfo upper, ConstructorInfo range,
+            object mechanical, Dictionary<object, PistolSettings> rules, params Site[] targets)
+        {
+            if (active != null) throw new InvalidOperationException("Weapon read patch already installed.");
+            active = new PistolReadPatch(damage, ap, subtype, kind, lower, upper, range, mechanical, rules, targets);
             var transpiler = typeof(PistolReadPatch).GetMethod(nameof(Rewrite), BindingFlags.Static | BindingFlags.NonPublic);
             try
             {
@@ -91,15 +97,18 @@ namespace UnderrailBalance.Plugin
             return rewritten;
         }
 
-        private bool Matches(object definition) => definition != null &&
-            pistolSubtype.Equals(subtype.Invoke(definition, null));
+        private PistolSettings Resolve(object definition)
+        {
+            var key = definition == null ? null : subtype.Invoke(definition, null);
+            return key != null && rules.TryGetValue(key, out var rule) ? rule : null;
+        }
 
         private static List<T> ReadDamage<T>(object definition)
         {
             var patch = active;
             var original = (List<T>)patch.damage.Invoke(definition, null);
-            if (original == null || !patch.settings.DamagePercent.HasValue ||
-                patch.settings.DamagePercent.Value == 100 || !patch.Matches(definition)) return original;
+            var rule = patch.Resolve(definition);
+            if (original == null || rule == null || !rule.DamagePercent.HasValue || rule.DamagePercent.Value == 100) return original;
             int index = -1;
             for (int i = 0; i < original.Count; i++)
             {
@@ -111,7 +120,7 @@ namespace UnderrailBalance.Plugin
             object current = original[index];
             int min = (int)patch.lower.Invoke(current, null), max = (int)patch.upper.Invoke(current, null);
             if (min < 0 || max < min) return original;
-            int percent = patch.settings.DamagePercent.Value;
+            int percent = rule.DamagePercent.Value;
             var copy = new List<T>(original);
             copy[index] = (T)patch.range.Invoke(new[] { patch.mechanical, (object)Scale(min, percent), Scale(max, percent) });
             return copy;
@@ -127,8 +136,7 @@ namespace UnderrailBalance.Plugin
         {
             var patch = active;
             int original = (int)patch.ap.Invoke(definition, null);
-            return patch.settings.BaseAttackAp.HasValue && patch.Matches(definition)
-                ? patch.settings.BaseAttackAp.Value : original;
+            return patch.Resolve(definition)?.BaseAttackAp ?? original;
         }
     }
 }
