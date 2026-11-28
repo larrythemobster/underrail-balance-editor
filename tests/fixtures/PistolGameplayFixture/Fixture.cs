@@ -69,6 +69,12 @@ namespace UnderrailBalance.Testing
                 return;
             }
             attempted = true;
+            if (File.ReadAllText(Path.Combine(Paths.ConfigPath, "underrailbalance.testing.pistol.enable")).Trim() == "catalog")
+            {
+                try { ProbeCatalog(__2); }
+                catch (Exception e) { logger.LogError("CATALOG failed: " + e); }
+                return;
+            }
             try
             {
                 var load = M(T("zp"), "a", typeof(string));
@@ -129,5 +135,61 @@ namespace UnderrailBalance.Testing
             }
             catch (Exception e) { logger.LogError("FIXTURE failed: " + e); }
         }
-    }
+
+        // Exercise actual asset-backed recipes without giving items to the player or modifying saves.
+        private static void ProbeCatalog(object actor)
+        {
+            var load = M(T("zp"), "a", typeof(string));
+            var dictType = typeof(Dictionary<,>).MakeGenericType(typeof(string), T("coh"));
+            var build = M(T("cwp"), "a", T("efk"), dictType);
+            int count = 0;
+            foreach (var family in new[]
+            {
+                new { Type = "ezh", Frame = "PistolFrame", Barrels = new[] { "5", "762", "9", "44" }, Scope = false },
+                new { Type = "d81", Frame = "SmgFrame", Barrels = new[] { "5", "762", "86" }, Scope = false },
+                new { Type = "dp", Frame = "AssaultRifleFrame", Barrels = new[] { "762", "86", "9" }, Scope = false },
+                new { Type = "coo", Frame = "SniperFrame", Barrels = new[] { "762", "86", "127" }, Scope = true }
+            })
+            {
+                var recipe = Activator.CreateInstance(T(family.Type));
+                int familyCount = 0;
+                for (int index = 1; index <= 4; index++)
+                foreach (var caliber in family.Barrels)
+                {
+                    var frame = load.Invoke(null, new object[] { "Weapons\\" + family.Frame + index });
+                    var barrel = load.Invoke(null, new object[] { "Weapons\\Barrel" + caliber });
+                    if (frame == null || barrel == null) throw new InvalidOperationException("Component missing: " + family.Frame + index + "/" + caliber);
+                    T("fv").GetProperty("QualityLevel").SetValue(frame, 40, null);
+                    var components = (IDictionary)Activator.CreateInstance(dictType);
+                    components.Add("frame", frame);
+                    components.Add("barrel", barrel);
+                    components.Add("enhancement1", null);
+                    components.Add("enhancement2", null);
+                    if (family.Scope)
+                        components.Add("scope", load.Invoke(null, new object[] { "Weapons\\Scope" }));
+                    var output = build.Invoke(recipe, new[] { null, components });
+                    var weapon = output == null ? null : M(T("cfe"), "a").Invoke(output, null);
+                    if (weapon == null) continue; // Legitimately incompatible frame/barrel.
+                    var def = T("coh").GetProperty("Definition").GetValue(weapon, null);
+                    var subtype = game.ResolveMethod(0x06008963).Invoke(def, null);
+                    var model = M(T("bk3"), "a3").Invoke(def, null);
+                    var name = M(T("bk3"), "az").Invoke(def, null);
+                    var ranges = (IList)game.ResolveMethod(0x06008973).Invoke(def, null);
+                    var rawAp = game.ResolveMethod(0x0600898f).Invoke(def, null);
+                    var text = Activator.CreateInstance(T("ecs"));
+                    game.ResolveMethod(0x0600bef2).Invoke(null, new[] { text, weapon, actor });
+                    var tooltip = (string)M(T("ecs"), "a").Invoke(text, null);
+                    var summary = string.Join(" | ", tooltip.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
+                        .Where(line => line.Contains("Damage:") || line.Contains("Base action points:")));
+                    logger.LogInfo("CATALOG " + family.Frame + index + "/" + caliber + " name=" + name +
+                        " subtype=" + subtype + " model=" + model + " stored=" + ranges[0] +
+                        " AP=" + rawAp + " tooltip=" + summary);
+                    familyCount++;
+                    count++;
+                }
+                if (familyCount == 0) throw new InvalidOperationException("No outputs for " + family.Frame);
+                logger.LogInfo("CATALOG family " + family.Frame + " outputs=" + familyCount);
+            }
+            logger.LogInfo("CATALOG complete: " + count + " actual recipe outputs; no items inserted.");
+        }    }
 }

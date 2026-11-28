@@ -52,3 +52,17 @@ Repeat headless checks with PowerShell 7:
 Next: verify modern-profile Hawker tooltip (Q60 23-37 / 10 base AP with
 the temporary local 175% profile), then actual SMG/rifle/sniper recipe and
 combat tests. See docs/firearm-rules.md for config semantics and limitations.
+
+### Phase 2 checkpoint: actual recipe catalog
+
+- Modern profile verified in-game on existing Q60 Hawker: 23-37 / 10 AP.
+- Test-only catalog probe built with zero warnings/errors and exercised 33
+  compatible Q40 firearm recipes (9 pistols, 7 SMGs, 9 assault rifles,
+  8 sniper rifles) inside the running game.
+- All 33 tooltip damage and base AP values matched the test profile;
+  coverage includes all 13 subtypes and 16 model families.
+- Captured serialized visual model identifiers for future model-specific
+  rules. No production model selector added yet.
+- Catalog fixture removed and four original saves hash-verified unchanged.
+- Next: verify non-pistol actual shots and AP deduction; implement model
+  matching with enhancement/unique-item safeguards. See docs/firearm-rules.md.
