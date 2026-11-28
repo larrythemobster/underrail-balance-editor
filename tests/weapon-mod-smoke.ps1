@@ -74,7 +74,7 @@ try {
             throw 'The game executable changed during the copy.'
         }
         Invoke-LauncherSmoke 'GameAssemblyProbe passed' '--probe-game-assembly'
-        Write-Host 'Production plugin patched the real game method with a controlled test definition; neither the game entry point nor game assets were loaded.'
+        Write-Host 'Production weapon and pistol patches passed controlled probes using the exact game assembly; neither the game entry point nor game assets were loaded.'
     }
 }
 finally {
