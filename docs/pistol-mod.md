@@ -2,7 +2,7 @@
 
 Status: experimental, disabled unless explicitly configured. Tested in a synthetic
 x86 Harmony fixture and installed successfully in the mapped local game process.
-Actual recipe construction and inventory tooltips are now verified (see below). Normal crafting-screen preview, attack damage, AP deduction and save/reload are not yet verified.
+Actual recipe construction and inventory tooltips are now verified (see below). Normal crafting-screen preview, attack damage and AP deduction are not yet verified. Save/reload and rollback are verified below.
 
 ## Profile
 
@@ -97,4 +97,33 @@ Create an empty or text enable marker named
 underrailbalance.testing.pistol.enable in BepInEx/config. Start the game
 with Anode's interactive launcher, load Modtest and hover an existing
 weapon. Inspect the two Hawkers. Remove the marker and fixture DLL after
-closing the game. No save should be written while the fixture is enabled.
+closing the game. Do not save while the fixture is enabled. Remove the marker first and use a new disposable named slot only; never overwrite real saves.
+
+## Equipped weapon calculation and save rollback
+
+The test fixture now supplies 20 standard 5mm rounds per Hawker. In the
+loaded Modtest session, the Q60 Hawker was equipped and selected with X.
+The actual normal attack AP method (dcu.av) returned 11 with base AP 12
+after character modifiers. This establishes live calculation, not AP
+deduction from a fired shot.
+
+Created a new disposable slot named ubetest after removing the fixture's
+enable marker. The fixture was still loaded but its one-shot item generation
+had completed. The subsequent release of the fixture also checks marker
+presence on every callback, preventing further instrumentation when removed.
+Closed the modded process, removed the test fixture DLL, and launched the
+working copy's underrail.exe directly. Both Hawkers loaded with ammunition
+and original damage/AP intact. Then launched the production BepInEx plugin
+without the test fixture and loaded the same slot.
+
+| Item | Modded before save | Direct vanilla reload | Modded reload |
+| --- | --- | --- | --- |
+| Q20 Hawker | 15–26 / 12 AP | 10–17 / 16 AP | 15–26 / 12 AP |
+| Q60 Hawker | 20–32 / 12 AP | 13–21 / 16 AP | 20–32 / 12 AP |
+
+Anode screenshots in local UnderrailBalanceEditor: rollback-q20.png,
+rollback-q60.png, reenable-q20.png, reenable-q60.png,
+combat-loaded-equipped.png. SHA-256 comparison of all files in the four
+previous save slots against the backup confirmed they were unchanged.
+The fixture was not loaded during either reload. No actual shot or AP
+deduction was verified yet.

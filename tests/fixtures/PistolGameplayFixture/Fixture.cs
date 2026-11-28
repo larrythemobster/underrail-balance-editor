@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
@@ -19,6 +19,7 @@ namespace UnderrailBalance.Testing
         private static ManualLogSource logger;
         private static Module game;
         private static bool attempted;
+        private static bool reportedAp;
         private const string Hash = "c76248ff1082ce852fbcec25349cd2e15a80696bcee3f1b7e1d74bb19daa8a7c";
         public override void Load()
         {
@@ -46,7 +47,27 @@ namespace UnderrailBalance.Testing
             t.GetMethod(name, BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance, null, args, null);
         private static void AfterTooltip(object __2)
         {
-            if (attempted || __2 == null || (string)T("efk").GetProperty("Name").GetValue(__2, null) != "Modtest") return;
+            if (!File.Exists(Path.Combine(Paths.ConfigPath, "underrailbalance.testing.pistol.enable")) ||
+                __2 == null || (string)T("efk").GetProperty("Name").GetValue(__2, null) != "Modtest") return;
+            if (attempted)
+            {
+                if (!reportedAp)
+                {
+                    try
+                    {
+                        var offense = T("efk").GetProperty("Offense").GetValue(__2, null);
+                        var active = M(T("dcu"), "u").Invoke(offense, null);
+                        var def = T("cd1").GetProperty("TypedDefinition").GetValue(active, null);
+                        if (def != null && ((string)M(T("bk3"), "az").Invoke(def, null)).Contains("Hawker"))
+                        {
+                            reportedAp = true;
+                            logger.LogInfo("FIXTURE active Hawker normal attack AP=" + game.ResolveMethod(0x06009cb1).Invoke(offense, null));
+                        }
+                    }
+                    catch (Exception e) { reportedAp = true; logger.LogError("FIXTURE AP check failed: " + e); }
+                }
+                return;
+            }
             attempted = true;
             try
             {
@@ -79,6 +100,10 @@ namespace UnderrailBalance.Testing
                         var definition = T("coh").GetProperty("Definition").GetValue(weapon, null);
                         if (!((string)name.Invoke(definition, null)).Contains("Hawker")) continue;
                         found = weapon;
+                        var loaded = (IList)T("cd1").GetProperty("LoadedAmmo").GetValue(weapon, null);
+                        var standard = Enum.Parse(T("TimelapseVertigo.Rules.Items.AmmoType"), "Caliber_5_Std");
+                        loaded.Clear();
+                        for (int round = 0; round < 20; round++) loaded.Add(standard);
                         var ranges = (IList)game.ResolveMethod(0x06008973).Invoke(definition, null);
                         var rawAp = game.ResolveMethod(0x0600898f).Invoke(definition, null);
                         var text = Activator.CreateInstance(T("ecs"));
@@ -90,7 +115,7 @@ namespace UnderrailBalance.Testing
                     results.Add(found);
                 }
                 foreach (var item in results) insert.Invoke(bag, new[] { item, (object)false });
-                logger.LogInfo("FIXTURE: two real recipe outputs added to disposable Modtest inventory. Do not save with fixture enabled.");
+                logger.LogInfo("FIXTURE: two real recipe outputs added to disposable Modtest inventory. Remove enable marker before creating a separate disposable test save.");
             }
             catch (Exception e) { logger.LogError("FIXTURE failed: " + e); }
         }
