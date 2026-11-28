@@ -1,6 +1,6 @@
 # Underrail Balance Editor
 
-Preparation for a standalone Windows tool that changes Underrail's single-player rules without Cheat Engine, save editing or manual game-file changes. This repository currently contains research and no-game inspection tools. It does not include a launcher, a mod plugin, any supported game build, or an editor GUI.
+Underrail Balance Editor changes single-player rules without Cheat Engine or save editing. The current plugin supports opt-in base damage and attack AP profiles for the Jackknife and Boning Knife on one exact Steam 1.3.1.2 executable. See the [weapon profiles runbook](docs/weapon-mod.md) and the [roadmap](ROADMAP.md). No editor GUI yet.
 
 From the repository root in PowerShell 7 on Windows x64:
 

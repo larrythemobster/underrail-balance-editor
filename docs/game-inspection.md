@@ -28,7 +28,7 @@ Check each command's exit code before using its output. Regex matches names only
 
 ## Check or restore one known build
 
-Write an allowlist using reviewed, independently identified baseline hashes. Never turn an unknown current file into an allowed build just by hashing it. Each schema version `1` file describes one exact set: `schemaVersion` is the integer `1`; `files` is a nonempty array of `{ "path": "Underrail.exe", "sha256": "<reviewed 64-hex-digit SHA-256>" }` entries. `Underrail.exe` is required. Add every relevant root-level DLL; all entries must match exactly. No supported hashes ship with this repository yet.
+Write an allowlist using reviewed, independently identified baseline hashes. Never turn an unknown current file into an allowed build just by hashing it. Each schema version `1` file describes one exact set: `schemaVersion` is the integer `1`; `files` is a nonempty array of `{ "path": "Underrail.exe", "sha256": "<reviewed 64-hex-digit SHA-256>" }` entries. `Underrail.exe` is required. Add every relevant root-level DLL; all entries must match exactly. The separate [Jackknife plugin](weapon-mod.md) has one hardcoded build mapping.
 
 ```powershell
 ./tools/game/prepare.ps1 -Action Check -GamePath $gameRoot -Allowlist (Join-Path $capture 'allowed-build.json')

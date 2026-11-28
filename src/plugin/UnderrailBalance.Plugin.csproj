@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net40</TargetFramework>
+    <PlatformTarget>x86</PlatformTarget>
+    <AutomaticallyUseReferenceAssemblyPackages>false</AutomaticallyUseReferenceAssemblyPackages>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies.net40" Version="1.0.3" PrivateAssets="all" />
+    <Compile Include="../core/WeaponSettings.cs" Link="WeaponSettings.cs" />
+    <InternalsVisibleTo Include="WeaponModFixture" />
+    <Reference Include="BepInEx.Core" HintPath="$(BepInExCoreDir)/BepInEx.Core.dll" Private="false" />
+    <Reference Include="BepInEx.NET.Common" HintPath="$(BepInExCoreDir)/BepInEx.NET.Common.dll" Private="false" />
+    <Reference Include="0Harmony" HintPath="$(BepInExCoreDir)/0Harmony.dll" Private="false" />
+  </ItemGroup>
+  <Target Name="RequirePinnedLoader" BeforeTargets="ResolveAssemblyReferences" Condition="!Exists('$(BepInExCoreDir)/BepInEx.NET.Common.dll')">
+    <Error Text="Set BepInExCoreDir to the core directory of the pinned .NET Framework x86 loader." />
+  </Target>
+</Project>

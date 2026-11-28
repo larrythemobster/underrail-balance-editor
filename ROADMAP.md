@@ -1,10 +1,15 @@
 # Roadmap
 
-The initial mechanic list guides experiments. It is not the product specification.
+The goal is to reduce midgame tedium without removing DOMINATING encounters, reducing enemy stats by default, or turning the game into a character trainer. Missing settings leave vanilla mechanics alone. Shared weapon and action logic must apply consistently to players and NPCs. Test on disposable saves before extending support to a new executable hash.
 
-1. **Identify the build.** Run the normal game once to install its redistributables. Close it and record store, build ID, DLC evidence, file version, PE/CLR metadata, SHA-256 and MVID. Take a verified-clean backup outside the game directory. Make an isolated working copy and account for shared save paths and cloud sync before launching it.
-2. **Trace three effects without changing files.** Start with an early unique weapon with a known base damage, one feat with a measurable numeric effect, and the global AP refresh as a candidate. Compare tooltip, attack resolution and player/NPC paths. Find the generated weapon path with a fixed blueprint, components and quality. Mark observations that still require an in-game test.
-3. **Prove the bootstrap.** Test a no-op x86 .NET Framework launcher/plugin pair against the copied build if metadata supports it. Capture startup and shutdown; compare the unmodified and modded executable hashes. Test on a vanilla and a modded run. Compare with the upstream loader and document exact pins. Do not work around a required change to the storefront binary.
-4. **Test one change at a time.** Change the known weapon's base range of damage, then the feat effect, then the global mechanic. Keep a deterministic baseline or use repeated trials for effects with randomness. Check tooltip/gameplay agreement, no duplicate application, vanilla relaunch, modded save and reload from a disposable slot, then vanilla reload. Compare installed file hashes after each experiment.
-5. **Make the gate strict.** Reject an unknown hash, ambiguous target, missing required DLC or invalid config before any patch runs. Treat one changed DLL as a new build. Remap manually and repeat the three tests before updating the allowlist.
-6. **Build the editor once the proof holds.** Ask the client for the full scope first. Add typed configuration, editor validation, vanilla/modded launch and per-build compatibility status. Only expose mechanics tested on an explicitly supported build.
+| Order | Work | Acceptance |
+| --- | --- | --- |
+| 1 | Predefined weapon damage, AP, criticals, range and accuracy; individual and category rules. Then burst, special attacks, reload and switching. | Compare tooltips, combat rolls and actual AP charged. Verify shared NPC paths, especially for burst and reload. |
+| 2 | Crafted and generated equipment, component effectiveness and quality scaling, skill requirements and bonuses. | Compare preview to the crafted item, including two component qualities. Document what happens to existing items when rules change or are disabled. |
+| 3 | Merchant prices, currency, restock interval, buying restrictions and quantities. | Test both trade directions and compare the quoted price with the amount actually transferred. Check stock and money across refresh and reload. |
+| 4 | Item values, currency sources, ordinary loot frequency, quantity and quality. | Keep unique and quest rewards out of generic loot tuning. Compare new rolls and existing inventories across reloads. |
+| 5 | Feat requirements, numeric bonuses, activation costs, cooldowns and effects. | Catalogue each feat's hooks. Do not silently regrant, remove, or rewrite feats in existing saves. |
+| 6 | Additional gameplay rules. | Expose individual settings only after tracing their consumers and confirming the effect in-game. |
+| 7 | Standalone Windows editor. | Generate validated versioned profiles, report unsupported builds, and provide separate vanilla and modded launches. Do not add controls for unverified mechanics. |
+
+Release checks include a verified Steam install and a DOMINATING midgame test with a disposable save. Keep the storefront install read-only and don't distribute game files or test saves.
