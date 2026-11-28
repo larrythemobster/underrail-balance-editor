@@ -1,0 +1,58 @@
+﻿using System;
+using System.IO;
+using System.Text;
+using UnderrailBalance.Plugin;
+
+namespace WeaponModFixture
+{
+    internal enum FirearmSubtype
+    {
+        Pistol_5, Pistol_762, Pistol_9, Pistol_44,
+        Smg_5, Smg_762, Smg_86,
+        AssaultRifle_762, AssaultRifle_86, AssaultRifle_9,
+        Sniper_762, Sniper_86, Sniper_127, Knife, Pistol_Laser
+    }
+
+    internal static class FirearmRuleFixture
+    {
+        private static FirearmRules Parse(string value) =>
+            FirearmRules.Read(new MemoryStream(Encoding.UTF8.GetBytes(value)));
+        private static void Check(bool ok, string message)
+        {
+            if (!ok) throw new InvalidOperationException(message);
+        }
+        private static void Invalid(string value)
+        {
+            try { Parse(value); } catch (InvalidDataException) { return; }
+            throw new InvalidOperationException("Invalid firearm profile accepted: " + value);
+        }
+        internal static void Run()
+        {
+            const string header = "schemaVersion=1\n";
+            var rules = Parse(header + "[category:pistol]\ndamagePercent=150\nbaseAttackAp=12\n" +
+                "[subtype:Pistol_9]\ndamagePercent=100\n[category:smg]\nbaseAttackAp=8\n" +
+                "[subtype:Sniper_86]\ndamagePercent=90\n").Bind(typeof(FirearmSubtype));
+            Check(rules.Count == 8, "Unexpected rule count");
+            Check(rules[FirearmSubtype.Pistol_5].DamagePercent == 150 && rules[FirearmSubtype.Pistol_5].BaseAttackAp == 12, "Category");
+            Check(rules[FirearmSubtype.Pistol_9].DamagePercent == 100 && rules[FirearmSubtype.Pistol_9].BaseAttackAp == 12, "Field override");
+            Check(!rules[FirearmSubtype.Smg_86].DamagePercent.HasValue && rules[FirearmSubtype.Smg_86].BaseAttackAp == 8, "AP only");
+            Check(rules[FirearmSubtype.Sniper_86].DamagePercent == 90 && !rules[FirearmSubtype.Sniper_86].BaseAttackAp.HasValue, "Damage only");
+            Check(!rules.ContainsKey(FirearmSubtype.Knife) && !rules.ContainsKey(FirearmSubtype.Pistol_Laser), "Unexpected category");
+            Check(Parse(header).Bind(typeof(FirearmSubtype)).Count == 0, "Empty profile");
+            Invalid("schemaVersion=2");
+            Invalid(header + "damagePercent=150");
+            Invalid(header + "[category:unknown]\nbaseAttackAp=12");
+            Invalid(header + "[subtype:Knife]\nbaseAttackAp=12");
+            Invalid(header + "[category:pistol]");
+            Invalid(header + "[category:pistol]\nbaseAttackAp=12\nbaseAttackAp=15");
+            Invalid(header + "[category:pistol]\nbaseAttackAp=12\n[category:pistol]\ndamagePercent=125");
+            Invalid(header + "[category:pistol]\ndamagePercent=301");
+            Invalid(header + "[category:pistol]\ndamagePercent=24");
+            Invalid(header + "[category:pistol]\nbaseAttackAp=51");
+            Invalid(header + "[category:pistol]\nbaseAttackAp=0");
+            Invalid(header + "[category:pistol]\nunknown=12");
+            Invalid(header + new string('#', 8192));
+            Console.WriteLine("FirearmRuleFixture passed");
+        }
+    }
+}

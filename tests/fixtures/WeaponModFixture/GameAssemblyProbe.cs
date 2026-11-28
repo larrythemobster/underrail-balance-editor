@@ -13,7 +13,7 @@ namespace WeaponModFixture
     {
         private static object definition;
 
-        internal static void Run()
+        internal static void Run(bool modern = false)
         {
             var path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "underrail.exe");
             Assembly.LoadFrom(path);
@@ -53,7 +53,7 @@ namespace WeaponModFixture
             result = build.LoadDefinition.Invoke(null, arguments);
             if (!ReferenceEquals(result, definition) || !original.Equals(damage[0]) || ReadAttackAp(build) != 20)
                 throw new InvalidOperationException("The AP-only profile changed the wrong fields at the real game hook.");
-            PistolGameProbe.Run(build);
+            PistolGameProbe.Run(build, modern);
             Console.WriteLine("GameAssemblyProbe passed");
         }
 

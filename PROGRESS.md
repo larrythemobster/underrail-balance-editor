@@ -36,3 +36,19 @@ Repeat headless checks with PowerShell 7:
 . ./scripts/weapon-mod-tools.ps1
 ./tests/weapon-mod-smoke.ps1 -DotNet $DotNet -LoaderRoot (Get-WeaponModLoader) -GameAssembly C:\Games\Underrail\underrail.exe
 ```
+
+## Phase 2: category and subtype firearm rules
+
+- Implemented opt-in underrailbalance.firearms.cfg (schema 1).
+- Four mechanical firearm categories, 13 selectable subtypes; per-field
+  subtype overrides category rules, legacy pistol profile remains supported.
+- Synthetic parser and existing regression checks passed; both legacy and
+  modern exact-game probes passed with zero build warnings/errors.
+- Live production plugin initialized 13 configured subtypes in Anode.
+  Game reached main menu. Further input call was blocked by the connector;
+  live modern-profile and non-Hawker gameplay validation remains pending.
+- No real save or original installation was intentionally modified.
+
+Next: verify modern-profile Hawker tooltip (Q60 23-37 / 10 base AP with
+the temporary local 175% profile), then actual SMG/rifle/sniper recipe and
+combat tests. See docs/firearm-rules.md for config semantics and limitations.
