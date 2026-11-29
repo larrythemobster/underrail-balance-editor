@@ -326,3 +326,27 @@ the exact disposable launcher selector weapon:@xphw_Weapons.240 at
 using a controlled ammo argument, exact tooltip and per-type midpoint
 damage comparisons, unchanged stored data. All passed. Special weapon
 action execution and newly crafted model enumeration remain pending.
+
+## Additional crafted model test
+
+    ./tests/engine-test.ps1 catalog -ReportPath local-weapon-catalog.json
+    ./tests/engine-test.ps1 crafted-check -ReportPath crafted.json
+    ./tests/verify-engine-crafted-check.ps1 -Vanilla vanilla-crafted.json -Modified modified-crafted.json
+
+The catalog adds actual Q40 recipe outputs from nine recipe classes.
+The test uses group rules at 150% / AP17 for shotgun, crossbow,
+energy, chemical, machineGun, launcher and blunt, with exact
+crafted selectors at 200% / AP13:
+
+    crafted:Crossbow@crossbow.1
+    crafted:Shotgun_Regular@shotgun.1.1
+    crafted:Pistol_Plasma@energyPistol.1.2
+    crafted:Pistol_Cryo_Blob@chemicalPistol.1.2
+    crafted:LMG_9@lmg.tango.9
+    crafted:Minigun_44@minigun.barbarian
+    crafted:GrenadeLauncher_40@grenadeLauncher.mangonel.short
+    crafted:RocketLauncher_84@rocketLauncher.sting
+    crafted:Sledgehammer@sledgehammer.1
+
+All 59 cases passed; 11 exact and 48 inherited. This tests native
+tooltips and base attack AP calculation, not full attack execution.

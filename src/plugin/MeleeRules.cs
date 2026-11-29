@@ -52,7 +52,7 @@ namespace UnderrailBalance.Plugin
                     {
                         finish();
                         section=line.Substring(1,line.Length-2);
-                        if(!allowed.Contains(section) && !NamedSelector.Valid(section))throw new InvalidDataException("Unsupported melee selector: "+section);
+                        if(!allowed.Contains(section) && !NamedSelector.Valid(section) && !(section.StartsWith("crafted:Sledgehammer@",StringComparison.Ordinal)&&CraftedSelector.Valid(section)))throw new InvalidDataException("Unsupported melee selector: "+section);
                         damage=ap=null;continue;
                     }
                     int pos=line.IndexOf('='),value;
@@ -69,10 +69,11 @@ namespace UnderrailBalance.Plugin
             if(!schema)throw new InvalidDataException("Missing melee schema.");
             finish();return profile;
         }
-        internal bool HasNamed {get {foreach(var key in sections.Keys)if(key.StartsWith("weapon:",StringComparison.Ordinal))return true;return false;}}
+        internal bool HasNamed {get {foreach(var key in sections.Keys)if(key.StartsWith("weapon:",StringComparison.Ordinal)||key.StartsWith("crafted:",StringComparison.Ordinal))return true;return false;}}
         internal PistolSettings ResolveNamed(object subtype,string id,string visual,PistolSettings fallback)
         {
-            if(subtype==null || string.IsNullOrEmpty(id))return fallback;
+            if(subtype==null)return fallback;
+            if(string.IsNullOrEmpty(id)){var crafted=CraftedSelector.Key(subtype.ToString(),visual);return subtype.ToString()=="Sledgehammer" && crafted!=null && sections.TryGetValue(crafted,out var exact)?PistolSettings.Merge(exact,fallback):fallback;}
             foreach(var family in Families.Values)if(Array.IndexOf(family,subtype.ToString())>=0 && sections.TryGetValue(NamedSelector.Key(id,visual),out var rule))return PistolSettings.Merge(rule,fallback);
             return fallback;
         }

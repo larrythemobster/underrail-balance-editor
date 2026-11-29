@@ -6,7 +6,7 @@ namespace UnderrailBalance.Editor;
 
 internal sealed record WeaponReference(string name,string id,string visual,string model,string subtype,string damage,int ap,double crit,double critBonus,double precision,double range,double maxRange,double burst,int rounds,double reload)
 {
-    internal string Selector=>model!=null?"variant:"+model+"@"+subtype:NamedSelector.Key(id,visual);
+    internal string Selector=>model=="additional"?CraftedSelector.Key(subtype,visual):model!=null?"variant:"+model+"@"+subtype:NamedSelector.Key(id,visual);
     internal bool Crafted=>model!=null;
     internal string Value(Field f)=>f.Key switch
     {
@@ -32,7 +32,7 @@ internal static class WeaponReferences
 {
     private static Dictionary<string,WeaponReference> rows=new(StringComparer.Ordinal);
     internal static WeaponReference Find(string section)=>rows.GetValueOrDefault(section);
-    internal static string[] Selectors(string id)=>rows.Values.Where(r=>!r.Crafted&&Supported(id,r.subtype)).OrderBy(r=>r.name,StringComparer.OrdinalIgnoreCase).Select(r=>r.Selector).ToArray();
+    internal static string[] Selectors(string id)=>rows.Values.Where(r=>(!r.Crafted||r.model=="additional")&&Supported(id,r.subtype)).OrderBy(r=>r.name,StringComparer.OrdinalIgnoreCase).Select(r=>r.Selector).ToArray();
     private static bool Supported(string id,string subtype)=>id=="firearms"?
         FirearmRules.Families.Values.Any(a=>a.Contains(subtype)):
         id=="melee"&&MeleeRules.Families.Values.Any(a=>a.Contains(subtype));
@@ -50,7 +50,8 @@ internal static class WeaponReferences
             {
                 var row=r.Deserialize<WeaponReference>();
                 if(row==null||(!Supported("firearms",row.subtype)&&!Supported("melee",row.subtype)))continue;
-                if(row.Crafted?!FirearmRules.Variants().Contains(row.Selector):!NamedSelector.Valid(row.Selector))continue;
+                if(row.Selector==null || (row.model=="additional"?!CraftedSelector.Valid(row.Selector):row.Crafted?!FirearmRules.Variants().Contains(row.Selector):!NamedSelector.Valid(row.Selector)))continue;
+                if(row.model=="additional" && next.ContainsKey(row.Selector))continue;
                 if(string.IsNullOrWhiteSpace(row.name)||row.name.Length>200||!next.TryAdd(row.Selector,row))
                     throw new InvalidDataException("Ambiguous weapon reference.");
             }

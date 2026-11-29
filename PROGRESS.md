@@ -336,3 +336,14 @@ combat tests. See docs/firearm-rules.md for config semantics and limitations.
   four saves unchanged, test profile restored, game closed.
 - Remaining: additional crafted models, special attack execution,
   automated catalog creation and full world integration.
+
+### Expanded crafted model checkpoint
+
+- Fixed misleading "All spears" etc. suffixes in individual names.
+- Runtime 0.10.0 adds 49 crafted entries from 59 actual recipe
+  outputs; 82 crafted entries total, with representative component
+  configurations rather than duplicate magazine/motor choices.
+- Verified 59 native tooltip/AP comparisons and all 49 new editor
+  controls. Build, exact assembly smoke and portable self-test passed.
+- Additional crafted melee variants, special actions and automatic
+  first-run catalog generation remain pending.
