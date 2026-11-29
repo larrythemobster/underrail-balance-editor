@@ -29,7 +29,7 @@ require a character context; their base methods were verified.
 Reset produced a byte-identical baseline report. Editor roundtrip
 and representative actual UI controls passed.
 
-Full in-world casting, resource deduction, effects, damage,
+Full in-world casting, resource deduction, effects, damage delivery,
 learning requirements and sustained-resource consumption remain
 untested/unimplemented as appropriate.
 

@@ -31,7 +31,7 @@ Get-Content -LiteralPath $report
 if($proc.ExitCode -ne 0){throw 'Setup self-test failed.'}
 $forbidden=@(Get-ChildItem -LiteralPath $artifact -File -Recurse|Where-Object {$_.Name -match '^(underrail\.exe|EngineTestRunner\.dll|BepInEx\.NET\.Framework\.Launcher\.exe|underrailbalance\..*catalog\.json)$' -or $_.Extension -in '.item','.store'})
 if($forbidden.Count){throw 'Release contains game data or test infrastructure.'}
-$release=Join-Path $artifacts ('UnderrailBalanceEditor-0.17-preview-'+[guid]::NewGuid().ToString('N').Substring(0,8)+'.zip')
+$release=Join-Path $artifacts ('UnderrailBalanceEditor-0.18-preview-'+[guid]::NewGuid().ToString('N').Substring(0,8)+'.zip')
 [IO.Compression.ZipFile]::CreateFromDirectory($artifact,$release,[IO.Compression.CompressionLevel]::Fastest,$false)
 Write-Host "Package: $release"
 Write-Host "SHA-256: $((Get-FileHash -LiteralPath $release -Algorithm SHA256).Hash)"
