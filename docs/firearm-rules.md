@@ -235,3 +235,36 @@ with zero added chance matched 0/100 test settings. Engine precision
 movement penalties. Hawker hit chance fell from .95 to .80. Stored
 weapon values and cached offense values were unchanged. These are
 detached engine calculations, not full attack action or save tests.
+
+## Optimal range (0.5.0)
+
+The modern profile supports optimalRangePercent from 25 to 300. This scales
+the weapon's original optimal range, not its maximum targeting range. A
+value of 100 leaves the original getter unchanged. Other values are capped
+at the original maximum range; a zero original optimal range uses the
+maximum as the scaling baseline. No serialized definition is changed.
+Only the reviewed weapon tooltip and ranged accuracy read sites are
+patched, using bke.h (0600897A) and bke.ad (06008978) as the original
+optimal/maximum range getters. The original skill, distance, movement and
+minimum/maximum hit chance logic remains intact. The separate character
+stat panel and maximum-range target selection, movement and AI logic
+remain unmodified.
+
+Live engine range regression on Q40 representative firearms:
+- Hawker: 150%, optimal 7 -> 10 (capped at maximum 10); hit chance at
+  distance 10 changed .65 -> .82.
+- Jaguar: 50%, optimal 6 -> 3; hit chance at distance 9 changed .64 -> .46.
+- Marauder: 125%, optimal 10 -> 12.5; accuracy at the sampled distances
+  remained unchanged, including the range-factor floor at distance 14.
+- Reaper: 75%, optimal 14 -> 10.5; range factor at distance 14 changed
+  .76 -> .62, and hit chance .46 -> .32. At distance 20 the hit chance
+  floor masked the change in range factor.
+
+The range verifier passed all four cases. A combined profile enabling
+damage, AP, critical chance, critical bonus, precision and optimal range
+passed the entire 594-sample damage/AP regression matrix and produced
+the expected forced critical damage for all four representative firearms:
+Hawker 38, Jaguar 60, Marauder 123, Reaper 294. Tests are detached engine
+calculations, not full world actions. Maximum range is intentionally not
+exposed: assembly review found numerous targeting, action, movement and
+AI reads plus crafting reads, which need separate classification.

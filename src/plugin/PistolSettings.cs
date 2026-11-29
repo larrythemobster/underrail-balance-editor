@@ -8,19 +8,19 @@ namespace UnderrailBalance.Plugin
     internal sealed class PistolSettings
     {
         internal readonly int? DamagePercent;
-        internal readonly int? BaseAttackAp, CriticalChance, CriticalBonus, PrecisionBonus;
+        internal readonly int? BaseAttackAp, CriticalChance, CriticalBonus, PrecisionBonus, OptimalRangePercent;
 
-        internal PistolSettings(int? damagePercent, int? baseAttackAp, int? criticalChance = null, int? criticalBonus = null, int? precisionBonus = null)
+        internal PistolSettings(int? damagePercent, int? baseAttackAp, int? criticalChance = null, int? criticalBonus = null, int? precisionBonus = null, int? optimalRangePercent = null)
         {
             DamagePercent = damagePercent;
-            BaseAttackAp = baseAttackAp; CriticalChance = criticalChance; CriticalBonus = criticalBonus; PrecisionBonus = precisionBonus;
+            BaseAttackAp = baseAttackAp; CriticalChance = criticalChance; CriticalBonus = criticalBonus; PrecisionBonus = precisionBonus; OptimalRangePercent = optimalRangePercent;
         }
 
-        internal bool Any => DamagePercent.HasValue || BaseAttackAp.HasValue || CriticalChance.HasValue || CriticalBonus.HasValue || PrecisionBonus.HasValue;
+        internal bool Any => DamagePercent.HasValue || BaseAttackAp.HasValue || CriticalChance.HasValue || CriticalBonus.HasValue || PrecisionBonus.HasValue || OptimalRangePercent.HasValue;
         internal static PistolSettings Merge(PistolSettings specific, PistolSettings common) =>
             new PistolSettings(specific?.DamagePercent ?? common?.DamagePercent, specific?.BaseAttackAp ?? common?.BaseAttackAp,
                 specific?.CriticalChance ?? common?.CriticalChance, specific?.CriticalBonus ?? common?.CriticalBonus,
-                specific?.PrecisionBonus ?? common?.PrecisionBonus);
+                specific?.PrecisionBonus ?? common?.PrecisionBonus, specific?.OptimalRangePercent ?? common?.OptimalRangePercent);
         internal static PistolSettings Read(Stream stream)
         {
             if (stream.Length > 1024) throw new InvalidDataException("Pistol profile exceeds 1024 bytes.");

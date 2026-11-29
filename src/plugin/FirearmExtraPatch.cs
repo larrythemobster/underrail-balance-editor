@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
@@ -10,18 +10,18 @@ namespace UnderrailBalance.Plugin
     // Separate reviewed call sites; never change the serialized weapon or offense cache.
     internal static class FirearmExtraPatch
     {
-        private static MethodInfo chance, bonus, precision, cachedChance, cachedBonus, currentWeapon, definition;
+        private static MethodInfo chance, bonus, precision, cachedChance, cachedBonus, optimalRange, maximumRange, currentWeapon, definition;
         private static readonly Dictionary<MethodBase, int[]> Sites = new Dictionary<MethodBase, int[]>();
-        private static readonly string[] Replacements = { "Chance", "Bonus", "Precision", "CachedChance", "CachedBonus" };
-        internal static void Install(Harmony harmony, MethodInfo[] getters, MethodInfo current, MethodInfo typedDefinition,
+        private static readonly string[] Replacements = { "Chance", "Bonus", "Precision", "CachedChance", "CachedBonus", "OptimalRange" };
+        internal static void Install(Harmony harmony, MethodInfo[] getters, MethodInfo current, MethodInfo typedDefinition, MethodInfo maxRange,
             MethodInfo tooltip, MethodInfo melee, MethodInfo ranged, MethodInfo accuracy)
         {
-            chance=getters[0]; bonus=getters[1]; precision=getters[2]; cachedChance=getters[3]; cachedBonus=getters[4];
+            chance=getters[0]; bonus=getters[1]; precision=getters[2]; cachedChance=getters[3]; cachedBonus=getters[4]; optimalRange=getters[5]; maximumRange=maxRange;
             currentWeapon=current; definition=typedDefinition;
-            Sites.Add(tooltip,new[]{1,1,4,0,0});
-            Sites.Add(melee,new[]{1,1,0,1,1});
-            Sites.Add(ranged,new[]{1,1,0,1,1});
-            Sites.Add(accuracy,new[]{0,0,2,0,0});
+            Sites.Add(tooltip,new[]{1,1,4,0,0,3});
+            Sites.Add(melee,new[]{1,1,0,1,1,0});
+            Sites.Add(ranged,new[]{1,1,0,1,1,0});
+            Sites.Add(accuracy,new[]{0,0,2,0,0,2});
             try
             {
                 foreach(var site in Sites.Keys)
@@ -37,8 +37,8 @@ namespace UnderrailBalance.Plugin
         }
         private static IEnumerable<CodeInstruction> Rewrite(IEnumerable<CodeInstruction> instructions, MethodBase original)
         {
-            var getters=new[]{chance,bonus,precision,cachedChance,cachedBonus};
-            var count=new int[5];
+            var getters=new[]{chance,bonus,precision,cachedChance,cachedBonus,optimalRange};
+            var count=new int[6];
             var output=new List<CodeInstruction>();
             foreach(var instruction in instructions)
             {
@@ -61,6 +61,16 @@ namespace UnderrailBalance.Plugin
         private static double Chance(object obj) => PistolReadPatch.RuleFor(obj)?.CriticalChance / 100.0 ?? Value(chance,obj);
         private static double Bonus(object obj) => PistolReadPatch.RuleFor(obj)?.CriticalBonus / 100.0 ?? Value(bonus,obj);
         private static double Precision(object obj) => PistolReadPatch.RuleFor(obj)?.PrecisionBonus / 100.0 ?? Value(precision,obj);
+        private static float OptimalRange(object obj)
+        {
+            float original = (float)optimalRange.Invoke(obj,null);
+            var percent = PistolReadPatch.RuleFor(obj)?.OptimalRangePercent;
+            if (!percent.HasValue || percent.Value == 100) return original;
+            float max = (float)maximumRange.Invoke(obj,null);
+            if (max <= 0 || float.IsNaN(max) || float.IsInfinity(max)) return original;
+            return Math.Min(max, Math.Max(0.25f, (original > 0 ? original : max) * percent.Value / 100f));
+        }
+
         private static object ActiveDefinition(object offense)
         {
             var weapon=currentWeapon.Invoke(offense,null);
