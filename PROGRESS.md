@@ -609,3 +609,14 @@ combat tests. See docs/firearm-rules.md for config semantics and limitations.
   psionics now lists 39 abilities and 118 editable settings.
 - Other psionic effects, sustained costs, armor/ammo statistics,
   broader feat eligibility and full campaign validation remain.
+
+### Individual armor statistics
+
+- 63 predefined armor definitions, 265 direct resistance, threshold
+  and penalty controls. Original catalog version 4 generated locally.
+- Seven modified values across four native defense contexts passed,
+  with matching tooltips, untouched raw definitions and identical reset.
+- Existing weight and price rules continued working in the same profile.
+  Editor self-test and prepared-copy verification passed.
+- Crafted armor, two separate feat raw-penalty checks, actual incoming
+  damage execution and ammunition effects remain pending.

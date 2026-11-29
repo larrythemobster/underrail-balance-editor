@@ -1,0 +1,117 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using System.Reflection.Emit;
+using System.Linq;
+using HarmonyLib;
+using BepInEx;
+using BepInEx.NET.Common;
+
+namespace UnderrailBalance.Plugin
+{
+    [BepInPlugin("underrailbalance.armor","Underrail Balance: Armor","0.1.0")]
+    public sealed class ArmorPlugin:BasePlugin
+    {
+        private static NativeArmorStats stats;
+        private static Dictionary<string,int> rules;
+        private static MethodInfo provider;
+        private static FieldInfo quest;
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<Type,FieldInfo> paths=new System.Collections.Concurrent.ConcurrentDictionary<Type,FieldInfo>();
+        private static MethodInfo aggregate,tooltipDefense,tooltipPenalty;
+        public override void Load()
+        {
+            var patched=new List<MethodInfo>();
+            try
+            {
+                string path=Path.Combine(Paths.ConfigPath,ItemSettings.FileName);
+                if(!File.Exists(path))return;
+                using(var stream=File.OpenRead(path))rules=ItemSettings.ReadArmor(stream);
+                if(rules.Count==0)return;
+                var module=SteamBuild.Resolve(Paths.ExecutablePath).GetDamage.Module;
+                stats=new NativeArmorStats(module);
+                provider=SteamBuild.Verify(module,0x060000C2,"1b921c0466887e4d1e3e6262b5996f7a950ffd95a276e8b76ff4d75ba60ccc10") as MethodInfo;
+                quest=module.Assembly.GetType("bk3",true).GetField("v");
+                aggregate=Map(module,0x06009C6A,"fc560d7d33d1ff1fc070639575abe074a6787dfb3a9f7f81f8c7433cf19d4cc1","nw","a",false,"cgk");
+                tooltipDefense=Map(module,0x0600BEE8,"e4978b0f126258d2d904b4245293fa90b47048541f8fb925417400cd52ad2ac0","cq4","e",true,"ecs","coh");
+                tooltipPenalty=Map(module,0x0600BEE9,"17981c57b1c4ce90e3b77344bafdc97a8ff4386783016bb887f0ab4bbd2467c8","cq4","l",true,"ecs","coh","efk");
+                foreach(var m in new[]{aggregate,tooltipDefense,tooltipPenalty})
+                {
+                    patched.Add(m);
+                    HarmonyInstance.Patch(m,transpiler:new HarmonyMethod(typeof(ArmorPlugin).GetMethod(nameof(Rewrite),BindingFlags.Static|BindingFlags.NonPublic)));
+                }
+                Log.LogInfo("Individual armor rules loaded: "+rules.Count);
+            }
+            catch(Exception e)
+            {
+                foreach(var m in patched)HarmonyInstance.Unpatch(m,HarmonyPatchType.All,HarmonyInstance.Id);
+                Log.LogError("Armor rules not applied: "+e);
+            }
+        }
+        private static MethodInfo Map(Module module,int token,string hash,string type,string name,bool isStatic,params string[] args)
+        {
+            var m=SteamBuild.Verify(module,token,hash) as MethodInfo;
+            if(m==null||m.DeclaringType.FullName!=type||m.Name!=name||m.IsStatic!=isStatic||m.ReturnType!=typeof(void)||!m.GetParameters().Select(p=>p.ParameterType.FullName).SequenceEqual(args))
+                throw new InvalidDataException("Unexpected armor read mapping.");
+            return m;
+        }
+        private static IEnumerable<CodeInstruction> Rewrite(IEnumerable<CodeInstruction> instructions,MethodBase __originalMethod)
+        {
+            var code=new List<CodeInstruction>();int resistances=0,penalty=0;
+            var r=typeof(ArmorPlugin).GetMethod(nameof(ReadResistance),BindingFlags.Static|BindingFlags.NonPublic).MakeGenericMethod(stats.Resistances.ReturnType);
+            var p=typeof(ArmorPlugin).GetMethod(nameof(ReadPenalty),BindingFlags.Static|BindingFlags.NonPublic);
+            foreach(var i in instructions)
+            {
+                if(i.opcode==OpCodes.Callvirt&&(Equals(i.operand,stats.Resistances)||Equals(i.operand,stats.Penalty)))
+                {
+                    bool resistance=Equals(i.operand,stats.Resistances);
+                    var load=new CodeInstruction(OpCodes.Ldarg_1);
+                    load.labels.AddRange(i.labels);i.labels.Clear();
+                    load.blocks.AddRange(i.blocks);i.blocks.Clear();
+                    code.Add(load);
+                    i.opcode=OpCodes.Call;i.operand=resistance?r:p;
+                    if(resistance)resistances++;else penalty++;
+                }
+                code.Add(i);
+            }
+            if(resistances!=(__originalMethod==aggregate?2:__originalMethod==tooltipDefense?3:0)||penalty!=( __originalMethod==aggregate?1:__originalMethod==tooltipPenalty?2:0))
+                throw new InvalidDataException("Unexpected armor read count.");
+            return code;
+        }
+        private static string Identity(object definition,object item)
+        {
+            if(definition==null||item==null||(bool)quest.GetValue(definition))return null;
+            var source=provider.Invoke(item,null);
+            if(source==null)return null;
+            var t=source.GetType();
+            if(!t.IsGenericType||t.GetGenericTypeDefinition().FullName!="TimelapseVertigo.Rules.Items.LibraryItemDefinitionProvider`1")return null;
+            var field=paths.GetOrAdd(t,x=>x.GetField("a",BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.DeclaredOnly));
+            string key=(string)field.GetValue(source);
+            return ItemSettings.IsLibraryPath(key)&&key.StartsWith("armor\\",StringComparison.OrdinalIgnoreCase)?"item."+key+".":null;
+        }
+        private static double ReadPenalty(object definition,object item)
+        {
+            var id=Identity(definition,item);
+            if(id!=null&&rules.TryGetValue(id+"armorPenalty",out int value))return value*.01;
+            return (double)stats.Penalty.Invoke(definition,null);
+        }
+        private static T ReadResistance<T>(object definition,object item) where T:class
+        {
+            var original=(T)stats.Resistances.Invoke(definition,null);
+            var id=Identity(definition,item);
+            if(id==null||!(original is IList native))return original;
+            var list=(IList)Activator.CreateInstance(typeof(T));bool changed=false;
+            foreach(var range in native)
+            {
+                var type=stats.DamageType.Invoke(range,null);
+                int threshold=(int)stats.Threshold.Invoke(range,null);
+                double resistance=(double)stats.Resistance.Invoke(range,null);
+                if(rules.TryGetValue(id+"threshold"+type,out int t)){threshold=t;changed=true;}
+                if(rules.TryGetValue(id+"resistance"+type,out int r)){resistance=r*.01;changed=true;}
+                list.Add(stats.Constructor.Invoke(new[]{type,(object)threshold,resistance}));
+            }
+            return changed?(T)list:original;
+        }
+    }
+}

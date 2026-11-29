@@ -128,6 +128,22 @@ internal static class Program
                     form.TestControl(items.Id,priced.key,priced.PriceKey,250);
                     if(ProfileCodec.Decode(items,form.TestCollect()[items.FileName])[("",priced.PriceKey)]!="250")throw new InvalidDataException("Item value did not serialize.");
                     form.TestControl(items.Id,priced.key,priced.PriceKey,null);
+                    var armor=ItemReferences.Items.SelectMany(i=>i.ArmorFields()).ToArray();
+                    if(armor.Length==0)throw new InvalidDataException("Armor references missing.");
+                    var armorMap=armor.ToDictionary(f=>("",f.Field.Key),f=>f.Original.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                    if(ProfileCodec.Decode(items,ProfileCodec.Encode(items,armorMap)).Count!=armor.Length)throw new InvalidDataException("Armor settings roundtrip failed.");
+                    var suit=ItemReferences.Items.Single(i=>i.key.Equals(@"armor\blastsuit",StringComparison.OrdinalIgnoreCase));
+                    foreach(var field in suit.ArmorFields())
+                    {
+                        var key=field.Field.Key;
+                        int value=key.EndsWith("armorPenalty")?25:key.Contains(".resistance")?65:50;
+                        form.TestControl(items.Id,suit.key,key,value);
+                        if(ProfileCodec.Decode(items,form.TestCollect()[items.FileName])[("",key)]!=value.ToString())throw new InvalidDataException("Armor control did not serialize.");
+                        form.TestControl(items.Id,suit.key,key,null);
+                        var restored=form.TestCollect()[items.FileName];
+                        if(restored!=null&&ProfileCodec.Decode(items,restored).ContainsKey(("",key)))throw new InvalidDataException("Armor control reset failed.");
+                    }
+                    File.AppendAllText(args[2]+".counts","Native armor definitions: "+ItemReferences.Items.Count(i=>i.armor!=null)+"; controls: "+armor.Length+Environment.NewLine);
                     File.AppendAllText(args[2]+".counts","Native item definitions: "+ItemReferences.Items.Length+"; explicit base values: "+ItemReferences.Items.Count(i=>i.PriceEditable)+Environment.NewLine);
                 }
                 if(PsiReferences.Abilities.Length>0)

@@ -38,12 +38,43 @@ namespace UnderrailBalance.Plugin
             return IsLibraryPath(path);
         }
 
+        internal static bool ArmorKey(string key,out string path,out string property,out int max)
+        {
+            path=null;property=null;max=0;
+            if(!key.StartsWith("item.armor\\",StringComparison.OrdinalIgnoreCase))return false;
+            int split=key.LastIndexOf('.');
+            if(split<=5)return false;
+            path=key.Substring(5,split-5);property=key.Substring(split+1);
+            if(!IsLibraryPath(path))return false;
+            if(property=="armorPenalty"){max=100;return true;}
+            var match=System.Text.RegularExpressions.Regex.Match(property,@"\A(?:resistance|threshold)(Mechanical|Heat|Cold|Electricity|Acid|Bio|Energy|Psi)\z");
+            if(!match.Success)return false;
+            max=property.StartsWith("resistance",StringComparison.Ordinal)?100:500;
+            return true;
+        }
+        internal static Dictionary<string,int> ReadArmor(Stream stream)
+        {
+            var all=ReadAll(stream);
+            var values=new Dictionary<string,int>(StringComparer.OrdinalIgnoreCase);
+            foreach(var p in all)if(ArmorKey(p.Key,out _,out _,out _))values.Add(p.Key,p.Value);
+            return values;
+        }
         internal static Dictionary<string,double> Read(Stream stream)=>Read(stream,false);
         internal static Dictionary<string,double> ReadPrices(Stream stream)=>Read(stream,true);
         private static Dictionary<string,double> Read(Stream stream,bool prices)
         {
+            var values=new Dictionary<string,double>(StringComparer.OrdinalIgnoreCase);
+            foreach(var pair in ReadAll(stream))
+            {
+                string path;
+                if(prices?PriceKey(pair.Key,out path):WeightKey(pair.Key,out path))values.Add(path,prices?pair.Value:pair.Value*.01);
+            }
+            return values;
+        }
+        private static Dictionary<string,int> ReadAll(Stream stream)
+        {
             if (stream.Length > MaximumProfileBytes) throw new InvalidDataException("Item settings exceed 128 KiB.");
-            var values = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
+            var values = new Dictionary<string,int>(StringComparer.OrdinalIgnoreCase);
             var seen=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             using (var reader = new StreamReader(stream))
             {
@@ -63,11 +94,13 @@ namespace UnderrailBalance.Plugin
                     if(eq<1)throw new InvalidDataException("Invalid item setting.");
                     var key=line.Substring(0,eq).Trim();
                     bool isPrice=PriceKey(key,out string path);
-                    if(!isPrice&&!WeightKey(key,out path))throw new InvalidDataException("Unrecognized item setting.");
-                    if(!int.TryParse(line.Substring(eq+1).Trim(),NumberStyles.None,CultureInfo.InvariantCulture,out int value)||value<0||value>(isPrice?MaximumPrice:MaximumWeight))
-                        throw new InvalidDataException(isPrice?"Item value must be between 0 and 1000000.":"Item weight must be between 0 and 600 with at most two decimal places.");
+                    bool isArmor=ArmorKey(key,out _,out _,out int armorMax);
+                    if(!isPrice&&!isArmor&&!WeightKey(key,out path))throw new InvalidDataException("Unrecognized item setting.");
+                    int max=isArmor?armorMax:isPrice?MaximumPrice:MaximumWeight;
+                    if(!int.TryParse(line.Substring(eq+1).Trim(),NumberStyles.None,CultureInfo.InvariantCulture,out int value)||value<0||value>max)
+                        throw new InvalidDataException("Item property out of range: "+key);
                     if(!seen.Add(key))throw new InvalidDataException("The same item property is set more than once.");
-                    if(isPrice==prices)values.Add(path,isPrice?value:value*.01);
+                    values.Add(key,value);
                 }
                 if (!schema) throw new InvalidDataException("Missing item settings version.");
             }
