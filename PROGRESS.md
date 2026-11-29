@@ -244,3 +244,15 @@ combat tests. See docs/firearm-rules.md for config semantics and limitations.
 - Combined loot/economy/stock/restock and 594-sample firearm matrix
   passed. Zero build warnings/errors. Actual world generation and
   save/reload remain pending.
+
+### Phase 4 checkpoint: crafting skill and quality
+
+- CraftingPlugin 0.1.0 adds skillRequirementPercent and
+  firearmQualityEffectPercent, 25..200.
+- Eight firearm configurations passed actual recipe and native
+  eligibility tests; 64 outputs across both profiles. Input quality,
+  stacks and leftovers unchanged. Null-actor generation isolated.
+- Full 594-sample firearm matrix passed with crafting enabled.
+- Build zero warnings/errors; existing smoke passed.
+- Pending material/batch cost, other recipe families, UI/create,
+  disassembly and save/reload. Creation-time output stats persist.

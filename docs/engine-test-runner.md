@@ -244,3 +244,16 @@ per case, native inventory insertion, flags and template preservation.
 The modified report must identify the installed production transpiler
 by its patch method declaring type (not an assumed Harmony owner ID).
 All ten cases passed, including combined economy and firearm checks.
+
+## Crafting regression
+
+```powershell
+./tests/engine-test.ps1 crafting -ReportPath crafting.json
+./tests/verify-engine-crafting.ps1 -Vanilla vanilla-crafting.json -Modified modified-crafting.json
+```
+
+Use schema-only crafting profile versus 50% skill / 150% firearm quality
+effect. Four real firearm recipes at Q20/Q60; 64 recipe results across
+the profiles including null-actor calls before and after character
+crafting, native eligibility and component remainder checks. All eight
+configurations and the original 594-sample matrix passed.
