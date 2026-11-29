@@ -94,3 +94,21 @@ combat tests. See docs/firearm-rules.md for config semantics and limitations.
 - Four original save slots hash-verified unchanged. No save written.
 - Next: use a disposable competent firearm test character or test-only
   skill setup. Complete Jaguar hit damage and rifle/sniper shot/AP checks.
+
+### Phase 2 checkpoint: command-driven engine test runner
+
+- Separate EngineTestRunner plugin built with zero warnings/errors.
+- Verified local named-pipe CLI, game-thread dispatch (thread 1), no save
+  loaded, and repeated commands at the main menu.
+- Actual asset-backed recipes, tooltips and deterministic forced-hit
+  ranged damage/AP calculation passed for Hawker, Jaguar, Marauder, Reaper.
+- Vanilla/modified comparator passed 4/4 including repeated modified run:
+  Jaguar 10->20 damage, 10->8 AP; Marauder 20->41, 13->10; Reaper
+  49->98, 35->20; Hawker unchanged.
+- These are engine calculations, not actual world attack deductions. Live
+  rifle/sniper attack action validation remains outstanding.
+- Main menu startup must finish before tooltip commands; ping alone does
+  not prove assets/UI readiness. Old gameplay fixture removed.
+- Next: extend this runner to broader firearm combinations, critical
+  damage/chance, accuracy and range; add actual action and persistence
+  integration separately. See docs/engine-test-runner.md.

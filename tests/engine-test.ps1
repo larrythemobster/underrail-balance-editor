@@ -1,0 +1,28 @@
+﻿param(
+    [Parameter(Mandatory=$true)][ValidateSet('ping','weapons','combat')][string]$Suite,
+    [int]$GamePid,
+    [string]$ReportPath
+)
+$ErrorActionPreference = 'Stop'
+if (!$GamePid) {
+    $base = Join-Path $env:LOCALAPPDATA 'UnderrailBalanceEditor'
+    $copy = Get-Content (Join-Path $base 'active-gameplay-test.txt')
+    $launcher = Join-Path $copy 'BepInEx.NET.Framework.Launcher.exe'
+    $matches = @(Get-Process -Name BepInEx.NET.Framework.Launcher -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $launcher })
+    if ($matches.Count -ne 1) { throw 'Expected one isolated test game. Specify -GamePid if needed.' }
+    $GamePid = $matches[0].Id
+}
+$pipe = [IO.Pipes.NamedPipeClientStream]::new('.', "UnderrailBalanceTest-$GamePid", [IO.Pipes.PipeDirection]::InOut, [IO.Pipes.PipeOptions]::Asynchronous)
+try {
+    $pipe.Connect(5000)
+    $bytes = [Text.Encoding]::UTF8.GetBytes("$Suite" + [char]10)
+    $pipe.Write($bytes, 0, $bytes.Length)
+    $reader = [IO.StreamReader]::new($pipe)
+    $task = $reader.ReadLineAsync()
+    if (!$task.Wait(22000)) { throw 'Test response timed out.' }
+    if (!$task.Result) { throw 'No test response.' }
+    $result = $task.Result | ConvertFrom-Json
+    if ($ReportPath) { $task.Result | Set-Content -LiteralPath $ReportPath -Encoding utf8 }
+    $result | ConvertTo-Json -Depth 12
+    if (!$result.ok) { exit 1 }
+} finally { $pipe.Dispose() }
