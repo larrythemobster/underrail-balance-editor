@@ -3,7 +3,7 @@ using UnderrailBalance.Plugin;
 
 namespace UnderrailBalance.Editor;
 
-internal sealed class EditorForm : Form
+internal sealed partial class EditorForm : Form
 {
     private static readonly Color Ink=Color.FromArgb(29,39,49), Muted=Color.FromArgb(80,96,111), Accent=Color.FromArgb(30,103,108), Paper=Color.FromArgb(242,245,247), Navy=Color.FromArgb(28,39,50);
     private readonly Panel page=new(){Dock=DockStyle.Fill,BackColor=Paper};
@@ -30,11 +30,11 @@ internal sealed class EditorForm : Form
         BackColor=Paper;ForeColor=Ink;
         var root=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=2,RowCount=1,Margin=new Padding(0),Padding=new Padding(0)};
         root.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,228));root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
-        var side=new TableLayoutPanel{Dock=DockStyle.Fill,BackColor=Navy,Padding=new Padding(16,18,16,16),ColumnCount=1,RowCount=10,Margin=new Padding(0)};
+        var side=new TableLayoutPanel{Dock=DockStyle.Fill,BackColor=Navy,Padding=new Padding(16,18,16,16),ColumnCount=1,RowCount=11,Margin=new Padding(0)};
         side.RowStyles.Add(new RowStyle(SizeType.Absolute,82));
         var brand=new Label{Text="UNDERRAIL\nBalance Editor",Font=new Font("Segoe UI Semibold",17),ForeColor=Color.White,Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft};
         side.Controls.Add(brand,0,0);
-        var pages=new[]{"progression","firearms","crafting","economy","loot","feats"};
+        var pages=new[]{"progression","firearms","items","crafting","economy","loot","feats"};
         for(int i=0;i<pages.Length;i++)
         {
             var spec=Catalog.Panels.Single(p=>p.Id==pages[i]);
@@ -47,8 +47,8 @@ internal sealed class EditorForm : Form
         nav.Add(melee,nav[Catalog.Panels.Single(p=>p.Id=="firearms")]);
         foreach(var weapon in Catalog.Panels.Where(p=>p.Sectioned))selections[weapon]=weapon.Selectors[0];
         side.RowStyles.Add(new RowStyle(SizeType.Percent,100));side.RowStyles.Add(new RowStyle(SizeType.Absolute,60));side.RowStyles.Add(new RowStyle(SizeType.Absolute,40));
-        side.Controls.Add(summary,0,8);
-        side.Controls.Add(new Label{Text="Balance editor | 0.12",ForeColor=Color.FromArgb(165,183,193),Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft},0,9);
+        side.Controls.Add(summary,0,9);
+        side.Controls.Add(new Label{Text="Balance editor | 0.12",ForeColor=Color.FromArgb(165,183,193),Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft},0,10);
         var main=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=1,RowCount=4,Padding=new Padding(22,14,22,12),Margin=new Padding(0)};
         main.RowStyles.Add(new RowStyle(SizeType.Absolute,82));main.RowStyles.Add(new RowStyle(SizeType.Absolute,36));main.RowStyles.Add(new RowStyle(SizeType.Percent,100));main.RowStyles.Add(new RowStyle(SizeType.Absolute,64));
         var toolbar=new FlowLayoutPanel{Dock=DockStyle.Fill,WrapContents=true,AutoScroll=true,Margin=new Padding(0)};
@@ -92,6 +92,7 @@ internal sealed class EditorForm : Form
             foreach(var b in nav)b.Value.BackColor=b.Key==spec||(spec.Sectioned&&b.Key.Sectioned)?Accent:Navy;
             foreach(Control child in page.Controls.Cast<Control>().ToArray()){page.Controls.Remove(child);child.Dispose();}
             if(spec.Id=="progression"){ShowProgression(spec);return;}
+            if(spec.Id=="items"){ShowItems(spec);return;}
             if(spec.Id=="crafting"||spec.Id=="feats"){ShowLibrary(spec);return;}
             var outer=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=1,RowCount=spec.Sectioned?4:3,Margin=new Padding(0)};
             outer.RowStyles.Add(new RowStyle(SizeType.Absolute,46));outer.RowStyles.Add(new RowStyle(SizeType.Absolute,64));
@@ -367,7 +368,11 @@ internal sealed class EditorForm : Form
         var explanation=new Label{Text=f.Detail,ForeColor=Muted,Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft};
         row.Controls.Add(explanation,0,1);row.SetColumnSpan(explanation,2);
         var input=new FlowLayoutPanel{Dock=DockStyle.Fill,WrapContents=false,Margin=new Padding(0)};
-        var number=new NumericUpDown{Tag=f.Key,Minimum=f.Min,Maximum=f.Max,Value=has?decimal.Parse(raw,System.Globalization.CultureInfo.InvariantCulture):Math.Clamp(direct.Original,f.Min,f.Max),Width=76,Enabled=has,Font=new Font("Segoe UI",11),Margin=new Padding(0,2,0,0)};
+        decimal scale=direct.Decimals==2?100m:1m;
+        var original=Math.Clamp(direct.Original,f.Min,f.Max)/scale;
+        var number=new NumericUpDown{Tag=f.Key,Minimum=f.Min/scale,Maximum=f.Max/scale,DecimalPlaces=direct.Decimals,Increment=1m/scale,
+            Value=has?decimal.Parse(raw,System.Globalization.CultureInfo.InvariantCulture)/scale:original,Width=76,Enabled=has,Font=new Font("Segoe UI",11),Margin=new Padding(0,2,0,0)};
+        string Encoded() => (number.Value*scale).ToString("0",System.Globalization.CultureInfo.InvariantCulture);
         var reset=new Button{Text="Reset",Width=70,Height=26,Enabled=has,Margin=new Padding(4,2,0,0),FlatStyle=FlatStyle.Flat};
         input.Controls.Add(number);input.Controls.Add(reset);row.Controls.Add(input,2,1);
         void PaintState() => row.BackColor=custom.Checked?Color.FromArgb(232,243,243):Color.White;
@@ -375,13 +380,13 @@ internal sealed class EditorForm : Form
         custom.CheckedChanged+=(s,e)=>{
             number.Enabled=reset.Enabled=custom.Checked;
             PaintState();
-            if(custom.Checked)values[spec][key]=number.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            else {values[spec].Remove(key);number.Value=Math.Clamp(direct.Original,f.Min,f.Max);}
+            if(custom.Checked)values[spec][key]=Encoded();
+            else {values[spec].Remove(key);number.Value=original;}
             MarkDirty();
         };
-        number.ValueChanged+=(s,e)=>{if(custom.Checked){values[spec][key]=number.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);MarkDirty();}};
+        number.ValueChanged+=(s,e)=>{if(custom.Checked){values[spec][key]=Encoded();MarkDirty();}};
         reset.Click+=(s,e)=>custom.Checked=false;
-        tips.SetToolTip(number,"Allowed: "+f.Min+" to "+f.Max+" "+direct.Unit);
+        tips.SetToolTip(number,$"Allowed: {number.Minimum} to {number.Maximum} {direct.Unit}".TrimEnd());
         return row;
     }
     private bool Applicable(PanelSpec spec,string section,Field f)
@@ -465,6 +470,7 @@ internal sealed class EditorForm : Form
     private void LoadStore(ProfileStore next)
     {
         var snapshot=next.Snapshot();WeaponReferences.Load(next.ReadWeaponReference());BalanceReferences.Load(next.ReadBalanceReference());
+        ItemReferences.Load(next.ReadItemReference());
         foreach(var spec in Catalog.Panels.Where(p=>p.Sectioned))if(!spec.Selectors.Contains(selections[spec]))selections[spec]=spec.Selectors[0];
         var decoded=Catalog.Panels.ToDictionary(p=>p,p=>snapshot[p.FileName]==null?new Dictionary<(string,string),string>():ProfileCodec.Decode(p,snapshot[p.FileName]));
         loading=true;
@@ -488,7 +494,7 @@ internal sealed class EditorForm : Form
         if(dirty&&!Discard())return;
         using var dialog=new OpenFileDialog{Filter="Underrail balance preset (*.ube.json)|*.ube.json|JSON files (*.json)|*.json",CheckFileExists=true};
         if(dialog.ShowDialog(this)!=DialogResult.OK)return;
-        if(new FileInfo(dialog.FileName).Length>65536)throw new InvalidDataException("Profile bundle exceeds 64 KiB.");
+        if(new FileInfo(dialog.FileName).Length>ProfileBundle.MaximumBytes)throw new InvalidDataException("The preset exceeds 1 MiB.");
         var bundle=ProfileBundle.Decode(File.ReadAllBytes(dialog.FileName));
         var decoded=Catalog.Panels.ToDictionary(p=>p,p=>bundle[p.FileName]==null?new Dictionary<(string,string),string>():ProfileCodec.Decode(p,bundle[p.FileName]));
         loading=true;
@@ -586,11 +592,12 @@ internal sealed class EditorForm : Form
     {
         foreach(Control child in parent.Controls){yield return child;foreach(var nested in Children(child))yield return nested;}
     }
-    internal void TestControl(string id,string section,string key,int? value)
+    internal void TestControl(string id,string section,string key,decimal? value)
     {
         var spec=Catalog.Panels.Single(p=>p.Id==id);
         if(spec.Sectioned)selections[spec]=section;
         else if(id=="crafting"||id=="feats")librarySelection[id]=section==""?"global":section;
+        else if(id=="items")librarySelection[id]=section;
         advanced=true;ShowPage(spec);
         var controls=Children(page).ToArray();
         var toggle=controls.OfType<CheckBox>().Single(c=>Equals(c.Tag,key));
@@ -598,9 +605,9 @@ internal sealed class EditorForm : Form
         if(value.HasValue){toggle.Checked=true;number.Value=value.Value;}
         else toggle.Checked=false;
     }
-    internal void TestProgressionPreview(string prefix)
+    internal void TestPagePreview(string id,string prefix)
     {
-        ShowPage(Catalog.Panels.Single(p=>p.Id=="progression"));
+        ShowPage(Catalog.Panels.Single(p=>p.Id==id));
         Show();
         foreach(var size in new[]{MinimumSize,new Size(1210,850)})
         {

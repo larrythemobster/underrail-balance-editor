@@ -6,6 +6,7 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies.net40" Version="1.0.3" PrivateAssets="all" />
+    <Reference Include="System.Web.Extensions" />
     <Compile Include="../core/WeaponSettings.cs" Link="WeaponSettings.cs" />
     <InternalsVisibleTo Include="WeaponModFixture" />
     <Reference Include="BepInEx.Core" HintPath="$(BepInExCoreDir)/BepInEx.Core.dll" Private="false" />

@@ -3,7 +3,7 @@
 The standalone editor is a development preview for a previously prepared
 working copy of the exact supported Underrail executable. It does not
 install the mod loader or modify the original game executable. Run the
-editor, choose the prepared game folder, and use the six pages on the
+editor, choose the prepared game folder, and use the pages on the
 left to adjust the balance.
 
 Each control has a description, units, allowed range and original or
@@ -39,6 +39,11 @@ validation remain outstanding.
 The [Character Progression page](progression.md) changes starting points,
 future level-up rewards and allocation limits. Each row shows the original
 value; reset restores the game's rules for future awards.
+
+The [Items page](item-catalog.md) shows installed items and their original
+statistics. If the list is empty, launch once using **Play with changes**.
+Close the game and choose **Reload settings**. Search by name or category.
+Weight is editable; the remaining statistics are read-only.
 
 ## Named weapon reference and selection
 

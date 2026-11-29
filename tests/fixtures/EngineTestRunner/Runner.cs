@@ -14,6 +14,7 @@ using System.Text;
 using System.Threading;
 using System.Web.Script.Serialization;
 using BepInEx;
+using UnderrailBalance.Plugin;
 using BepInEx.NET.Common;
 using HarmonyLib;
 
@@ -177,7 +178,8 @@ namespace UnderrailBalance.Testing
             if (command == "equipment-costs") return EquipmentCosts();
             if (command == "progression") return Progression();
             if (command == "melee") return Melee();
-            if (command == "item-catalog") return ItemCatalog();
+            if (command == "item-catalog") return NativeItemCatalog.Generate(game, Paths.ExecutablePath, out _);
+            if (command == "item-weight") return ItemWeight();
             if (command == "feats") return Feats();
             if (command == "catalog") return WeaponCatalog();
             if (command == "named") return NamedWeapons();

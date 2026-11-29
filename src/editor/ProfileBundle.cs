@@ -5,6 +5,7 @@ namespace UnderrailBalance.Editor;
 
 internal static class ProfileBundle
 {
+    internal const int MaximumBytes=1024*1024;
     internal static byte[] Encode(Dictionary<string,byte[]> profiles)
     {
         using var buffer=new MemoryStream();
@@ -25,7 +26,7 @@ internal static class ProfileBundle
     }
     internal static Dictionary<string,byte[]> Decode(byte[] bytes)
     {
-        if(bytes.Length>65536)throw new InvalidDataException("Profile bundle exceeds 64 KiB.");
+        if(bytes.Length>MaximumBytes)throw new InvalidDataException("The preset exceeds 1 MiB.");
         using var doc=JsonDocument.Parse(bytes,new JsonDocumentOptions{MaxDepth=4});
         var root=doc.RootElement;
         if(root.ValueKind!=JsonValueKind.Object)throw new InvalidDataException("Expected a profile bundle object.");
@@ -53,7 +54,7 @@ internal static class ProfileBundle
         foreach(var panel in Catalog.Panels)
         {
             if(result.ContainsKey(panel.FileName))continue;
-            if(panel.Id!="progression")throw new InvalidDataException("Preset is missing "+panel.Title+" settings.");
+            if(panel.Id is not ("progression" or "items"))throw new InvalidDataException("Preset is missing "+panel.Title+" settings.");
             result.Add(panel.FileName,null);
         }
         return result;

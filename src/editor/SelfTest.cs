@@ -10,11 +10,27 @@ internal static class SelfTest
         ProfileStore store=null;
         try
         {
+            const string asset="weapons\\synthetic";
+            const string weightKey="item."+asset+".weight";
+            File.WriteAllBytes(Path.Combine(root,"BepInEx","config",ItemReferences.FileName),System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(new{
+                ok=true,build=ProfileStore.SupportedHash,results=new[]{new ItemReference(asset,"weapons","Synthetic weapon",1.25,10,10,1,15,0)}}));
+            var items=Catalog.Panels.Single(p=>p.Id=="items");
             store=new ProfileStore(root,true);
             var original=store.Snapshot();
             var changed=new Dictionary<string,byte[]>();
             foreach(var panel in Catalog.Panels)
             {
+                if(panel==items)
+                {
+                    changed.Add(panel.FileName,ProfileCodec.Encode(panel,new(){[("",weightKey)]="125"}));
+                    foreach(var invalid in new[]{@"item.plot\example.weight=10",weightKey+"=60001",weightKey+"=100\n"+weightKey.ToUpperInvariant().Replace("ITEM.","item.").Replace(".WEIGHT",".weight")+"=100"})
+                    {
+                        bool refusedItem=false;
+                        try{ProfileCodec.Decode(items,System.Text.Encoding.UTF8.GetBytes("schemaVersion=1\n"+invalid));}catch(InvalidDataException){refusedItem=true;}
+                        Check(refusedItem,"Invalid item weight profile accepted");
+                    }
+                    continue;
+                }
                 var values=new Dictionary<(string,string),string>();
                 foreach(var section in panel.Sectioned?panel.Selectors:new[]{""})
                     foreach(var f in panel.Fields.Where(f=>f.Key is not ("damageMin" or "damageMax") || UnderrailBalance.Plugin.FirearmRules.Individual(section)))
@@ -33,6 +49,7 @@ internal static class SelfTest
             var progression=Catalog.Panels.Single(p=>p.Id=="progression");
             var previousPreset=System.Text.Json.Nodes.JsonNode.Parse(exported);
             previousPreset["profiles"].AsObject().Remove(progression.Id);
+            previousPreset["profiles"].AsObject().Remove(items.Id);
             Check(ProfileBundle.Decode(System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(previousPreset))[progression.FileName]==null,"Older preset keeps original progression");
             foreach(var invalid in new[]{"{}","{\"schemaVersion\":2,\"profiles\":{}}","{\"schemaVersion\":1,\"schemaVersion\":1,\"profiles\":{}}","{\"schemaVersion\":1,\"profiles\":{\"unknown\":null}}"})
             {
@@ -56,6 +73,10 @@ internal static class SelfTest
                 form.TestControl("progression","","featInterval",null);
                 var awards=ProfileCodec.Decode(progression,form.TestCollect()[progression.FileName]);
                 Check(awards[("","startingSkills")]=="144"&&!awards.ContainsKey(("","featInterval")),"Progression edit and reset");
+                form.TestControl("items",asset,weightKey,2.75m);
+                Check(ProfileCodec.Decode(items,form.TestCollect()[items.FileName])[("",weightKey)]=="275","Decimal item weight saved");
+                form.TestControl("items",asset,weightKey,null);
+                Check(ProfileCodec.Decode(items,form.TestCollect()[items.FileName]).Count==0,"Item weight reset");
                 form.TestControl("firearms","category:pistol","damagePercent",125);
                 form.TestControl("firearms","subtype:Pistol_5","damagePercent",null);
                 form.TestControl("firearms","model:Hawker","baseAttackAp",7);
