@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Security.Cryptography;
+using UnderrailBalance.Plugin;
 
 namespace UnderrailBalance.Editor;
 
@@ -62,13 +63,20 @@ internal sealed class ProfileStore
         if(new FileInfo(path).Length>524288)throw new InvalidDataException("Weapon reference is too large.");
         return File.ReadAllBytes(path);
     }
+    internal byte[] ReadItemReference()
+    {
+        var path=Safe(Path.Combine(Config,ItemReferences.FileName));
+        if(!File.Exists(path))return null;
+        if(new FileInfo(path).Length>1048576)throw new InvalidDataException("The item list is too large.");
+        return File.ReadAllBytes(path);
+    }
     internal Dictionary<string,byte[]> Snapshot()
     {
         ValidateTarget();
         return Names.ToDictionary(n=>n,n=>{
             var path=Safe(Path.Combine(Config,n));
             if(!File.Exists(path))return null;
-            if(new FileInfo(path).Length>32768)throw new InvalidDataException("Unexpected oversized profile: "+n);
+            if(new FileInfo(path).Length>(n==ItemSettings.FileName?ItemSettings.MaximumProfileBytes:32768))throw new InvalidDataException("Unexpected oversized profile: "+n);
             return File.ReadAllBytes(path);
         },StringComparer.Ordinal);
     }

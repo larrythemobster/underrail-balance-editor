@@ -7,6 +7,7 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies.net40" Version="1.0.3" PrivateAssets="all" />
     <Reference Include="System.Web.Extensions" />
+    <Compile Include="../../../src/plugin/NativeItemCatalog.cs;../../../src/plugin/ItemSettings.cs;../../../src/plugin/SteamBuild.cs" Link="Native/%(Filename)%(Extension)" />
     <Reference Include="BepInEx.Core" HintPath="$(BepInExCoreDir)/BepInEx.Core.dll" Private="false" />
     <Reference Include="BepInEx.NET.Common" HintPath="$(BepInExCoreDir)/BepInEx.NET.Common.dll" Private="false" />
     <Reference Include="0Harmony" HintPath="$(BepInExCoreDir)/0Harmony.dll" Private="false" />

@@ -104,8 +104,20 @@ internal static class Program
                     }
                     File.AppendAllText(args[2]+".counts","Feat fields: "+allFeatFields.Length+"; recipe fields: "+allCraftFields.Length+"; sampled recipes: "+BalanceReferences.Recipes.Count(r=>r.samples.Length>0)+Environment.NewLine);
                 }
+                if(ItemReferences.Items.FirstOrDefault(i=>i.group=="ammo") is ItemReference ammo)
+                {
+                    var items=Catalog.Panels.Single(p=>p.Id=="items");
+                    form.TestControl(items.Id,ammo.key,ammo.WeightKey,0.35m);
+                    if(ProfileCodec.Decode(items,form.TestCollect()[items.FileName])[("",ammo.WeightKey)]!="35")
+                        throw new InvalidDataException("Item weight did not serialize.");
+                    form.TestControl(items.Id,ammo.key,ammo.WeightKey,null);
+                    var reset=form.TestCollect()[items.FileName];
+                    if(reset!=null&&ProfileCodec.Decode(items,reset).ContainsKey(("",ammo.WeightKey)))
+                        throw new InvalidDataException("Item weight did not reset.");
+                    File.AppendAllText(args[2]+".counts","Native item definitions: "+ItemReferences.Items.Length+Environment.NewLine);
+                }
                 store.CheckCurrent(before);
-                File.WriteAllText(args[2],"PASS: supported executable, staged loader, five settings pages, exact existing profile roundtrip, named/variant, crafting and feat library controls; no writes.");
+                File.WriteAllText(args[2],"PASS: supported executable, staged loader, unchanged profiles and controls exercised against the available local libraries.");
                 return 0;
             }
             catch(Exception error){File.WriteAllText(args[2],error.ToString());return 1;}
@@ -115,10 +127,10 @@ internal static class Program
             using var preview=new EditorForm();
             preview.OpenCopy(args[1]);preview.TestPreview(args[2]);return 0;
         }
-        if(args.Length==3&&args[0]=="--preview-progression")
+        if(args.Length==3&&args[0] is "--preview-progression" or "--preview-items")
         {
             using var preview=new EditorForm();
-            preview.OpenCopy(args[1]);preview.TestProgressionPreview(args[2]);return 0;
+            preview.OpenCopy(args[1]);preview.TestPagePreview(args[0]=="--preview-items"?"items":"progression",args[2]);return 0;
         }
         using var editor=new EditorForm();
         if(args.Length==2&&args[0]=="--open-copy")

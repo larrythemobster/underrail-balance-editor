@@ -43,7 +43,8 @@ internal static class Catalog
             [],[F("ripperDexterity","Ripper: Dexterity",3,18,"Vanilla 10."),F("ripperWill","Ripper: Will",3,18,"Vanilla 5."),F("ripperSkill","Ripper: Melee or Throwing",0,160,"Vanilla 50."),F("shieldArmStrength","Shield Arm: Strength",3,18,"Vanilla 8."),F("expertiseDamageCap","Expertise: damage cap",0,40,"Vanilla 20; level cap and specialization remain.")],s=>FeatSettings.Read(s)),
         new("progression","Character Progression","",[],
             ProgressionSettings.Creation.Concat(ProgressionSettings.Leveling).Concat(ProgressionSettings.Limits)
-                .Select(r=>F(r.Key,r.Label,r.Min,r.Max,r.Detail)).ToArray(),s=>ProgressionSettings.Read(s))
+                .Select(r=>F(r.Key,r.Label,r.Min,r.Max,r.Detail)).ToArray(),s=>ProgressionSettings.Read(s)),
+        new("items","Items","",[],[],s=>ItemSettings.Read(s))
     ];
 }
 internal static class ProfileCodec
@@ -52,6 +53,11 @@ internal static class ProfileCodec
     {
         if(spec.Id=="crafting")return DirectRules.Recipe(key,out min,out max);
         if(spec.Id=="feats")return DirectRules.Feat(key,out min,out max);
+        if(spec.Id=="items")
+        {
+            min=0;max=ItemSettings.MaximumWeight;
+            return ItemSettings.WeightKey(key,out _);
+        }
         min=max=0;return false;
     }
     internal static Dictionary<(string Section,string Key),string> Decode(PanelSpec spec,byte[] bytes)

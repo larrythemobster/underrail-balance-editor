@@ -1,12 +1,14 @@
-# Native item catalog research
+# Items and carried weight
 
-`./tests/engine-test.ps1 item-catalog -ReportPath <path>` scans the supported build's installed definitions through the native loader. The catalog includes weapons, armor, ammo, consumables, components, devices, grenades, traps, and other ordinary items. It excludes the currency, plot, oddity and blueprint directories, currency definitions, and items with the native quest flag. The output is local evidence, not a file to ship with the editor.
+On the **Items** page, search for an item by name or category. Select **Customize** to change its weight per item. The game uses the new weight for items in your inventory and equipped gear, and shows it in the item tooltip. **Reset** restores that item's original weight. Save and restart the game after changing settings.
+
+The mod builds a local item list automatically on its first launch. Close the game and select **Reload settings** to see it in the editor. The list includes weapons, armor, ammo, consumables, components, devices, grenades, traps and other ordinary items. It excludes currency, plot items, oddities, blueprints, and items marked as quest items. No commercial item data is bundled.
 
 The isolated install returned 954 definitions across 12 groups, skipped 3, and reported no errors. Each accepted row exposed a native library provider path matching the asset path, with no collisions. Forty-nine lacked a technical ID. Use the serialized library provider path to identify predefined items rather than their display name or technical ID. Crafted and independently stored items do not use this key and must not inherit these rules by accident.
 
-The catalog records the native weight, max stack, value per piece, durability and energy capacity. It separately records an explicit base value if the definition has one. In this install, 764 definitions had an explicit base value. Other items use a value formula or a type-specific calculation; the displayed value is not always a stored constant. None of these properties has an item editor control yet.
+Base value, maximum stack size, durability and energy capacity are reference only. Some items compute their value instead of storing a fixed base value. The isolated install had 764 definitions with explicit base values. Crafted items and mounted vehicle weight are not changed by these rules.
 
-## Candidate weight and price reads
+## Exact-build reads
 
 This map uses executable SHA-256 `c76248ff1082ce852fbcec25349cd2e15a80696bcee3f1b7e1d74bb19daa8a7c` and MVID `36eb253f-6e79-4887-af36-33cd9f957ba4`.
 
@@ -21,6 +23,21 @@ This map uses executable SHA-256 `c76248ff1082ce852fbcec25349cd2e15a80696bcee3f1
 | `coh.k` | `060000C8` | `c28dbf7eaca97da76a5df3138048b6feb07d0ff83a77fece653f409868e2279e` | Value per item, including the native condition adjustment |
 | `e7a.a` | `06008890` | `1bafd1b1ee20eb0558821346fc6a22c1bd0c00fed9019e77eb5a719bea148d57` | Trade basket, including separate accepted-currency and fixed-value branches |
 
-Do not patch all weight reads globally. Crafting and other native generation paths use the same getters and can store the resulting weight. For example, `c7x.eq` uses stack weights to populate a new definition, and `coh.l` has many recipe consumers. Compare actual inventory and equipped weight, its tooltip, saved/reloaded encumbrance, and unchanged output from a recipe before exposing an override. Vehicle cargo has its own weight accumulator and needs a separate comparison.
+The patch replaces weight reads only in `efk.k` and `cq4.a`. The former sums inventory and equipped weights, then follows the original difficulty and carry rules. The latter formats the tooltip. Direct `dcw.a`, `coh.f` and `coh.l` reads remain original. In particular, crafting and generation read those values, and vehicle cargo has a separate accumulator. A direct detour of the inventory getter was avoided because the pinned x86 loader used an incompatible return convention for it.
 
 For value, preserve condition, accepted currency, fixed values, trade factors and rounding. The tooltip and basket have separate reads. A tooltip-only change would leave the actual price untouched, and a global definition override can affect recipe costs. Compare quotes and transferred amounts in both directions before enabling the control.
+
+## Repeat the detached native comparison
+
+Run `./tests/engine-test.ps1 item-catalog -ReportPath <path>` to inspect the local catalog without writing it to the game's config folder. The editor does not require this test command.
+
+Compare `./tests/engine-test.ps1 item-weight -ReportPath <path>` across three launches. For the baseline and restored launches, use a schema-only item profile. For the modified run, add these test values to `BepInEx/config/underrailbalance.items.cfg`. The file measures weight in hundredths; the editor enters ordinary decimal values.
+
+```ini
+schemaVersion=1
+item.ammo\caliber_5_std.weight=35
+item.consumables\medicine\healthhypo.weight=275
+item.weapons\jackknife.weight=600
+```
+
+Run `./tests/verify-engine-item-weight.ps1 -Vanilla <path> -Modified <path> -Restored <path>`. This exercises the native calculations on detached characters. It does not open an inventory window in a campaign, measure movement penalties, or use a saved character.

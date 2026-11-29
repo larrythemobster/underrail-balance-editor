@@ -10,7 +10,7 @@ internal sealed record IngredientReference(string key,string label,int count,boo
 internal sealed record RecipeOutput(string name,int count);
 internal sealed record RecipeSample(int quality,Dictionary<string,int> requirements,int output,RecipeOutput[] outputs=null,string[] components=null);
 internal sealed record RecipeReference(string id,string name,string category,int batch,int maxBatches,bool disassemble,string description,IngredientReference[] ingredients,RecipeSample[] samples);
-internal sealed record DirectField(Field Field,int Original,string Reference,string Unit);
+internal sealed record DirectField(Field Field,int Original,string Reference,string Unit,int Decimals=0);
 internal static class BalanceReferences
 {
     internal static FeatReference[] Feats {get;private set;}=[];

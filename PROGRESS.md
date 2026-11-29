@@ -454,3 +454,20 @@ combat tests. See docs/firearm-rules.md for config semantics and limitations.
   have been added. See [the item catalog map](docs/item-catalog.md).
 - The disposable game reached its menu but could not take desktop
   focus for input. No campaign, DOMINATING or save-slot test is claimed.
+
+### Individual item weight
+
+- Added a searchable Items page. First modded launch builds its native
+  catalog automatically, with 954 definitions in the isolated install.
+  Original value, stack size, durability and energy are read-only.
+- Optional weight changes affect carrying and equipped weight and the
+  item tooltip. Native definition fields, crafting value reads, currency,
+  independently crafted items and mounted vehicle weight stay original.
+- Baseline, modified and reset engine runs passed for three changed items
+  and three controls. Detached carried weight changed from 0 to 21 under
+  the native rounding rule; reset restored the same original reports.
+- Portable editor self-test and the read-only prepared-copy check passed.
+  Inspected the Items page at 960×650 and 1210×850. The latest production
+  plugin is staged only in the isolated test copy; real save hashes match.
+- Other individual item properties and full gameplay load/encumbrance
+  testing remain open. See [Items and carried weight](docs/item-catalog.md).
