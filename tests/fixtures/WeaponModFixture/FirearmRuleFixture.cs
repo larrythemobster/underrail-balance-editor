@@ -67,6 +67,13 @@ namespace WeaponModFixture
             Check(profile.ResolveModel(FirearmSubtype.Sniper_86, "sniper.3.2.4", null, null) == null, "Unknown scope");
             Invalid(header + "[model:Unknown]\nbaseAttackAp=12");
             Invalid(header + "[model:Hawker]\nbaseAttackAp=12\n[model:Hawker]\ndamagePercent=120");
+            var extra = Parse(header + "[category:pistol]\ncriticalChance=25\ncriticalDamageBonus=200\nprecisionBonus=-15\n[model:Hawker]\ncriticalChance=0\n");
+            var commonExtra=extra.Bind(typeof(FirearmSubtype))[FirearmSubtype.Pistol_5];
+            var modelExtra=extra.ResolveModel(FirearmSubtype.Pistol_5,"pistol.1.1",null,commonExtra);
+            Check(modelExtra.CriticalChance==0 && modelExtra.CriticalBonus==200 && modelExtra.PrecisionBonus==-15,"Extra stat inheritance");
+            Invalid(header+"[category:pistol]\ncriticalChance=101");
+            Invalid(header+"[category:pistol]\ncriticalDamageBonus=-1");
+            Invalid(header+"[category:pistol]\nprecisionBonus=-101");
             Console.WriteLine("FirearmRuleFixture passed");
         }
     }

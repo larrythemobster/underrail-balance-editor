@@ -137,3 +137,14 @@ combat tests. See docs/firearm-rules.md for config semantics and limitations.
 - Original four save slots hash-verified unchanged; game closed and prior
   modified test profile restored.
 - Next: critical chance/damage, accuracy and range mapping and tests.
+
+### Phase 2 checkpoint: critical and precision stats
+
+- Added criticalChance, criticalDamageBonus and precisionBonus rules.
+- Real engine stats comparison passed for four representative firearms
+  including direct/cached critical calculations, natural 0/100 critical
+  outcomes, original precision penalty conditions, stored values and
+  tooltips. Existing exact-assembly smoke suite passed.
+- Full damage/AP regression matrix passed 594/594 again.
+- Character stat panel, special attack paths, real save/reload for extra
+  stats and maximum/optimal range remain outstanding.

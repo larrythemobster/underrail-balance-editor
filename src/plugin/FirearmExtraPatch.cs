@@ -1,0 +1,85 @@
+﻿using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using System.Reflection.Emit;
+using HarmonyLib;
+
+namespace UnderrailBalance.Plugin
+{
+    // Separate reviewed call sites; never change the serialized weapon or offense cache.
+    internal static class FirearmExtraPatch
+    {
+        private static MethodInfo chance, bonus, precision, cachedChance, cachedBonus, currentWeapon, definition;
+        private static readonly Dictionary<MethodBase, int[]> Sites = new Dictionary<MethodBase, int[]>();
+        private static readonly string[] Replacements = { "Chance", "Bonus", "Precision", "CachedChance", "CachedBonus" };
+        internal static void Install(Harmony harmony, MethodInfo[] getters, MethodInfo current, MethodInfo typedDefinition,
+            MethodInfo tooltip, MethodInfo melee, MethodInfo ranged, MethodInfo accuracy)
+        {
+            chance=getters[0]; bonus=getters[1]; precision=getters[2]; cachedChance=getters[3]; cachedBonus=getters[4];
+            currentWeapon=current; definition=typedDefinition;
+            Sites.Add(tooltip,new[]{1,1,4,0,0});
+            Sites.Add(melee,new[]{1,1,0,1,1});
+            Sites.Add(ranged,new[]{1,1,0,1,1});
+            Sites.Add(accuracy,new[]{0,0,2,0,0});
+            try
+            {
+                foreach(var site in Sites.Keys)
+                    harmony.Patch(site, transpiler:new HarmonyMethod(typeof(FirearmExtraPatch).GetMethod("Rewrite",BindingFlags.Static|BindingFlags.NonPublic)));
+            }
+            catch
+            {
+                foreach(var site in Sites.Keys)
+                    harmony.Unpatch(site,typeof(FirearmExtraPatch).GetMethod("Rewrite",BindingFlags.Static|BindingFlags.NonPublic));
+                Sites.Clear();
+                throw;
+            }
+        }
+        private static IEnumerable<CodeInstruction> Rewrite(IEnumerable<CodeInstruction> instructions, MethodBase original)
+        {
+            var getters=new[]{chance,bonus,precision,cachedChance,cachedBonus};
+            var count=new int[5];
+            var output=new List<CodeInstruction>();
+            foreach(var instruction in instructions)
+            {
+                if(instruction.opcode==OpCodes.Callvirt)
+                    for(int i=0;i<getters.Length;i++)
+                        if(Equals(instruction.operand,getters[i]))
+                        {
+                            count[i]++;
+                            instruction.opcode=OpCodes.Call;
+                            instruction.operand=typeof(FirearmExtraPatch).GetMethod(Replacements[i],BindingFlags.Static|BindingFlags.NonPublic);
+                            break;
+                        }
+                output.Add(instruction);
+            }
+            for(int i=0;i<count.Length;i++)
+                if(count[i]!=Sites[original][i]) throw new InvalidDataException("Extra stat call count mismatch: "+original+" "+i+" "+count[i]);
+            return output;
+        }
+        private static double Value(MethodInfo getter,object obj) => (double)getter.Invoke(obj,null);
+        private static double Chance(object obj) => PistolReadPatch.RuleFor(obj)?.CriticalChance / 100.0 ?? Value(chance,obj);
+        private static double Bonus(object obj) => PistolReadPatch.RuleFor(obj)?.CriticalBonus / 100.0 ?? Value(bonus,obj);
+        private static double Precision(object obj) => PistolReadPatch.RuleFor(obj)?.PrecisionBonus / 100.0 ?? Value(precision,obj);
+        private static object ActiveDefinition(object offense)
+        {
+            var weapon=currentWeapon.Invoke(offense,null);
+            return weapon==null ? null : definition.Invoke(weapon,null);
+        }
+        private static double CachedChance(object offense)
+        {
+            double original=Value(cachedChance,offense);
+            var obj=ActiveDefinition(offense);
+            if(obj==null || PistolReadPatch.RuleFor(obj)?.CriticalChance.HasValue!=true) return original;
+            return original+Chance(obj)-Value(chance,obj);
+        }
+        private static double CachedBonus(object offense)
+        {
+            double original=Value(cachedBonus,offense);
+            var obj=ActiveDefinition(offense);
+            if(obj==null || PistolReadPatch.RuleFor(obj)?.CriticalBonus.HasValue!=true) return original;
+            return original+Bonus(obj)-Value(bonus,obj);
+        }
+    }
+}
+

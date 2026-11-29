@@ -148,3 +148,17 @@ The original four save slots matched their backup hashes. The test game
 was closed and the previous modified test profile restored. A pre-existing
 SteamHelper_IsOnSteamDeck entry point warning appeared during initialization
 but did not prevent the tests. Local JSON reports are not committed.
+
+## Extra-stat suite
+
+```powershell
+./tests/engine-test.ps1 stats -ReportPath stats.json
+./tests/verify-engine-stats.ps1 -Vanilla vanilla-stats.json -Modified modified-stats.json
+```
+
+Use schema-only modern profile for vanilla and the specific extreme test
+profile documented in firearm-rules.md for modified. The suite tests
+direct/cached critical damage, natural critical outcomes at 0/100 base
+chance, raw fields, cached values and precision/accuracy breakdowns.
+All four comparison cases passed. The full original 594-sample matrix
+also passed with the previous damage/AP-only profile on plugin 0.4.0.

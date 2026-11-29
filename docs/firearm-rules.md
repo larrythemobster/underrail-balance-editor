@@ -202,3 +202,36 @@ matched their backup hashes; no test save was written. Next, use a suitable
 disposable high-Guns character or a test-only skill setup to improve hit
 probability, then capture damage and AP for all three weapons. Keep test
 equipment and skills outside the production plugin.
+
+## Extra firearm statistics (0.4.0)
+
+Modern profile sections may also specify absolute base values:
+- criticalChance: 0..100 percent.
+- criticalDamageBonus: 0..500 percent extra damage on a critical hit.
+- precisionBonus: -100..100 percent weapon precision (not final hit chance).
+
+The same category/subtype/model precedence applies per field; absent fields
+stay vanilla. These are runtime reads, not changes to the weapon definition.
+Critical calculations can use either the weapon getters or the serialized
+character offense cache. Both combat paths are patched; the cached path
+adds only the difference between modified and original weapon values.
+The underlying cache remains unchanged. Character-wide bonuses and
+target defenses continue to apply. The separate character-stat display
+and special attack-specific consumers have not been audited. Positive
+precision remains subject to vanilla movement/close-range/skill penalties.
+
+Exact mappings: bke.ai (06008980), bke.y (06008982), bke.ab (06008993),
+dcu.a0 (06009C95), dcu.am (06009C9B); reviewed read sites cq4.g,
+euf.a (06009D27, 06009D2B and 06009D28). Optional extra transpilers are
+installed only if a profile requests these properties. Failed install
+rolls back the firearm patch group rather than accepting partial rules.
+
+Engine test: Q40 Hawker chance 0, bonus 150, precision -20; Jaguar,
+Marauder and Reaper chance 100, bonus 200, precision +25. Actual forced
+critical midpoint damage vanilla -> modified: 30->38, 20->30, 41->62,
+110->147. Both direct and cached paths agree. Natural critical results
+with zero added chance matched 0/100 test settings. Engine precision
+-0.2/+0.25/0/0; the last two positive bonuses are suppressed by existing
+movement penalties. Hawker hit chance fell from .95 to .80. Stored
+weapon values and cached offense values were unchanged. These are
+detached engine calculations, not full attack action or save tests.

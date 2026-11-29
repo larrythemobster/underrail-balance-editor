@@ -7,7 +7,7 @@ using BepInEx.NET.Common;
 
 namespace UnderrailBalance.Plugin
 {
-    [BepInPlugin("underrailbalance.pistol", "Underrail Balance: Firearm Rules", "0.3.0")]
+    [BepInPlugin("underrailbalance.pistol", "Underrail Balance: Firearm Rules", "0.4.0")]
     public sealed class PistolPlugin : BasePlugin
     {
         public override void Load()
@@ -57,9 +57,19 @@ namespace UnderrailBalance.Plugin
                     build.GetDamageType, min, max, build.RangeConstructor, build.Mechanical, rules, modelResolver,
                     new PistolReadPatch.Site(tooltip, 5, 1), new PistolReadPatch.Site(damage1, 1, 0),
                     new PistolReadPatch.Site(damage2, 1, 0), new PistolReadPatch.Site(ap, 0, 1));
+                if (modern && profile.HasExtra)
+                    FirearmExtraPatch.Install(HarmonyInstance, new[] {
+                        Map(module,0x06008980,"0c72e7bc93e426cf463928eb59941b814c3d10152f5994523903be26c03165d7","bke","ai"),
+                        Map(module,0x06008982,"d8f1661beea309a50c13eff92a8d80ce1e5e7f9dbc3087a8252a37f85608199a","bke","y"),
+                        Map(module,0x06008993,"55dc91ada69a64a2a4c0433ac1b6d98659266359fb324095cd0cef4a9e96b0ef","bke","ab"),
+                        Map(module,0x06009c95,"6bf0e14a06f36af8ecfc7c5084a1d30e36701343296c565d1ce89fb0a8d8552f","dcu","a0"),
+                        Map(module,0x06009c9b,"0fc218f57e1608c8bbfb3b6b09ca34c9906bf14c078dc0a1b80eb222b797a92e","dcu","am")
+                    }, module.Assembly.GetType("dcu").GetMethod("u",Type.EmptyTypes),
+                    module.Assembly.GetType("cd1").GetProperty("TypedDefinition").GetGetMethod(),
+                    tooltip,damage1,damage2,Map(module,0x06009d28,"5d717be9650693a53cb13181a9dd04fe34e09b24963cd974eefe9d9a3dc812b8","euf","a"));
                 Log.LogInfo("Firearm read patch installed. Configured subtypes: " + rules.Count + "; model rules: " + (modelResolver != null));
             }
-            catch (Exception error) { Log.LogError("Pistol read patch not enabled: " + error); }
+            catch (Exception error) { PistolReadPatch.Uninstall(HarmonyInstance); Log.LogError("Pistol read patch not enabled: " + error); }
         }
 
         private static MethodInfo Map(Module module, int token, string hash, string type, string name)
