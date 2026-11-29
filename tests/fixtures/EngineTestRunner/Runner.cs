@@ -165,7 +165,8 @@ namespace UnderrailBalance.Testing
             if (command == "stock") return Stock();
             if (command == "loot") return Loot();
             if (command == "crafting") return Crafting();
-            if (command != "weapons" && command != "combat" && command != "stats" && command != "range" && command != "actions") return Error("Allowed commands: ping, weapons, combat, matrix, stats, range, actions, economy, restock, stock, loot, crafting.");
+            if (command == "materials") return Materials();
+            if (command != "weapons" && command != "combat" && command != "stats" && command != "range" && command != "actions") return Error("Allowed commands: ping, weapons, combat, matrix, stats, range, actions, economy, restock, stock, loot, crafting, materials.");
             var results = new List<object>();
             foreach (var spec in new[] {
                 new { Model = "Hawker", Recipe = "ezh", Frame = "PistolFrame1", Caliber = "5", Scope = false },
@@ -244,6 +245,81 @@ namespace UnderrailBalance.Testing
             return weapon;
         }
 
+        private static string Materials()
+        {
+            var load=Map(0x06002f06,"f52076103604d3449ee9a0063df407c930b7d00594ebd01c32ed349ebeb593b4","zp","a");
+            var craft=Map(0x060097d2,"0232b5bdb256d2366484995aa3803ceb4452f85a26c0813065a98b2e588d6164","cwp","a");
+            var factory=Map(0x0600c465,"1f3ccc0100e578aae4414ae2fcf651ab80145c9d2862d1a023ac12c19be7407d","ahu","a");
+            var slotTooltip=Map(0x0600bedc,"391f66279dabe7699a03b4dd6a0102ed57335adeb5ffe793b1b91637f46dce33","cq4","a");
+            var stacks=T("coh").GetProperty("Stacks");
+            var actor=Activator.CreateInstance(T("efk"));
+            var flags=BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.DeclaredOnly;
+            var count=T("cgo").GetField("d");
+            var rows=new List<object>();
+            foreach(var spec in new[]{
+                new {Name="Advanced Health Hypo",Recipe="drk",Key="blood",Raw=3,Reduced=2,Full=5,
+                    Keys=new[]{"blood","electrolyte","taurine","syringe"},
+                    Paths=new[]{"Chemicals\\Blood","Chemicals\\OrganicGelElectrolyte","Chemicals\\Taurine","Medical\\Syringe"}},
+                new {Name="Chemical Ammo",Recipe="c8n",Key="vial",Raw=10,Reduced=5,Full=12,
+                    Keys=new[]{"chem","bondingAgent","vial"},
+                    Paths=new[]{"Chemicals\\Acid","Chemicals\\BondingAgent","Medical\\Vial"}}})
+            {
+                var recipe=Activator.CreateInstance(T(spec.Recipe));
+                var slots=(IDictionary)T("cwp").GetProperty("Slots").GetValue(recipe,null);
+                var slot=slots[spec.Key];
+                if((int)count.GetValue(slot)!=spec.Raw)throw new InvalidOperationException("Unexpected recipe count.");
+                var ui=System.Runtime.Serialization.FormatterServices.GetUninitializedObject(T("ahu"));
+                T("ahu").GetFields(flags).Single(f=>f.FieldType==T("efk")).SetValue(ui,actor);
+                T("ahu").GetFields(flags).Single(f=>f.FieldType==T("cwp")).SetValue(ui,recipe);
+                var patch=Harmony.GetPatchInfo(factory);
+                var prefix=patch==null?null:patch.Prefixes.SingleOrDefault(p=>p.PatchMethod.DeclaringType.FullName=="UnderrailBalance.Plugin.CraftingMaterialPatch");
+                object uiSlot=slot;
+                if(prefix!=null)
+                {
+                    var arguments=new[]{ui,slot};
+                    prefix.PatchMethod.Invoke(null,arguments);
+                    uiSlot=arguments[1];
+                }
+                var control=System.Runtime.Serialization.FormatterServices.GetUninitializedObject(T("emy"));
+                T("emy").GetFields(flags).Single(f=>f.FieldType==T("cgo")).SetValue(control,uiSlot);
+                int displayed=(int)count.GetValue(uiSlot);
+                var tooltip=(string)M(T("ecs"),"a").Invoke(slotTooltip.Invoke(null,new[]{uiSlot}),null);
+                var results=new List<object>();
+                foreach(var test in new[]{
+                    new {Name="native",Actor=(object)null,Quantity=spec.Full},
+                    new {Name="full",Actor=actor,Quantity=spec.Full},
+                    new {Name="reduced",Actor=actor,Quantity=spec.Reduced},
+                    new {Name="insufficient",Actor=actor,Quantity=spec.Reduced-1},
+                    new {Name="nativeRepeat",Actor=(object)null,Quantity=spec.Full}})
+                {
+                    var parts=(IDictionary)Activator.CreateInstance(typeof(Dictionary<,>).MakeGenericType(typeof(string),T("coh")));
+                    for(int i=0;i<spec.Keys.Length;i++)
+                    {
+                        var part=load.Invoke(null,new object[]{spec.Paths[i]});
+                        if(part==null)throw new InvalidOperationException("Missing "+spec.Paths[i]);
+                        stacks.SetValue(part,spec.Keys[i]==spec.Key?test.Quantity:2,null);
+                        parts.Add(spec.Keys[i],part);
+                    }
+                    var result=craft.Invoke(recipe,new[]{test.Actor,parts});
+                    var valid=(bool)T("cfe").GetField("d").GetValue(result);
+                    var output=M(T("cfe"),"a").Invoke(result,null);
+                    var remainder=(IDictionary)T("cfe").GetField("c").GetValue(result);
+                    int? left=valid?(remainder.Contains(spec.Key)?(int)stacks.GetValue(remainder[spec.Key],null):0):(int?)null;
+                    if(valid)
+                        foreach(var key in spec.Keys.Where(k=>k!=spec.Key))
+                            if(!remainder.Contains(key) || (int)stacks.GetValue(remainder[key],null)!=1)
+                                throw new InvalidOperationException("Single-unit cost changed: "+key);
+                    if((int)stacks.GetValue(parts[spec.Key],null)!=test.Quantity || (int)count.GetValue(slot)!=spec.Raw)
+                        throw new InvalidOperationException("Recipe or input mutated.");
+                    // The real slot control uses the cloned slot's count for its insufficient-stack state.
+                    T("emy").GetFields(flags).Single(f=>f.FieldType==T("coh")).SetValue(control,parts[spec.Key]);
+                    bool insufficient=(bool)M(T("emy"),"ath").Invoke(control,null);
+                    results.Add(new {name=test.Name,quantity=test.Quantity,valid=valid,leftover=left,output=output==null?0:(int)stacks.GetValue(output,null),uiInsufficient=insufficient});
+                }
+                rows.Add(new {name=spec.Name,stored=spec.Raw,displayed=displayed,patchEnabled=prefix!=null,tooltip=tooltip,results=results});
+            }
+            return Json(new {ok=true,suite="materials",results=rows});
+        }
         private static string Crafting()
         {
             var load=Map(0x06002f06,"f52076103604d3449ee9a0063df407c930b7d00594ebd01c32ed349ebeb593b4","zp","a");

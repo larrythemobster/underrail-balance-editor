@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Globalization;
 using System.Collections.Generic;
@@ -7,9 +7,9 @@ namespace UnderrailBalance.Plugin
 {
     internal sealed class CraftingSettings
     {
-        internal readonly int SkillPercent, FirearmQualityPercent;
-        private CraftingSettings(int skill,int quality) { SkillPercent=skill; FirearmQualityPercent=quality; }
-        internal bool Enabled => SkillPercent!=100 || FirearmQualityPercent!=100;
+        internal readonly int SkillPercent, FirearmQualityPercent, MaterialPercent;
+        private CraftingSettings(int skill,int quality,int material) { SkillPercent=skill; FirearmQualityPercent=quality; MaterialPercent=material; }
+        internal bool Enabled => SkillPercent!=100 || FirearmQualityPercent!=100 || MaterialPercent!=100;
         internal static CraftingSettings Read(Stream stream)
         {
             if(stream.Length>1024) throw new InvalidDataException("Crafting profile too large.");
@@ -31,19 +31,23 @@ namespace UnderrailBalance.Plugin
                     if(pos<1 || !int.TryParse(line.Substring(pos+1).Trim(),NumberStyles.None,CultureInfo.InvariantCulture,out value) || value<25 || value>200)
                         throw new InvalidDataException("Invalid crafting percentage: "+line);
                     var key=line.Substring(0,pos).Trim();
-                    if((key!="skillRequirementPercent" && key!="firearmQualityEffectPercent") || fields.ContainsKey(key))
+                    if((key!="skillRequirementPercent" && key!="firearmQualityEffectPercent" && key!="consumableMaterialPercent") || fields.ContainsKey(key))
                         throw new InvalidDataException("Unknown or duplicate crafting setting: "+key);
                     fields.Add(key,value);
                 }
             }
             if(!schema) throw new InvalidDataException("Missing crafting schema.");
-            int skill,quality;
-            return new CraftingSettings(fields.TryGetValue("skillRequirementPercent",out skill)?skill:100,fields.TryGetValue("firearmQualityEffectPercent",out quality)?quality:100);
+            int skill,quality,material;
+            return new CraftingSettings(fields.TryGetValue("skillRequirementPercent",out skill)?skill:100,fields.TryGetValue("firearmQualityEffectPercent",out quality)?quality:100,fields.TryGetValue("consumableMaterialPercent",out material)?material:100);
         }
         internal static int ScaleRequirement(int value,int percent)
         {
             if(value<=0 || percent==100) return value;
             return (int)Math.Max(1,Math.Min(int.MaxValue,Math.Ceiling(value*(double)percent/100.0)));
+        }
+        internal static int ScaleMaterial(int value,int percent)
+        {
+            return value<=1 ? value : ScaleRequirement(value,percent);
         }
         internal static bool IsCraftingSkill(string skill)
         {

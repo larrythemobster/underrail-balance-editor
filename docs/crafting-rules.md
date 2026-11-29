@@ -63,3 +63,35 @@ Outstanding: actual UI preview/create/disassembly and save/reload,
 other crafting skills/recipes, material requirements and batch sizes.
 The output item is generated through the actual recipe; a full player
 inventory transaction is not yet tested for this profile.
+
+## Consumable material requirements (0.2.0)
+
+Add optional consumableMaterialPercent=50 to the same schema-1 crafting
+profile. Range 25..200; default 100. Applies to character-driven recipes
+whose native category is Ammo or Medicine. Only original material
+quantities greater than one are scaled, rounding upward with minimum
+one; one-unit ingredients, batch size and null-actor generation remain
+unchanged. This is not a general weapon or armor component multiplier.
+
+The private native recipe method cwp.a (060097E0, IL
+89a2db4183c189863c975248896cfe88044d81e9f1a1e30bcef8c01ed53a030d)
+has three verified slot count reads: maximum possible batches, consumed
+component copies and remaining quantities. All use the same scoped
+adjustment. The crafting UI slot factory ahu.a (0600C465, IL
+1f3ccc0100e578aae4414ae2fcf651ab80145c9d2862d1a023ac12c19be7407d)
+receives a shallow clone with the adjusted count, leaving the shared
+blueprint slot unchanged. Its existing tooltip, rendering and insufficient
+material code read the clone. No global item stack or recipe data mutation.
+
+Live detached test: Advanced Health Hypo and Chemical Ammo recipes,
+five scenarios each per profile (20 total). At 50%, original multi-unit
+costs 3 and 10 become 2 and 5; output stays 1 and 10 respectively.
+A character with the reduced quantity can generate the output; one
+unit less still fails. Native null-actor output and leftovers are
+unchanged before and after character calls. The actual installed UI
+slot prefix was invoked on a detached window, with native slot tooltip
+and insufficient-material check. Displayed count and consumption match.
+The complete UI constructor requires a world theme and was not exercised.
+Actual inventory transaction/save-load and broader recipe coverage remain
+outstanding. All three crafting fields together passed the 64-result
+crafting regression and 594-sample firearm matrix.
