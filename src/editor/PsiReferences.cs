@@ -1,4 +1,4 @@
-﻿using System.Text.Json;
+using System.Text.Json;
 using UnderrailBalance.Plugin;
 namespace UnderrailBalance.Editor;
 internal sealed record PsiReference(string id,string name,string school,bool aura)
@@ -16,6 +16,18 @@ internal sealed record PsiReference(string id,string name,string school,bool aur
             string unit=field switch{"ap"=>"AP","cost"=>"psi",_=>"turns"};
             string detail=field switch{"ap"=>"Action points before character and equipment modifiers.","cost"=>"Psi needed before character and equipment modifiers.",_=>"Ability-specific cooldown. Shared cooldowns and other reductions remain."};
             yield return new(new Field(key,label,min,max,detail),original,original+" "+unit,unit);
+        }
+        foreach(var range in PsiRules.DamageRanges.Where(r=>r.Id==id))
+        {
+            foreach(bool upper in new[]{false,true})
+            {
+                string key="psi."+id+"."+range.Prefix+(upper?"Max":"Min");
+                int original=upper?range.High:range.Low;
+                double scale=upper?range.HighScale:range.LowScale;
+                string label=range.Label+(upper?" maximum":" minimum");
+                string detail="Base at zero effective skill. Adds "+scale.ToString("0.##",System.Globalization.CultureInfo.InvariantCulture)+" per effective skill point before other modifiers.";
+                yield return new(new Field(key,label,0,500,detail),original,original.ToString(),"");
+            }
         }
     }
 }

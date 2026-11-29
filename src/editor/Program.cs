@@ -134,17 +134,17 @@ internal static class Program
                 {
                     var psi=Catalog.Panels.Single(p=>p.Id=="psi");
                     var all=PsiReferences.Abilities.SelectMany(a=>a.Fields()).ToArray();
-                    if(all.Length!=106||PsiReferences.Abilities.Length!=39)throw new InvalidDataException("Incomplete psi ability list.");
+                    if(all.Length!=118||PsiReferences.Abilities.Length!=39)throw new InvalidDataException("Incomplete psi ability list.");
                     var map=all.ToDictionary(f=>("",f.Field.Key),f=>f.Original.ToString(System.Globalization.CultureInfo.InvariantCulture));
-                    if(ProfileCodec.Decode(psi,ProfileCodec.Encode(psi,map)).Count!=106)throw new InvalidDataException("Psi profile roundtrip failed.");
-                    foreach(var test in new[]{(Id:"dzs",Key:"psi.dzs.ap",Value:12),(Id:"h7",Key:"psi.h7.cost",Value:22),(Id:"dxh",Key:"psi.dxh.cooldown",Value:3)})
+                    if(ProfileCodec.Decode(psi,ProfileCodec.Encode(psi,map)).Count!=118)throw new InvalidDataException("Psi profile roundtrip failed.");
+                    foreach(var test in new[]{(Id:"dzs",Key:"psi.dzs.ap",Value:12),(Id:"h7",Key:"psi.h7.cost",Value:22),(Id:"dxh",Key:"psi.dxh.cooldown",Value:3),(Id:"h7",Key:"psi.h7.coldMax",Value:20)})
                     {
                         form.TestControl("psi",test.Id,test.Key,test.Value);
                         if(ProfileCodec.Decode(psi,form.TestCollect()[psi.FileName])[("",test.Key)]!=test.Value.ToString())throw new InvalidDataException("Psi control did not serialize.");
                         form.TestControl("psi",test.Id,test.Key,null);
                         var reset=form.TestCollect()[psi.FileName];if(reset!=null&&ProfileCodec.Decode(psi,reset).ContainsKey(("",test.Key)))throw new InvalidDataException("Psi control reset failed.");
                     }
-                    File.AppendAllText(args[2]+".counts","Psi abilities: 39; controls: 106"+Environment.NewLine);
+                    File.AppendAllText(args[2]+".counts","Psi abilities: 39; controls: 118"+Environment.NewLine);
                 }
                 if(MerchantReferences.Stores.Length>0)
                 {

@@ -597,3 +597,15 @@ combat tests. See docs/firearm-rules.md for config semantics and limitations.
   No genuine supported storefront installation was available locally;
   full setup, launch and storefront integration remain unverified.
   No claim of GOG build compatibility beyond the pinned fingerprint.
+
+### Psionic base damage
+
+- Added twelve direct base range bounds for five abilities, including
+  independent cold/mechanical Cryokinesis damage. Original skill
+  scaling remains visible and unchanged.
+- Twenty native calculations per profile at four skill levels
+  passed (60 total); reset byte-identical. Validated range ordering.
+- Portable editor self-test and prepared-copy verification passed;
+  psionics now lists 39 abilities and 118 editable settings.
+- Other psionic effects, sustained costs, armor/ammo statistics,
+  broader feat eligibility and full campaign validation remain.
