@@ -9,13 +9,20 @@ namespace UnderrailBalance.Plugin
     // Other families need separate mapping/validation before they are exposed.
     internal sealed class FirearmRules
     {
-        private static readonly Dictionary<string, string[]> Families =
+        internal static readonly Dictionary<string, string[]> Families =
             new Dictionary<string, string[]>(StringComparer.Ordinal)
             {
                 { "pistol", new[] { "Pistol_5", "Pistol_762", "Pistol_9", "Pistol_44" } },
                 { "smg", new[] { "Smg_5", "Smg_762", "Smg_86" } },
                 { "assaultRifle", new[] { "AssaultRifle_762", "AssaultRifle_86", "AssaultRifle_9" } },
-                { "sniper", new[] { "Sniper_762", "Sniper_86", "Sniper_127" } }
+                { "sniper", new[] { "Sniper_762", "Sniper_86", "Sniper_127" } },
+                { "shotgun", new[] {"Shotgun_Regular","Shotgun_Combat"} },
+                { "crossbow", new[] {"Crossbow"} },
+                { "energy", new[] {"Pistol_Laser","Pistol_Plasma","Pistol_Electro","Pistol_Sonic"} },
+                { "chemical", new[] {"Pistol_Acid_Blob","Pistol_Cryo_Blob","Pistol_Indendiary_Blob"} },
+                { "machineGun", new[] {"LMG_9","LMG_44","Minigun_44","Minigun_127"} },
+                { "launcher", new[] {"GrenadeLauncher_25","GrenadeLauncher_40","RocketLauncher_84","RocketLauncher_40","RocketLauncher_66"} },
+                { "fusion", new[] {"FusionCannon"} }
             };
         // Verified frame/caliber combinations from the live catalog. Model names are stable profile aliases.
         private static readonly Dictionary<string, string> Models = new Dictionary<string, string>(StringComparer.Ordinal)
@@ -35,6 +42,10 @@ namespace UnderrailBalance.Plugin
         private readonly Dictionary<string, PistolSettings> sections =
             new Dictionary<string, PistolSettings>(StringComparer.Ordinal);
 
+        internal static bool AllDamageTypes(string subtype)
+        {
+            return Array.IndexOf(Families["energy"],subtype)>=0 || Array.IndexOf(Families["chemical"],subtype)>=0 || subtype=="FusionCannon";
+        }
         internal static string SubtypeFor(string family,char caliber)
         {
             var prefix=family.Split('.')[0];
@@ -154,6 +165,7 @@ namespace UnderrailBalance.Plugin
                 if(supported && sections.TryGetValue(NamedSelector.Key(technicalId,visualKey),out var named)) return PistolSettings.Merge(named,fallback);
                 return fallback;
             }
+            if(subtype!=null && subtype.ToString()=="RocketLauncher_84" && string.IsNullOrEmpty(technicalId) && visualKey=="xphw_Weapons.240" && sections.TryGetValue(NamedSelector.DisposableLauncher,out var disposable))return PistolSettings.Merge(disposable,fallback);
             // Crafted model rules target recipe definitions only.
             if (subtype == null || !string.IsNullOrEmpty(technicalId) || string.IsNullOrEmpty(visualKey) || visualKey.Length > 64)
                 return fallback;

@@ -321,3 +321,18 @@ combat tests. See docs/firearm-rules.md for config semantics and limitations.
   original four saves hash-verified unchanged. Test game closed and
   temporary profiles restored. Automated fresh-install catalog
   generation and broad gameplay integration remain pending.
+
+### Unified Weapons and missing-family checkpoint
+
+- Single Weapons page, group or searchable individual library, basic
+  settings first and advanced collapsed. Existing broad overrides
+  preserved. 126 predefined assets plus 33 crafted variants.
+- Expanded native base damage/AP support: 37 additional assets, 74
+  shared ranged attack calculations; all regression comparisons passed.
+- Energy/chemical ranges preserve native types; exact ID-less
+  disposable launcher override verified. Advanced new-family controls
+  withheld pending action-specific tests.
+- Portable editor and read-only actual control tests passed; original
+  four saves unchanged, test profile restored, game closed.
+- Remaining: additional crafted models, special attack execution,
+  automated catalog creation and full world integration.

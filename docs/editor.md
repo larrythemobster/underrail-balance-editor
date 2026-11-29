@@ -62,3 +62,20 @@ The catalog is read-only metadata and is excluded from balance
 profile import/export and backups. The nine named/variant native
 tooltip/AP comparisons passed, as did portable-editor self-test and
 read-only UI control roundtrips against the prepared copy.
+
+## Unified weapons page
+
+Choose Weapon groups for a broad balance change or Individual weapons
+to search the combined named/crafted library. Basic settings are
+displayed first. Show advanced settings reveals the remaining
+supported controls. New weapon families currently expose damage and
+base attack AP; other action-specific controls are not claimed as
+validated. Existing older subtype/model rules remain accessible if
+already configured, and are preserved on save. No conversion or
+discarding of existing rules is performed. Resetting Weapons resets
+both underlying profiles after confirmation.
+
+The local catalog contains 126 predefined assets and 33 crafted
+firearm/caliber examples. Extra crafted families and special weapon
+actions still need dedicated mapping. Portable self-test and read-only
+verification of expanded weapon controls passed.

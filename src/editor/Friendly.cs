@@ -16,6 +16,7 @@ internal static class Friendly
         if(selector.StartsWith("category:"))return key switch
         {
             "pistol"=>"All pistols","smg"=>"All submachine guns","assaultRifle"=>"All assault rifles","sniper"=>"All sniper rifles",
+            "shotgun"=>"Shotguns","crossbow"=>"Crossbows","energy"=>"Energy and sonic weapons","chemical"=>"Chemical pistols","machineGun"=>"Machine guns and miniguns","launcher"=>"Grenade and rocket launchers","fusion"=>"Fusion cannons",
             "knife"=>"All knives","blunt"=>"All blunt weapons","glove"=>"All combat gloves","spear"=>"All spears","sword"=>"All swords and machetes",_=>key
         };
         var parts=key.Split('_');
@@ -27,7 +28,7 @@ internal static class Friendly
         }
         return key switch{"Knife"=>"Standard knives","Dagger"=>"Daggers","SerratedKnife"=>"Serrated knives","Crowbar"=>"Crowbars","Sledgehammer"=>"Sledgehammers",
             "Glove_Leather"=>"Leather combat gloves","Glove_Metal"=>"Metal combat gloves","Glove_Boxing"=>"Boxing gloves","Spear"=>"Spears","Sword"=>"Swords",
-            "Machete_Straight"=>"Straight machetes","Machete_Curved"=>"Curved machetes",_=>key};
+            "Machete_Straight"=>"Straight machetes","Machete_Curved"=>"Curved machetes","Shotgun_Regular"=>"Standard shotguns","Shotgun_Combat"=>"Combat shotguns","Crossbow"=>"Crossbows","Pistol_Laser"=>"Laser pistols","Pistol_Plasma"=>"Plasma pistols","Pistol_Electro"=>"Electroshock pistols","Pistol_Sonic"=>"Sonic weapons","Pistol_Acid_Blob"=>"Acid pistols","Pistol_Cryo_Blob"=>"Cryogenic pistols","Pistol_Indendiary_Blob"=>"Incendiary pistols","LMG_9"=>"9 mm machine guns","LMG_44"=>".44 machine guns","Minigun_44"=>".44 miniguns","Minigun_127"=>"12.7 mm miniguns","GrenadeLauncher_25"=>"25 mm grenade launchers","GrenadeLauncher_40"=>"40 mm grenade launchers","RocketLauncher_84"=>"84 mm rocket launchers","RocketLauncher_40"=>"40 mm rocket launchers","RocketLauncher_66"=>"66 mm rocket launchers","FusionCannon"=>"Fusion cannons",_=>key};
     }
     internal static string Group(string section)
     {
@@ -44,6 +45,8 @@ internal static class Friendly
             return "category:sniper";
         }
         foreach(var family in UnderrailBalance.Plugin.MeleeRules.Families)
+            if(family.Value.Contains(key))return "category:"+family.Key;
+        foreach(var family in UnderrailBalance.Plugin.FirearmRules.Families)
             if(family.Value.Contains(key))return "category:"+family.Key;
         return "category:"+(key.Split('_')[0] switch{"Pistol"=>"pistol","Smg"=>"smg","AssaultRifle"=>"assaultRifle",_=>"sniper"});
     }
@@ -64,7 +67,7 @@ internal static class Friendly
     internal static string Unit(Field f)=>Multiplier(f)||new[]{"criticalChance","criticalDamageBonus","precisionBonus","burstPrecision"}.Contains(f.Key)?"%":f.Key=="baseAttackAp"?"AP":f.Key=="extraBurstRounds"?"rounds":f.Key=="expertiseDamageCap"?"damage":"points";
     internal static string Explain(Field f)=>f.Key switch
     {
-        "damagePercent"=>"Changes the weapon's mechanical damage range. 125% gives 25% more damage; 75% gives 25% less.",
+        "damagePercent"=>"Changes the weapon's native damage range. 125% gives 25% more damage; 75% gives 25% less.",
         "baseAttackAp"=>"Sets the base action points needed for one normal attack. Character skills, feats and other modifiers still apply.",
         "criticalChance"=>"Sets the weapon's base chance of a critical hit. 15% means a base chance of 15%, before character modifiers.",
         "criticalDamageBonus"=>"Sets the extra damage dealt by a critical hit. A 100% bonus means twice the normal damage before other modifiers.",

@@ -313,3 +313,16 @@ firearm-rules.md documents example selectors. Test profile uses
 pistol damage 125%, Hawker AP 12, 5mm Hawker damage 200%/AP7,
 Bieretta 99 damage 150%/AP9/crit25%, Balor's Hammer damage 150%/AP15,
 Super Steel Crowbar damage 200%/AP8. All nine comparisons passed.
+
+## Expanded weapon regression
+
+    ./tests/engine-test.ps1 expanded -ReportPath expanded.json
+    ./tests/verify-engine-expanded.ps1 -Vanilla vanilla-expanded.json -Modified modified-expanded.json
+
+Use schema-only baseline against 150% damage / AP17 for shotgun,
+crossbow, energy, chemical, machineGun and launcher categories, with
+the exact disposable launcher selector weapon:@xphw_Weapons.240 at
+200% damage / AP13. 37 actual assets, 74 shared ranged calculations
+using a controlled ammo argument, exact tooltip and per-type midpoint
+damage comparisons, unchanged stored data. All passed. Special weapon
+action execution and newly crafted model enumeration remain pending.

@@ -170,6 +170,7 @@ namespace UnderrailBalance.Testing
             if (command == "feats") return Feats();
             if (command == "catalog") return WeaponCatalog();
             if (command == "named") return NamedWeapons();
+            if (command == "expanded") return ExpandedWeapons();
             if (command != "weapons" && command != "combat" && command != "stats" && command != "range" && command != "actions") return Error("Allowed commands: ping, weapons, combat, matrix, stats, range, actions, economy, restock, stock, loot, crafting, materials, melee, feats.");
             var results = new List<object>();
             foreach (var spec in new[] {
@@ -359,6 +360,47 @@ namespace UnderrailBalance.Testing
                 rows.Add(new {name=pair.Key,storedDamage=raw,storedAp=rawAp,calculatedAp=cost,tooltip=M(T("ecs"),"a").Invoke(body,null)});
             }
             return Json(new {ok=true,suite="named",results=rows});
+        }
+        private static string ExpandedWeapons()
+        {
+            var create=Map(0x06008903,"2230a9bcf0a95e8c3a1240312e5e019e83a57463edc021f1adc7995493823f6b","ez2","a");
+            var tip=Map(0x0600bef2,"be029b6012a5dd66323e7d15c8a04001554976be4cbf4089e09c6890138abc01","cq4","g");
+            var ap=Map(0x06009cb1,"eba0a4450e4fc07dd013c97560170509b89da1bde7ff52674f3045577686149d","dcu","av");
+            var calc=Map(0x06009d2b,"443c6e14d06abc683f8ea39fd508fc34133acb8704963688d482685c5f834029","euf","a");
+            var subtypes=new HashSet<string>{"Crossbow","Shotgun_Regular","Shotgun_Combat","Pistol_Laser","Pistol_Plasma","Pistol_Electro","Pistol_Sonic","Pistol_Acid_Blob","Pistol_Cryo_Blob","Pistol_Indendiary_Blob","LMG_9","LMG_44","Minigun_44","Minigun_127","GrenadeLauncher_25","GrenadeLauncher_40","RocketLauncher_84","RocketLauncher_40","RocketLauncher_66","FusionCannon"};
+            var rows=new List<object>();
+            var root=Path.Combine(Path.GetDirectoryName(Paths.ExecutablePath),"data","rules","items");
+            foreach(var file in Directory.GetFiles(Path.Combine(root,"weapons"),"*.item",SearchOption.AllDirectories).OrderBy(x=>x))
+            {
+                var path=file.Substring(root.Length+1);path=path.Substring(0,path.Length-5);
+                var weapon=create.Invoke(null,new object[]{path});
+                if(weapon==null)continue;
+                var def=T("coh").GetProperty("Definition").GetValue(weapon,null);
+                if(!T("bke").IsInstanceOfType(def))continue;
+                var subtype=game.ResolveMethod(0x06008963).Invoke(def,null);
+                if(subtype==null || !subtypes.Contains(subtype.ToString()))continue;
+                Func<string> stored=()=>string.Join(" | ",((IList)game.ResolveMethod(0x06008973).Invoke(def,null)).Cast<object>().Select(x=>x.ToString()));
+                string raw=stored();int rawAp=(int)game.ResolveMethod(0x0600898f).Invoke(def,null);
+                var actor=Activator.CreateInstance(T("efk"));var target=Activator.CreateInstance(T("efk"));
+                var defaults=(IDictionary)T("efk").GetProperty("DefaultWeapons").GetValue(actor,null);
+                foreach(var key in Enum.GetValues(defaults.GetType().GetGenericArguments()[0]))defaults[key]=weapon;
+                var offense=T("efk").GetProperty("Offense").GetValue(actor,null);M(T("dcu"),"o").Invoke(offense,null);
+                int cost=(int)ap.Invoke(offense,null);
+                var body=Activator.CreateInstance(T("ecs"));tip.Invoke(null,new[]{body,weapon,null});
+                string tooltip=(string)M(T("ecs"),"a").Invoke(body,null);
+                object hits=null;string calculationError=null;
+                try
+                {
+                    var ammo=Enum.Parse(T("TimelapseVertigo.Rules.Items.AmmoType"),"Caliber_5_Std");
+                    var result=calc.Invoke(null,new object[]{actor,target,3.0,Activator.CreateInstance(T("cmn")),-10.0,1.0,false,ammo,false,1.0,true,weapon,null,false,0.5});
+                    if(!(bool)T("cwt").GetField("b").GetValue(result) || (bool)T("cwt").GetField("e").GetValue(result))throw new InvalidOperationException("Expected normal hit");
+                    hits=((IEnumerable)T("cwt").GetField("f").GetValue(result)).Cast<object>().Select(x=>new {type=x.GetType().GetProperty("DamageType").GetValue(x,null).ToString(),amount=x.GetType().GetProperty("Amount").GetValue(x,null)}).ToArray();
+                }
+                catch(Exception ex){calculationError=ex.GetBaseException().Message;}
+                if(raw!=stored() || rawAp!=(int)game.ResolveMethod(0x0600898f).Invoke(def,null))throw new InvalidOperationException("Raw changed "+path);
+                rows.Add(new {path=path,subtype=subtype.ToString(),storedDamage=raw,storedAp=rawAp,calculatedAp=cost,tooltip=tooltip,hits=hits,calculationError=calculationError});
+            }
+            return Json(new {ok=true,suite="expanded",results=rows});
         }
         private static string WeaponCatalog()
         {
