@@ -10,7 +10,8 @@ namespace UnderrailBalance.Plugin
         internal const string FileName = "underrailbalance.items.cfg";
         internal const int MaximumProfileBytes = 128 * 1024;
         internal const int MaximumWeight = 60000;
-        internal const string WeightSuffix = ".weight";
+        internal const string WeightSuffix = ".weight", PriceSuffix = ".value";
+        internal const int MaximumPrice = 1000000;
         internal static readonly string[] Groups =
         {
             "ammo", "armor", "components", "consumables", "devices", "expendables", "grenades", "luxury", "misc", "traps", "vehicleparts", "weapons"
@@ -26,19 +27,24 @@ namespace UnderrailBalance.Plugin
             return !path.EndsWith("\\", StringComparison.Ordinal) && !path.EndsWith(".item", StringComparison.OrdinalIgnoreCase) && path.IndexOf("\\\\", StringComparison.Ordinal) < 0;
         }
 
-        internal static bool WeightKey(string key, out string path)
+        internal static bool WeightKey(string key,out string path)=>Key(key,WeightSuffix,out path);
+        internal static bool PriceKey(string key,out string path)=>Key(key,PriceSuffix,out path);
+        private static bool Key(string key,string suffix,out string path)
         {
-            const string prefix = "item.";
-            path = null;
-            if (!key.StartsWith(prefix, StringComparison.Ordinal) || !key.EndsWith(WeightSuffix, StringComparison.Ordinal) || key.Length <= prefix.Length + WeightSuffix.Length) return false;
-            path = key.Substring(prefix.Length, key.Length - prefix.Length - WeightSuffix.Length);
+            const string prefix="item.";
+            path=null;
+            if(!key.StartsWith(prefix,StringComparison.Ordinal)||!key.EndsWith(suffix,StringComparison.Ordinal)||key.Length<=prefix.Length+suffix.Length)return false;
+            path=key.Substring(prefix.Length,key.Length-prefix.Length-suffix.Length);
             return IsLibraryPath(path);
         }
 
-        internal static Dictionary<string, double> Read(Stream stream)
+        internal static Dictionary<string,double> Read(Stream stream)=>Read(stream,false);
+        internal static Dictionary<string,double> ReadPrices(Stream stream)=>Read(stream,true);
+        private static Dictionary<string,double> Read(Stream stream,bool prices)
         {
             if (stream.Length > MaximumProfileBytes) throw new InvalidDataException("Item settings exceed 128 KiB.");
             var values = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
+            var seen=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             using (var reader = new StreamReader(stream))
             {
                 bool schema = false;
@@ -54,13 +60,14 @@ namespace UnderrailBalance.Plugin
                         continue;
                     }
                     int eq = line.IndexOf('=');
-                    string path;
-                    int weight;
-                    if (eq < 1 || !WeightKey(line.Substring(0, eq).Trim(), out path) ||
-                        !int.TryParse(line.Substring(eq + 1).Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out weight) || weight < 0 || weight > MaximumWeight)
-                        throw new InvalidDataException("Item weight must be between 0 and 600 with at most two decimal places.");
-                    if (values.ContainsKey(path)) throw new InvalidDataException("The same item weight is set more than once.");
-                    values.Add(path, weight * .01);
+                    if(eq<1)throw new InvalidDataException("Invalid item setting.");
+                    var key=line.Substring(0,eq).Trim();
+                    bool isPrice=PriceKey(key,out string path);
+                    if(!isPrice&&!WeightKey(key,out path))throw new InvalidDataException("Unrecognized item setting.");
+                    if(!int.TryParse(line.Substring(eq+1).Trim(),NumberStyles.None,CultureInfo.InvariantCulture,out int value)||value<0||value>(isPrice?MaximumPrice:MaximumWeight))
+                        throw new InvalidDataException(isPrice?"Item value must be between 0 and 1000000.":"Item weight must be between 0 and 600 with at most two decimal places.");
+                    if(!seen.Add(key))throw new InvalidDataException("The same item property is set more than once.");
+                    if(isPrice==prices)values.Add(path,isPrice?value:value*.01);
                 }
                 if (!schema) throw new InvalidDataException("Missing item settings version.");
             }

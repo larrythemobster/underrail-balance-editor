@@ -7,6 +7,28 @@ using System.Web.Script.Serialization;
 
 namespace UnderrailBalance.Plugin
 {
+    internal sealed class ItemTradeEligibility
+    {
+        private readonly Type currency;
+        private readonly FieldInfo quest;
+        private readonly MethodInfo properties,fixedValue;
+        internal ItemTradeEligibility(Module module)
+        {
+            currency=module.Assembly.GetType("a54",true);
+            var def=module.Assembly.GetType("bk3",true);
+            quest=def.GetField("v");
+            properties=SteamBuild.Verify(module,0x060089F2,"68a19ec308da7fd0a97c5f56084f13b7bef52665ea277a62b0e54ead5eadec14") as MethodInfo;
+            if(properties==null||properties.DeclaringType!=def||quest.FieldType!=typeof(bool))throw new InvalidDataException("Unexpected item trade mapping.");
+            fixedValue=properties.ReturnType.GetMethods().Single(m=>m.Name=="GetPrimitivePropertyValue"&&m.IsGenericMethodDefinition&&m.GetParameters().Length==2&&m.GetParameters()[0].ParameterType==typeof(string)).MakeGenericMethod(typeof(bool));
+        }
+        internal bool Editable(object def)
+        {
+            if(def==null||currency.IsInstanceOfType(def)||(bool)quest.GetValue(def))return false;
+            var collection=properties.Invoke(def,null);
+            if(collection==null)return true;
+            return !(bool)fixedValue.Invoke(collection,new object[]{"FixedValue",false});
+        }
+    }
     internal static class NativeItemCatalog
     {
         internal const string FileName = "underrailbalance.item-catalog.json";
@@ -37,9 +59,10 @@ namespace UnderrailBalance.Plugin
             var questFlag = defType.GetField("v");
             var maxStack = Map(0x060089E4, "6c245411d08806403512d61a6f1482c3244f226142cd3474a15cf91d5d60cdd7", "bk3", "be");
             var baseValue = Map(0x060089EE, "8e6fec61a22fee33010798836ba88128e30768dda9be70e13f02716f542a03a5", "bk3", "bf");
-            var usesDurability = defType.GetMethod("a9", Type.EmptyTypes);
+            var indestructible = defType.GetMethod("a9", Type.EmptyTypes);
             var currency = T("a54");
             var keys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var trade=new ItemTradeEligibility(module);
             var results = new List<object>();
             var skipped = new List<string>();
             var errors = new List<object>();
@@ -70,15 +93,15 @@ namespace UnderrailBalance.Plugin
                             throw new InvalidDataException("Item library path does not uniquely match its definition file.");
                         results.Add(new {
                             path, key, group, name = display, type = def.GetType().Name, id = technicalId.Invoke(def, null), model = visual.Invoke(def, null),
-                            weight = weight.GetValue(instance, null), value = value.GetValue(instance, null), baseValue = baseValue.Invoke(def, null),
-                            stackLimit = maxStack.Invoke(def, null), durability = (bool)usesDurability.Invoke(def, null) ? maxDurability.GetValue(instance, null) : null, energy = maxEnergy.GetValue(instance, null)
+                            weight = weight.GetValue(instance, null), value = value.GetValue(instance, null), baseValue = baseValue.Invoke(def, null), tradeEditable=trade.Editable(def),
+                            stackLimit = maxStack.Invoke(def, null), durability = !(bool)indestructible.Invoke(def, null) ? maxDurability.GetValue(instance, null) : null, energy = maxEnergy.GetValue(instance, null)
                         });
                     }
                     catch (Exception e) { errors.Add(new { path, error = e.GetBaseException().Message }); }
                 }
             }
             complete = results.Count != 0 && errors.Count == 0;
-            return new JavaScriptSerializer().Serialize(new { ok = complete, suite = "item-catalog", build = "c76248ff1082ce852fbcec25349cd2e15a80696bcee3f1b7e1d74bb19daa8a7c", results, skipped, errors });
+            return new JavaScriptSerializer().Serialize(new { ok = complete, suite = "item-catalog", catalogVersion=3, build = "c76248ff1082ce852fbcec25349cd2e15a80696bcee3f1b7e1d74bb19daa8a7c", results, skipped, errors });
         }
     }
 }

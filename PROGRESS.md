@@ -482,3 +482,19 @@ combat tests. See docs/firearm-rules.md for config semantics and limitations.
   Reset reproduced the baseline report byte for byte.
 - Existing loot, enemy drops and drop chances are unchanged.
   Full campaign integration and broader loot rules remain open.
+
+### Individual item trade values
+
+- Reviewed and committed the prior agent's individual loot limits
+  after both global/direct comparisons and reset passed.
+- Items now offers 763 explicit editable base trade values alongside
+  954 original item weights. Fixed-value, quest, currency and
+  independently crafted items are excluded from price overrides.
+- Native trade basket and tooltip are consistent, preserving condition
+  and merchant modifiers. Nine detached cases, including a damaged
+  knife, passed with combined weight rules. Reset identical.
+- Version-3 native item catalog refreshes automatically and fixes
+  the original durability reference flag. Portable build/self-test
+  and prepared-copy control validation passed.
+- Full world trade confirmation, individual merchants, remaining
+  item properties, feats, fishing and other special mechanics remain.

@@ -4,7 +4,7 @@ using UnderrailBalance.Plugin;
 
 namespace UnderrailBalance.Editor;
 
-internal sealed record ItemReference(string key,string group,string name,double weight,int value,double? baseValue,int stackLimit,int? durability,int energy)
+internal sealed record ItemReference(string key,string group,string name,double weight,int value,double? baseValue,int stackLimit,int? durability,int energy,bool tradeEditable=false)
 {
     internal string Category => group switch
     {
@@ -12,6 +12,9 @@ internal sealed record ItemReference(string key,string group,string name,double 
         "devices"=>"Devices", "expendables"=>"Supplies", "grenades"=>"Grenades", "luxury"=>"Valuables",
         "traps"=>"Traps", "vehicleparts"=>"Vehicle parts", "weapons"=>"Weapons", _=>"Other items"
     };
+    internal bool PriceEditable=>tradeEditable&&baseValue.HasValue&&baseValue.Value>=0&&baseValue.Value<=ItemSettings.MaximumPrice;
+    internal string PriceKey=>"item."+key+ItemSettings.PriceSuffix;
+    internal DirectField PriceField=>new(new Field(PriceKey,"Base item value",0,ItemSettings.MaximumPrice,"Changes the value used in trade. Condition and merchant modifiers still apply."),(int)Math.Round(baseValue??value),(baseValue??value).ToString("0.##",CultureInfo.CurrentCulture),"");
     internal string WeightKey => "item."+key+ItemSettings.WeightSuffix;
     internal DirectField WeightField => new(new Field(WeightKey,"Weight per item",0,ItemSettings.MaximumWeight,
         "Changes the weight you carry and the weight shown on the item."),

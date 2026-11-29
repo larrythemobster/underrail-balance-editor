@@ -12,8 +12,9 @@ internal static class SelfTest
         {
             const string asset="weapons\\synthetic";
             const string weightKey="item."+asset+".weight";
+            const string priceKey="item."+asset+".value";
             File.WriteAllBytes(Path.Combine(root,"BepInEx","config",ItemReferences.FileName),System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(new{
-                ok=true,build=ProfileStore.SupportedHash,results=new[]{new ItemReference(asset,"weapons","Synthetic weapon",1.25,10,10,1,15,0)}}));
+                ok=true,build=ProfileStore.SupportedHash,results=new[]{new ItemReference(asset,"weapons","Synthetic weapon",1.25,10,10,1,15,0,true)}}));
             var items=Catalog.Panels.Single(p=>p.Id=="items");
             store=new ProfileStore(root,true);
             var original=store.Snapshot();
@@ -22,8 +23,8 @@ internal static class SelfTest
             {
                 if(panel==items)
                 {
-                    changed.Add(panel.FileName,ProfileCodec.Encode(panel,new(){[("",weightKey)]="125"}));
-                    foreach(var invalid in new[]{@"item.plot\example.weight=10",weightKey+"=60001",weightKey+"=100\n"+weightKey.ToUpperInvariant().Replace("ITEM.","item.").Replace(".WEIGHT",".weight")+"=100"})
+                    changed.Add(panel.FileName,ProfileCodec.Encode(panel,new(){[("",weightKey)]="125",[("",priceKey)]="250"}));
+                    foreach(var invalid in new[]{@"item.plot\example.weight=10",weightKey+"=60001",priceKey+"=1000001",weightKey+"=100\n"+weightKey.ToUpperInvariant().Replace("ITEM.","item.").Replace(".WEIGHT",".weight")+"=100"})
                     {
                         bool refusedItem=false;
                         try{ProfileCodec.Decode(items,System.Text.Encoding.UTF8.GetBytes("schemaVersion=1\n"+invalid));}catch(InvalidDataException){refusedItem=true;}
@@ -76,7 +77,11 @@ internal static class SelfTest
                 form.TestControl("items",asset,weightKey,2.75m);
                 Check(ProfileCodec.Decode(items,form.TestCollect()[items.FileName])[("",weightKey)]=="275","Decimal item weight saved");
                 form.TestControl("items",asset,weightKey,null);
-                Check(ProfileCodec.Decode(items,form.TestCollect()[items.FileName]).Count==0,"Item weight reset");
+                Check(!ProfileCodec.Decode(items,form.TestCollect()[items.FileName]).ContainsKey(("",weightKey)),"Item weight reset");
+                form.TestControl("items",asset,priceKey,321);
+                Check(ProfileCodec.Decode(items,form.TestCollect()[items.FileName])[("",priceKey)]=="321","Item value saved");
+                form.TestControl("items",asset,priceKey,null);
+                Check(ProfileCodec.Decode(items,form.TestCollect()[items.FileName]).Count==0,"Item value reset");
                 var loot=Catalog.Panels.Single(p=>p.Id=="loot");
                 const string minimum="loot.currency.sc.min",maximum="loot.currency.sc.max";
                 form.TestControl(loot.Id,"currency.sc",minimum,50);
