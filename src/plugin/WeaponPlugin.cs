@@ -14,6 +14,11 @@ namespace UnderrailBalance.Plugin
             {
                 var game = SteamBuild.Resolve(Paths.ExecutablePath);
                 var configPath = Path.Combine(Paths.ConfigPath, "underrailbalance.weapon.cfg");
+                if (File.Exists(Path.Combine(Paths.ConfigPath, "underrailbalance.melee.cfg")))
+                {
+                    Log.LogWarning("Melee profile supersedes legacy two-knife profile; absolute legacy rules are disabled.");
+                    return;
+                }
                 WeaponRule[] rules;
                 try
                 {

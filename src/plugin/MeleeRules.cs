@@ -1,0 +1,90 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+
+namespace UnderrailBalance.Plugin
+{
+    // Shares the reviewed normal-attack and tooltip read hooks with firearm rules.
+    internal sealed class MeleeRules
+    {
+        internal static readonly Dictionary<string,string[]> Families=new Dictionary<string,string[]>(StringComparer.Ordinal)
+        {
+            {"knife",new[]{"Knife","Dagger","SerratedKnife"}},
+            {"blunt",new[]{"Crowbar","Sledgehammer"}},
+            {"glove",new[]{"Glove_Leather","Glove_Metal","Glove_Boxing"}},
+            {"spear",new[]{"Spear"}},
+            {"sword",new[]{"Sword","Machete_Straight","Machete_Curved"}}
+        };
+        private readonly Dictionary<string,PistolSettings> sections=new Dictionary<string,PistolSettings>(StringComparer.Ordinal);
+        internal static MeleeRules Read(Stream stream)
+        {
+            if(stream.Length>4096)throw new InvalidDataException("Melee profile exceeds 4096 bytes.");
+            var profile=new MeleeRules();
+            var allowed=new HashSet<string>(StringComparer.Ordinal);
+            foreach(var family in Families)
+            {
+                allowed.Add("category:"+family.Key);
+                foreach(var subtype in family.Value)allowed.Add("subtype:"+subtype);
+            }
+            bool schema=false;
+            string section=null;
+            int? damage=null,ap=null;
+            Action finish=()=>{
+                if(section==null)return;
+                if(profile.sections.ContainsKey(section) || (!damage.HasValue && !ap.HasValue))
+                    throw new InvalidDataException("Duplicate or empty melee selector: "+section);
+                profile.sections.Add(section,new PistolSettings(damage,ap));
+            };
+            using(var reader=new StreamReader(stream))
+            {
+                string line;
+                while((line=reader.ReadLine())!=null)
+                {
+                    line=line.Trim();
+                    if(line.Length==0 || line[0]=='#')continue;
+                    if(!schema)
+                    {
+                        if(line!="schemaVersion=1")throw new InvalidDataException("Expected melee schemaVersion=1.");
+                        schema=true;continue;
+                    }
+                    if(line[0]=='[' && line[line.Length-1]==']')
+                    {
+                        finish();
+                        section=line.Substring(1,line.Length-2);
+                        if(!allowed.Contains(section))throw new InvalidDataException("Unsupported melee selector: "+section);
+                        damage=ap=null;continue;
+                    }
+                    int pos=line.IndexOf('='),value;
+                    if(section==null || pos<1 || !int.TryParse(line.Substring(pos+1).Trim(),NumberStyles.None,CultureInfo.InvariantCulture,out value))
+                        throw new InvalidDataException("Expected integer in melee section.");
+                    switch(line.Substring(0,pos).Trim())
+                    {
+                        case "damagePercent" when !damage.HasValue && value>=25 && value<=300:damage=value;break;
+                        case "baseAttackAp" when !ap.HasValue && value>=1 && value<=50:ap=value;break;
+                        default:throw new InvalidDataException("Invalid or duplicate melee setting: "+line);
+                    }
+                }
+            }
+            if(!schema)throw new InvalidDataException("Missing melee schema.");
+            finish();return profile;
+        }
+        internal Dictionary<object,PistolSettings> Bind(Type enumType)
+        {
+            var result=new Dictionary<object,PistolSettings>();
+            foreach(var family in Families)
+            {
+                sections.TryGetValue("category:"+family.Key,out var common);
+                foreach(var subtype in family.Value)
+                {
+                    sections.TryGetValue("subtype:"+subtype,out var specific);
+                    var merged=PistolSettings.Merge(specific,common);
+                    if(!merged.Any)continue;
+                    if(!Enum.IsDefined(enumType,subtype))throw new InvalidDataException("Missing mapped melee subtype: "+subtype);
+                    result.Add(Enum.Parse(enumType,subtype),merged);
+                }
+            }
+            return result;
+        }
+    }
+}
