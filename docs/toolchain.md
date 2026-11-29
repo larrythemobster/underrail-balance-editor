@@ -1,4 +1,6 @@
-# Windows environment
+# Initial toolchain notes
+
+This page records the environment used for the first inspection. For current build and test commands, see the [developer guide](development.md).
 
 ## Existing tools and project-local pins
 

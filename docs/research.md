@@ -1,6 +1,6 @@
 # Underrail research
 
-No local game assembly or save was inspected. Version and compatibility statements below refer to the source's build, not to the copy being downloaded.
+This is the initial research record, written before local inspection. For verified results and current limitations, see the [development log](../PROGRESS.md).
 
 ## Requested resources
 
