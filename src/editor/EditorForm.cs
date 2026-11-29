@@ -7,7 +7,7 @@ internal sealed partial class EditorForm : Form
 {
     private static readonly Color Ink=Color.FromArgb(29,39,49), Muted=Color.FromArgb(80,96,111), Accent=Color.FromArgb(30,103,108), Paper=Color.FromArgb(242,245,247), Navy=Color.FromArgb(28,39,50);
     private readonly Panel page=new(){Dock=DockStyle.Fill,BackColor=Paper};
-    private readonly Label target=new(){AutoSize=false,Dock=DockStyle.Fill,Text="Choose your game folder to get started.",TextAlign=ContentAlignment.MiddleLeft,AutoEllipsis=true,ForeColor=Muted};
+    private readonly Label target=new(){AutoSize=false,Dock=DockStyle.Fill,Text="Prepare a separate game copy or choose an existing prepared folder.",TextAlign=ContentAlignment.MiddleLeft,AutoEllipsis=true,ForeColor=Muted};
     private readonly Label status=new(){AutoSize=false,Dock=DockStyle.Fill,Text="No changes have been made.",TextAlign=ContentAlignment.MiddleLeft,AutoEllipsis=true,ForeColor=Muted};
     private readonly Dictionary<PanelSpec,Dictionary<(string Section,string Key),string>> values=Catalog.Panels.ToDictionary(p=>p,p=>new Dictionary<(string,string),string>());
     private readonly Dictionary<PanelSpec,Button> nav=new();
@@ -31,14 +31,14 @@ internal sealed partial class EditorForm : Form
         var root=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=2,RowCount=1,Margin=new Padding(0),Padding=new Padding(0)};
         root.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,228));root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
         var side=new TableLayoutPanel{Dock=DockStyle.Fill,BackColor=Navy,Padding=new Padding(16,18,16,16),ColumnCount=1,RowCount=13,Margin=new Padding(0)};
-        side.RowStyles.Add(new RowStyle(SizeType.Absolute,82));
+        side.RowStyles.Add(new RowStyle(SizeType.Absolute,68));
         var brand=new Label{Text="UNDERRAIL\nBalance Editor",Font=new Font("Segoe UI Semibold",17),ForeColor=Color.White,Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft};
         side.Controls.Add(brand,0,0);
         var pages=new[]{"progression","firearms","items","crafting","economy","loot","feats","psi","gameplay"};
         for(int i=0;i<pages.Length;i++)
         {
             var spec=Catalog.Panels.Single(p=>p.Id==pages[i]);
-            side.RowStyles.Add(new RowStyle(SizeType.Absolute,44));
+            side.RowStyles.Add(new RowStyle(SizeType.Absolute,40));
             var b=new Button{Text=spec.Id switch{"firearms"=>"Weapons","loot"=>"Loot",_=>spec.Title},FlatStyle=FlatStyle.Flat,Dock=DockStyle.Fill,ForeColor=Color.White,BackColor=Navy,TextAlign=ContentAlignment.MiddleLeft,Padding=new Padding(12,0,0,0),Margin=new Padding(0,3,0,3),Cursor=Cursors.Hand};
             b.FlatAppearance.BorderSize=0;b.FlatAppearance.MouseOverBackColor=Color.FromArgb(46,62,76);
             b.Click+=(s,e)=>ShowPage(spec.Sectioned&&current.Sectioned?current:spec);nav.Add(spec,b);side.Controls.Add(b,0,i+1);
@@ -46,26 +46,29 @@ internal sealed partial class EditorForm : Form
         var melee=Catalog.Panels.Single(p=>p.Id=="melee");
         nav.Add(melee,nav[Catalog.Panels.Single(p=>p.Id=="firearms")]);
         foreach(var weapon in Catalog.Panels.Where(p=>p.Sectioned))selections[weapon]=weapon.Selectors[0];
-        side.RowStyles.Add(new RowStyle(SizeType.Percent,100));side.RowStyles.Add(new RowStyle(SizeType.Absolute,60));side.RowStyles.Add(new RowStyle(SizeType.Absolute,40));
+        side.RowStyles.Add(new RowStyle(SizeType.Percent,100));side.RowStyles.Add(new RowStyle(SizeType.Absolute,48));side.RowStyles.Add(new RowStyle(SizeType.Absolute,30));
         side.Controls.Add(summary,0,11);
-        side.Controls.Add(new Label{Text="Balance editor | 0.17",ForeColor=Color.FromArgb(165,183,193),Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft},0,12);
+        side.Controls.Add(new Label{Text="Balance editor | 0.19 preview",ForeColor=Color.FromArgb(165,183,193),Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft},0,12);
         var main=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=1,RowCount=4,Padding=new Padding(22,14,22,12),Margin=new Padding(0)};
-        main.RowStyles.Add(new RowStyle(SizeType.Absolute,82));main.RowStyles.Add(new RowStyle(SizeType.Absolute,36));main.RowStyles.Add(new RowStyle(SizeType.Percent,100));main.RowStyles.Add(new RowStyle(SizeType.Absolute,64));
+        main.RowStyles.Add(new RowStyle(SizeType.Absolute,82));main.RowStyles.Add(new RowStyle(SizeType.Absolute,36));main.RowStyles.Add(new RowStyle(SizeType.Percent,100));main.RowStyles.Add(new RowStyle(SizeType.Absolute,76));
         var toolbar=new FlowLayoutPanel{Dock=DockStyle.Fill,WrapContents=true,AutoScroll=true,Margin=new Padding(0)};
         AddButton(toolbar,"Prepare game copy",PrepareGame,false);
-        AddButton(toolbar,"Choose game folder",OpenTarget,false);
+        AddButton(toolbar,"Open prepared copy",OpenTarget,false);
         AddButton(toolbar,"Import preset",ImportPreset,true);
         AddButton(toolbar,"Export preset",ExportPreset,true);
         AddButton(toolbar,"Restore backup",Restore,true);
         AddButton(toolbar,"Reload settings",Reload,true);
         AddButton(toolbar,"Reset this page",ResetTab,true);
-        var bottom=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=2,RowCount=1,Margin=new Padding(0)};
-        bottom.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));bottom.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        var actions=new FlowLayoutPanel{AutoSize=true,Dock=DockStyle.Fill,WrapContents=false,Padding=new Padding(0,8,0,0)};
-        AddButton(actions,"Play original game",()=>Launch(false),true);
-        AddButton(actions,"Save changes",Apply,true,true);
+        var bottom=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=1,RowCount=2,Margin=new Padding(0)};
+        bottom.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
+        bottom.RowStyles.Add(new RowStyle(SizeType.Absolute,28));bottom.RowStyles.Add(new RowStyle(SizeType.Percent,100));
+        var actions=new FlowLayoutPanel{AutoSize=true,Dock=DockStyle.Fill,WrapContents=false,FlowDirection=FlowDirection.RightToLeft,Margin=new Padding(0),Padding=new Padding(0,2,0,0)};
         AddButton(actions,"Play with changes",()=>Launch(true),true,true);
-        bottom.Controls.Add(status,0,0);bottom.Controls.Add(actions,1,0);
+        AddButton(actions,"Save changes",Apply,true);
+        AddButton(actions,"Play unmodded",()=>Launch(false),true);
+        bottom.Controls.Add(status,0,0);bottom.Controls.Add(actions,0,1);
+        tips.SetToolTip(target,"The selected working copy is separate from the original installation.");
+        tips.SetToolTip(status,"Changes must be saved and the game restarted before they take effect.");
         main.Controls.Add(toolbar,0,0);main.Controls.Add(target,0,1);main.Controls.Add(page,0,2);main.Controls.Add(bottom,0,3);
         root.Controls.Add(side,0,0);root.Controls.Add(main,1,0);Controls.Add(root);
         FormClosing+=(s,e)=>{if(dirty&&!Discard())e.Cancel=true;};
@@ -73,7 +76,7 @@ internal sealed partial class EditorForm : Form
     }
     private void AddButton(FlowLayoutPanel parent,string label,Action action,bool requiresTarget,bool primary=false)
     {
-        var b=new Button{Text=label,AutoSize=true,Height=34,Margin=new Padding(0,3,7,3),Padding=new Padding(7,0,7,0),FlatStyle=FlatStyle.Flat,
+        var b=new Button{Text=label,AccessibleName=label,AutoSize=true,Height=34,Margin=new Padding(0,3,7,3),Padding=new Padding(7,0,7,0),FlatStyle=FlatStyle.Flat,
             BackColor=primary?Accent:Color.White,ForeColor=primary?Color.White:Ink,Cursor=Cursors.Hand};
         b.FlatAppearance.BorderColor=primary?Accent:Color.FromArgb(210,219,225);
         b.Click+=(s,e)=>Run(action);parent.Controls.Add(b);

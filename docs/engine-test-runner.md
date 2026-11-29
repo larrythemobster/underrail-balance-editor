@@ -410,3 +410,38 @@ and combat report pairs with prefix absolute- and suffix -vanilla
 or -modified; test values were Bieretta 99 23-33, 5mm Hawker 21-31,
 Phase Gun 45-60, XAL-001 32-44, Balor's Hammer 120-180, Super Steel
 Crowbar 17-27, with pistol group damage 125%. All checks passed.
+
+## DOMINATING final regression (0.19)
+
+The development-only runner accepts the dominating- prefix for an
+existing suite, e.g. dominating-matrix. A disposable session is
+mandatory. The native main-menu difficulty getter is verified by
+fingerprint, and the actual native DOMINATING preset temporarily
+replaces the normal fallback only while a suite executes. The
+original array entry is restored in a finally block. The runner
+refuses this path when the native getter is not using its normal
+fallback. This does not modify the production plugin or a campaign.
+
+26 suites completed under this native difficulty context for vanilla,
+combined custom and restored profiles (78 successful suite executions).
+24 reset reports matched byte for byte; the two exceptions were
+randomized critical outcomes and fishing timers. Fishing passed the
+768-sample statistical verifier; the differing critical outcome
+retained the same native probability and deterministic values.
+
+The combined profile exercised weapon/melee damage and AP, armor,
+progression, crafting, merchants, loot, feats, item values/weight,
+fishing and psionics. The 99-variant firearm matrix (594 calculations),
+melee, armor, progression, merchant, economy, loot, crafting materials,
+equipment ingredients, item value, feat effects and psionic assertions
+passed. Combined item weight, exact recipe requirement and merchant
+restock precedence were checked against the actual combined settings,
+rather than single-feature fixture expectations. Expanded weapon
+families executed as an unchanged control, not as configured overrides.
+The first tooltip tests failed before native UI initialization; repeating
+after 18 seconds completed all eleven affected suites in all profiles.
+
+These are detached native-engine tests, not a loaded DOMINATING world.
+NPC encounters, actual actions, save/reload of a campaign and a full
+campaign playthrough remain unverified. The test game was stopped and
+its original configuration restored. Reports are local only.

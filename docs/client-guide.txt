@@ -16,7 +16,7 @@ UNDERRAIL BALANCE EDITOR - PREVIEW
    Export preset saves your chosen settings; Restore backup recovers
    a prior configuration. Neither action rewrites your game saves.
 
-Play original game launches the unmodified executable in the prepared
+Play unmodded launches the unmodified executable in the prepared
 copy. You can always launch your original installation normally.
 
 Back up your saves before testing. The prepared game can use the same

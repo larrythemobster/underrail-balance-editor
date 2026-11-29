@@ -635,3 +635,20 @@ combat tests. See docs/firearm-rules.md for config semantics and limitations.
   passed; this revalidates existing evidence, not a new gameplay run.
 - Full supported storefront installation and campaign checks are still
   outstanding. No original game installation or saves were changed.
+
+### Final preview 0.19
+
+- Added test-only native DOMINATING difficulty context and completed
+  26 engine suites across baseline, combined custom and reset profiles.
+  24 reset reports were identical; fishing statistics and the native
+  random critical result account for the two exceptions. See
+  docs/engine-test-runner.md for scope and remaining campaign checks.
+- Refined the editor sidebar, shortened the open-copy and unmodded
+  launch labels, moved status above actions to avoid narrow-window
+  clipping, and updated the version label.
+- All nine editor pages rendered at 960x650 and 1210x850. Portable
+  self-test, prepared-copy control checks and setup self-test passed.
+  Plugin build completed with zero warnings or errors.
+- Built UnderrailBalanceEditor-0.19-preview-96392499.zip. No new
+  gameplay mechanics or commercial files were added. Full in-world
+  campaign and storefront setup tests remain outstanding.

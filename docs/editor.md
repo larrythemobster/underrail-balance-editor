@@ -17,7 +17,7 @@ the item; the editor does not invent a universal baseline.
 
 Select **Save changes** to apply the edited profile, or **Play with
 changes** to save and launch. Close the game before saving. Use
-**Play original game** to bypass the modded launcher. Backups preserve
+**Play unmodded** to bypass the modded launcher. Backups preserve
 the previous configuration files; they do not roll back saved game
 items, allocated character points, or past economic transactions.
 Import and export presets to share your settings. Old weapon settings
