@@ -30,15 +30,15 @@ internal sealed partial class EditorForm : Form
         BackColor=Paper;ForeColor=Ink;
         var root=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=2,RowCount=1,Margin=new Padding(0),Padding=new Padding(0)};
         root.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,228));root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
-        var side=new TableLayoutPanel{Dock=DockStyle.Fill,BackColor=Navy,Padding=new Padding(16,18,16,16),ColumnCount=1,RowCount=11,Margin=new Padding(0)};
+        var side=new TableLayoutPanel{Dock=DockStyle.Fill,BackColor=Navy,Padding=new Padding(16,18,16,16),ColumnCount=1,RowCount=12,Margin=new Padding(0)};
         side.RowStyles.Add(new RowStyle(SizeType.Absolute,82));
         var brand=new Label{Text="UNDERRAIL\nBalance Editor",Font=new Font("Segoe UI Semibold",17),ForeColor=Color.White,Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft};
         side.Controls.Add(brand,0,0);
-        var pages=new[]{"progression","firearms","items","crafting","economy","loot","feats"};
+        var pages=new[]{"progression","firearms","items","crafting","economy","loot","feats","gameplay"};
         for(int i=0;i<pages.Length;i++)
         {
             var spec=Catalog.Panels.Single(p=>p.Id==pages[i]);
-            side.RowStyles.Add(new RowStyle(SizeType.Absolute,49));
+            side.RowStyles.Add(new RowStyle(SizeType.Absolute,44));
             var b=new Button{Text=spec.Id switch{"firearms"=>"Weapons","loot"=>"Loot",_=>spec.Title},FlatStyle=FlatStyle.Flat,Dock=DockStyle.Fill,ForeColor=Color.White,BackColor=Navy,TextAlign=ContentAlignment.MiddleLeft,Padding=new Padding(12,0,0,0),Margin=new Padding(0,3,0,3),Cursor=Cursors.Hand};
             b.FlatAppearance.BorderSize=0;b.FlatAppearance.MouseOverBackColor=Color.FromArgb(46,62,76);
             b.Click+=(s,e)=>ShowPage(spec.Sectioned&&current.Sectioned?current:spec);nav.Add(spec,b);side.Controls.Add(b,0,i+1);
@@ -47,8 +47,8 @@ internal sealed partial class EditorForm : Form
         nav.Add(melee,nav[Catalog.Panels.Single(p=>p.Id=="firearms")]);
         foreach(var weapon in Catalog.Panels.Where(p=>p.Sectioned))selections[weapon]=weapon.Selectors[0];
         side.RowStyles.Add(new RowStyle(SizeType.Percent,100));side.RowStyles.Add(new RowStyle(SizeType.Absolute,60));side.RowStyles.Add(new RowStyle(SizeType.Absolute,40));
-        side.Controls.Add(summary,0,9);
-        side.Controls.Add(new Label{Text="Balance editor | 0.12",ForeColor=Color.FromArgb(165,183,193),Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft},0,10);
+        side.Controls.Add(summary,0,10);
+        side.Controls.Add(new Label{Text="Balance editor | 0.13",ForeColor=Color.FromArgb(165,183,193),Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft},0,10);
         var main=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=1,RowCount=4,Padding=new Padding(22,14,22,12),Margin=new Padding(0)};
         main.RowStyles.Add(new RowStyle(SizeType.Absolute,82));main.RowStyles.Add(new RowStyle(SizeType.Absolute,36));main.RowStyles.Add(new RowStyle(SizeType.Percent,100));main.RowStyles.Add(new RowStyle(SizeType.Absolute,64));
         var toolbar=new FlowLayoutPanel{Dock=DockStyle.Fill,WrapContents=true,AutoScroll=true,Margin=new Padding(0)};
@@ -92,6 +92,7 @@ internal sealed partial class EditorForm : Form
             foreach(var b in nav)b.Value.BackColor=b.Key==spec||(spec.Sectioned&&b.Key.Sectioned)?Accent:Navy;
             foreach(Control child in page.Controls.Cast<Control>().ToArray()){page.Controls.Remove(child);child.Dispose();}
             if(spec.Id=="progression"){ShowProgression(spec);return;}
+            if(spec.Id=="gameplay"){ShowGameplay(spec);return;}
             if(spec.Id=="items"){ShowItems(spec);return;}
             if(spec.Id=="loot"){ShowLoot(spec);return;}
             if(spec.Id=="crafting"||spec.Id=="feats"){ShowLibrary(spec);return;}

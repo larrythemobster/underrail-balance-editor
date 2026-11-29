@@ -44,7 +44,8 @@ internal static class Catalog
         new("progression","Character Progression","",[],
             ProgressionSettings.Creation.Concat(ProgressionSettings.Leveling).Concat(ProgressionSettings.Limits)
                 .Select(r=>F(r.Key,r.Label,r.Min,r.Max,r.Detail)).ToArray(),s=>ProgressionSettings.Read(s)),
-        new("items","Items","",[],[],s=>ItemSettings.Read(s))
+        new("items","Items","",[],[],s=>ItemSettings.Read(s)),
+        new("gameplay","Gameplay","",[],FishingSettings.Rules.Select(r=>F(r.Key,r.Label,r.Min,r.Max,r.Detail)).ToArray(),s=>FishingSettings.Read(s))
     ];
 }
 internal static class ProfileCodec
