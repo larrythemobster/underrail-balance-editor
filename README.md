@@ -1,6 +1,6 @@
 # Underrail Balance Editor
 
-Underrail Balance Editor changes single-player rules without Cheat Engine or save editing. The current plugin supports opt-in predefined weapon damage/AP rules and nine configurable firearm properties across four firearm families, 13 caliber subtypes and 16 crafted model families, on one exact mapped 1.3.1.2 executable. See the [weapon profiles runbook](docs/weapon-mod.md), [firearm rules](docs/firearm-rules.md), [engine tests](docs/engine-test-runner.md), [merchant economy research](docs/merchant-economy.md) and the [roadmap](ROADMAP.md). The full combat-action, clean Steam and DOMINATING release checks remain incomplete. No editor GUI yet.
+Underrail Balance Editor changes single-player rules without Cheat Engine or save editing. The current plugin supports opt-in predefined weapon damage/AP rules and nine configurable firearm properties across four firearm families, 13 caliber subtypes and 16 crafted model families, on one exact mapped 1.3.1.2 executable. An independent opt-in merchant economy profile adds buy/sell multipliers and restock interval scaling, verified by detached engine tests. See the [weapon profiles runbook](docs/weapon-mod.md), [firearm rules](docs/firearm-rules.md), [engine tests](docs/engine-test-runner.md), [merchant economy rules](docs/merchant-economy.md) and the [roadmap](ROADMAP.md). The full combat-action, clean Steam and DOMINATING release checks remain incomplete. No editor GUI yet.
 
 From the repository root in PowerShell 7 on Windows x64:
 

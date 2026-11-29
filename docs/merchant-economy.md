@@ -70,3 +70,63 @@ screen. These paths require independent tests before any rule changes.
 
 No merchant price, currency, stock or loot settings are implemented or
 validated by this research checkpoint.
+
+## Implemented: pricing and restock profile (EconomyPlugin 0.2.0)
+
+The independent opt-in file BepInEx/config/underrailbalance.economy.cfg
+supports schemaVersion=1 and these optional integer percentages:
+
+```ini
+schemaVersion=1
+buyPricePercent=60
+sellPricePercent=140
+restockIntervalPercent=50
+```
+
+All three accept 25..300, default 100, and do not stack with themselves.
+Missing/empty-schema profiles leave economy vanilla; invalid settings
+are rejected as a group. Changes take effect on process restart.
+These example values are test values, not final balance recommendations.
+
+- Buy factor: postfix on dvp.aqd (the only mapped implementation of
+  eg.aqd; assembly call-site scan found one trade-screen consumer).
+  The original reaction and Mercantile calculation happens first.
+- Sell factor: postfix on b6o.d, retaining native difficulty scaling
+  where a world exists. Both panel and basket reads use the same factor.
+- No raw ItemValue change; native accepted-currency and fixed-value
+  exclusions are retained because basket calculation is unchanged.
+- Restock: postfix on p9.c, verified three reads in dvp.aqc
+  (06006D50, IL SHA-256
+  c7f92d49c7f11aaa01695b3347a050eadb6b4581c59241158746e8a328711939).
+  Positive minute intervals are scaled and rounded upward (minimum 1),
+  null/zero/negative values retain their existing meaning. Existing
+  saved deadlines are not recalculated; the setting applies to newly
+  scheduled intervals. The underlying store field remains unchanged.
+- Installation rolls back this plugin's postfixes if a mapping fails.
+
+## Verified detached engine calculations
+
+| Case | Vanilla | Modified |
+| --- | ---: | ---: |
+| Q40 Hawker buy offer | 5250 | 3150 |
+| Q40 Hawker sell offer | 2100 | 2940 |
+| 37 accepted charons (both directions) | 1110 | 1110 |
+| Mixed buy basket | 6360 | 4260 |
+| Mixed sell basket | 3210 | 4050 |
+| Buy factor with 50 Mercantile | 2.0 | 1.2 |
+| Big Bret, Blaine, Derica interval | 90 min | 45 min |
+
+These are internal value units, not counts of charons. The ordinary
+weapon raw value (2100) and currency raw value (1110) were unchanged.
+The sell baseline at the main menu is 1.0 (no loaded world); a particular
+difficulty's live value has not been exercised. Six detached restock
+values null/0/1/90/91/180 mapped to null/0/1/45/46/90. Three actual
+store assets also returned 45 while retaining raw 90. Both comparison
+scripts passed. All four original save slots hash-verified unchanged.
+
+Not yet validated: actual trade window/tooltip and stack transfer,
+fixed-value noncurrency item regression, difficulty-specific selling,
+actual timed restock, stock/currency generation, purchase restrictions,
+merchant save/reload. No new currency quantity, restrictions or loot
+settings are exposed. Engine getter/valuation tests are not proof of
+full trade or restock execution.
