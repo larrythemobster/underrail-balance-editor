@@ -43,6 +43,12 @@ internal static class Catalog
 }
 internal static class ProfileCodec
 {
+    private static bool Direct(PanelSpec spec,string key,out int min,out int max)
+    {
+        if(spec.Id=="crafting")return DirectRules.Recipe(key,out min,out max);
+        if(spec.Id=="feats")return DirectRules.Feat(key,out min,out max);
+        min=max=0;return false;
+    }
     internal static Dictionary<(string Section,string Key),string> Decode(PanelSpec spec,byte[] bytes)
     {
         using(var stream=new MemoryStream(bytes))spec.Validate(stream);
@@ -56,7 +62,7 @@ internal static class ProfileCodec
             if(line.StartsWith('[')){section=line[1..^1];continue;}
             int pos=line.IndexOf('=');
             string key=line[..pos].Trim(),value=line[(pos+1)..].Trim();
-            if(!spec.Fields.Any(f=>f.Key==key) || (spec.Sectioned&&!spec.Selectors.Contains(section)))
+            if((!spec.Fields.Any(f=>f.Key==key)&&!Direct(spec,key,out _,out _)) || (spec.Sectioned&&!spec.Selectors.Contains(section)))
                 throw new InvalidDataException("Editor cannot represent "+section+"/"+key);
             values.Add((section,key),value);
         }
@@ -82,7 +88,14 @@ internal static class ProfileCodec
             if(spec.Sectioned)sb.AppendLine("["+section+"]");
             foreach(var row in rows)sb.AppendLine(row);
         }
-        if(remaining.Count!=0)throw new InvalidDataException("Unknown profile fields.");
+        foreach(var key in remaining.OrderBy(k=>k.Item2,StringComparer.Ordinal))
+        {
+            if(key.Item1!=""||!Direct(spec,key.Item2,out int min,out int max))throw new InvalidDataException("Unknown profile fields.");
+            var text=values[key];
+            if(string.IsNullOrWhiteSpace(text))continue;
+            if(!int.TryParse(text,NumberStyles.None,CultureInfo.InvariantCulture,out var n)||n<min||n>max)throw new InvalidDataException("Invalid direct value: "+key.Item2);
+            sb.AppendLine(key.Item2+"="+n.ToString(CultureInfo.InvariantCulture));
+        }
         var bytes=Encoding.UTF8.GetBytes(sb.ToString());
         using(var stream=new MemoryStream(bytes))spec.Validate(stream);
         return bytes;

@@ -8,7 +8,7 @@ using BepInEx.NET.Common;
 
 namespace UnderrailBalance.Plugin
 {
-    [BepInPlugin("underrailbalance.crafting","Underrail Balance: Crafting","0.2.0")]
+    [BepInPlugin("underrailbalance.crafting","Underrail Balance: Crafting","0.3.0")]
     public sealed class CraftingPlugin : BasePlugin
     {
         private static CraftingSettings settings;
@@ -49,7 +49,7 @@ namespace UnderrailBalance.Plugin
                     HarmonyInstance.Patch(quality,postfix:Hook("Quality"));
                 }
                 HarmonyInstance.Patch(recipe,prefix:Hook("Begin"),postfix:Hook("Result"),finalizer:Hook("End"));
-                CraftingMaterialPatch.Install(HarmonyInstance,module,settings.MaterialPercent);
+                CraftingMaterialPatch.Install(HarmonyInstance,module,settings.MaterialPercent,settings.Direct);
                 Log.LogInfo("Crafting patch installed. Skill "+settings.SkillPercent+"%; firearm quality effect "+settings.FirearmQualityPercent+"%; consumable material "+settings.MaterialPercent+"%.");
             }
             catch(Exception error)
@@ -74,13 +74,13 @@ namespace UnderrailBalance.Plugin
             __state=qualityScope;
             qualityScope=__0!=null && FirearmRecipes.Contains(__instance.GetType());
         }
-        private static void Result(object __0,object __result)
+        private static void Result(object __instance,object __0,object __result)
         {
-            if(__0==null || __result==null || settings.SkillPercent==100) return;
+            if(__0==null || __result==null) return;
             var table=(Dictionary<string,int>)requirements.GetValue(__result);
             if(table==null) return;
             foreach(var key in new List<string>(table.Keys))
-                if(CraftingSettings.IsCraftingSkill(key)) table[key]=CraftingSettings.ScaleRequirement(table[key],settings.SkillPercent);
+                if(CraftingSettings.IsCraftingSkill(key)) table[key]=settings.Direct.TryGetValue("recipe."+__instance.GetType().Name+".skill."+key,out var exact)?exact:CraftingSettings.ScaleRequirement(table[key],settings.SkillPercent);
         }
         private static void End(bool __state) { qualityScope=__state; }
         private static void Quality(ref double __result)

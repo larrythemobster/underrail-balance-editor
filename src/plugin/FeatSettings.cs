@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -17,7 +17,7 @@ namespace UnderrailBalance.Plugin
         internal bool Has(string key)=>Values.ContainsKey(key);
         internal static FeatSettings Read(Stream stream)
         {
-            if(stream.Length>1024)throw new InvalidDataException("Feat profile too large.");
+            if(stream.Length>32768)throw new InvalidDataException("Feat profile too large.");
             var profile=new FeatSettings();
             bool schema=false;
             using(var reader=new StreamReader(stream))
@@ -36,7 +36,8 @@ namespace UnderrailBalance.Plugin
                     if(pos<1 || !int.TryParse(line.Substring(pos+1).Trim(),NumberStyles.None,CultureInfo.InvariantCulture,out value))
                         throw new InvalidDataException("Expected integer feat setting.");
                     string key=line.Substring(0,pos).Trim();
-                    if(!Limits.TryGetValue(key,out var limit) || profile.Has(key) || value<limit[0] || value>limit[1])
+                    int min,max; if(Limits.TryGetValue(key,out var limit)){min=limit[0];max=limit[1];}else if(!DirectRules.Feat(key,out min,out max))throw new InvalidDataException("Unknown feat setting: "+key);
+                    if(profile.Has(key) || value<min || value>max)
                         throw new InvalidDataException("Invalid or duplicate feat setting: "+line);
                     profile.Values.Add(key,value);
                 }

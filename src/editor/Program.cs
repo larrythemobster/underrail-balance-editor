@@ -55,8 +55,41 @@ internal static class Program
                     }
                     if(crafted.Length>0)File.AppendAllText(args[2]+".counts",panel.Id+": "+crafted.Length+Environment.NewLine);
                 }
+                if(BalanceReferences.Feats.Length>0||BalanceReferences.Recipes.Length>0)
+                {
+                    if(BalanceReferences.Feats.Length!=239||BalanceReferences.Recipes.Length!=119)
+                        throw new InvalidDataException("Incomplete local feat/recipe library.");
+                    var feats=Catalog.Panels.Single(p=>p.Id=="feats");
+                    var crafting=Catalog.Panels.Single(p=>p.Id=="crafting");
+                    foreach(var test in new[]{
+                        (Panel:feats,Item:"avk",Key:"feat.avk.ability.0",Value:5),
+                        (Panel:feats,Item:"q1",Key:"feat.q1.skill.1",Value:60),
+                        (Panel:feats,Item:"cln",Key:"feat.cln.skill.2",Value:30),
+                        (Panel:crafting,Item:"drk",Key:"recipe.drk.ingredient.blood",Value:2),
+                        (Panel:crafting,Item:"c8n",Key:"recipe.c8n.ingredient.vial",Value:5),
+                        (Panel:crafting,Item:"ezh",Key:"recipe.ezh.skill.Mechanics",Value:25)})
+                    {
+                        form.TestControl(test.Panel.Id,test.Item,test.Key,test.Value);
+                        var decoded=ProfileCodec.Decode(test.Panel,form.TestCollect()[test.Panel.FileName]);
+                        if(decoded[("",test.Key)]!=test.Value.ToString(System.Globalization.CultureInfo.InvariantCulture))
+                            throw new InvalidDataException("Direct library control did not serialize: "+test.Key);
+                        form.TestControl(test.Panel.Id,test.Item,test.Key,null);
+                        var resetBytes=form.TestCollect()[test.Panel.FileName];
+                        if(resetBytes!=null&&ProfileCodec.Decode(test.Panel,resetBytes).ContainsKey(("",test.Key)))
+                            throw new InvalidDataException("Direct library reset did not serialize: "+test.Key);
+                    }
+                    var allFeatFields=BalanceReferences.Feats.SelectMany(BalanceReferences.Fields).ToArray();
+                    var allCraftFields=BalanceReferences.Recipes.SelectMany(BalanceReferences.Fields).ToArray();
+                    foreach(var group in new[]{(Panel:feats,Fields:allFeatFields),(Panel:crafting,Fields:allCraftFields)})
+                    {
+                        var map=group.Fields.ToDictionary(f=>("",f.Field.Key),f=>f.Original.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                        var bytes=ProfileCodec.Encode(group.Panel,map);
+                        if(ProfileCodec.Decode(group.Panel,bytes).Count!=map.Count)throw new InvalidDataException("Complete direct field roundtrip failed.");
+                    }
+                    File.AppendAllText(args[2]+".counts","Feat fields: "+allFeatFields.Length+"; recipe fields: "+allCraftFields.Length+Environment.NewLine);
+                }
                 store.CheckCurrent(before);
-                File.WriteAllText(args[2],"PASS: supported executable, staged loader, five settings pages, exact existing profile roundtrip, named/variant controls; no writes.");
+                File.WriteAllText(args[2],"PASS: supported executable, staged loader, five settings pages, exact existing profile roundtrip, named/variant, crafting and feat library controls; no writes.");
                 return 0;
             }
             catch(Exception error){File.WriteAllText(args[2],error.ToString());return 1;}

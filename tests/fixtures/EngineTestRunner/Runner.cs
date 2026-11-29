@@ -172,6 +172,7 @@ namespace UnderrailBalance.Testing
             if (command == "named") return NamedWeapons();
             if (command == "expanded") return ExpandedWeapons();
             if (command == "crafted-check") return CraftedCheck();
+            if (command == "balance-catalog") return BalanceCatalog();
             if (command != "weapons" && command != "combat" && command != "stats" && command != "range" && command != "actions") return Error("Allowed commands: ping, weapons, combat, matrix, stats, range, actions, economy, restock, stock, loot, crafting, materials, melee, feats.");
             var results = new List<object>();
             foreach (var spec in new[] {
@@ -443,6 +444,81 @@ namespace UnderrailBalance.Testing
             return M(T("cfe"),"a").Invoke(output,null);
         }
 
+        private static string BalanceCatalog()
+        {
+            var feats=new List<object>();var recipes=new List<object>();var errors=new List<string>();
+            var featType=T("ai8");var blueprint=T("cwp");
+            foreach(var feat in ((IEnumerable)M(T("ck"),"b").Invoke(null,null)).Cast<object>())
+            {
+                try
+                {
+                    var t=feat.GetType();
+                    if(!(bool)featType.GetProperty("Visible").GetValue(feat,null))continue;
+                    var list=(IList)M(featType,"j0").Invoke(feat,null);
+                    var requirements=new List<object>();
+                    if(list!=null)for(int j=0;j<list.Count;j++)
+                    {
+                        var r=list[j];var rt=r.GetType();string kind=rt.FullName=="awr"?"ability":rt.FullName=="bap"?"skill":null;
+                        int? value=kind==null?(int?)null:(int)M(rt.BaseType,"c").Invoke(r,null);
+                        requirements.Add(new {index=j,text=r.ToString(),kind=kind,value=value});
+                    }
+                    feats.Add(new {id=t.Name,name=featType.GetProperty("LocalizedName").GetValue(feat,null),
+                        editable=t.GetMethod("j0",BindingFlags.Instance|BindingFlags.Public|BindingFlags.DeclaredOnly,null,Type.EmptyTypes,null)!=null,purchasable=featType.GetProperty("Purchasable").GetValue(feat,null),enabled=featType.GetProperty("Enabled").GetValue(feat,null),
+                        veteran=featType.GetProperty("Veteran").GetValue(feat,null),dlc=featType.GetProperty("DLC").GetValue(feat,null),
+                        level=featType.GetProperty("MinimalLevel").GetValue(feat,null),requirements=requirements,description=M(T("qv"),"a",typeof(string),typeof(object[])).Invoke(null,new object[]{"Feats/"+M(featType,"wn").Invoke(feat,null),M(featType,"at").Invoke(feat,null)}),
+                        parameters=((object[])M(featType,"at").Invoke(feat,null)).Select(v=>v==null?"":Convert.ToString(v,CultureInfo.InvariantCulture)).ToArray()});
+                }
+                catch(Exception e){errors.Add("feat "+feat.GetType().Name+": "+e.GetBaseException().Message);}
+            }
+            var slot=T("cgo");
+            foreach(var t in game.Assembly.GetTypes().Where(t=>blueprint.IsAssignableFrom(t)&&!t.IsAbstract&&t.GetConstructor(Type.EmptyTypes)!=null))
+            {
+                try
+                {
+                    var recipe=Activator.CreateInstance(t);
+                    var ingredients=new List<object>();var skillSamples=new List<object>();
+                    foreach(DictionaryEntry entry in (IDictionary)blueprint.GetProperty("Slots").GetValue(recipe,null))
+                        ingredients.Add(new {key=entry.Key,label=slot.GetField("c").GetValue(entry.Value),count=slot.GetField("d").GetValue(entry.Value),optional=slot.GetField("b").GetValue(entry.Value)});
+                    // Verified representative component sets, sampled at three qualities.
+                    string[] keys=null,paths=null;
+                    if(t.Name=="drk"){keys=new[]{"blood","electrolyte","taurine","syringe"};paths=new[]{"Chemicals\\Blood","Chemicals\\OrganicGelElectrolyte","Chemicals\\Taurine","Medical\\Syringe"};}
+                    if(t.Name=="c8n"){keys=new[]{"chem","bondingAgent","vial"};paths=new[]{"Chemicals\\Acid","Chemicals\\BondingAgent","Medical\\Vial"};}
+                    if(new[]{"ezh","d81","dp","coo"}.Contains(t.Name))
+                    {
+                        var frame=t.Name=="ezh"?"PistolFrame1":t.Name=="d81"?"SmgFrame1":t.Name=="dp"?"AssaultRifleFrame1":"SniperFrame3";
+                        keys=t.Name=="coo"?new[]{"frame","barrel","scope"}:new[]{"frame","barrel"};
+                        paths=t.Name=="coo"?new[]{"Weapons\\"+frame,"Weapons\\Barrel762","Weapons\\Scope"}:new[]{"Weapons\\"+frame,t.Name=="dp"?"Weapons\\Barrel762":"Weapons\\Barrel5"};
+                    }
+                    if(keys!=null)
+                    {
+                        var load=Map(0x06002f06,"f52076103604d3449ee9a0063df407c930b7d00594ebd01c32ed349ebeb593b4","zp","a");
+                        var craft=Map(0x060097d2,"0232b5bdb256d2366484995aa3803ceb4452f85a26c0813065a98b2e588d6164","cwp","a");
+                        foreach(int q in keys[0]=="frame"?new[]{20,40,60}:new[]{0})
+                        {
+                            var parts=(IDictionary)Activator.CreateInstance(typeof(Dictionary<,>).MakeGenericType(typeof(string),T("coh")));
+                            foreach(DictionaryEntry slotEntry in (IDictionary)blueprint.GetProperty("Slots").GetValue(recipe,null))parts.Add(slotEntry.Key,null);
+                            for(int n=0;n<keys.Length;n++)
+                            {
+                                var part=load.Invoke(null,new object[]{paths[n]});
+                                if(keys[n]=="frame")T("fv").GetProperty("QualityLevel").SetValue(part,q,null);
+                                T("coh").GetProperty("Stacks").SetValue(part,keys[n]=="vial"?10:keys[n]=="blood"?3:1,null);
+                                parts[keys[n]]=part;
+                            }
+                            var result=craft.Invoke(recipe,new object[]{null,parts});
+                            var output=M(T("cfe"),"a").Invoke(result,null);
+                            if(output!=null && (bool)T("cfe").GetField("d").GetValue(result))
+                                skillSamples.Add(new {quality=q,requirements=T("cfe").GetField("b").GetValue(result),output=T("coh").GetProperty("Stacks").GetValue(output,null)});
+                        }
+                    }
+                    recipes.Add(new {samples=skillSamples,id=t.Name,name=blueprint.GetProperty("LocalizedName").GetValue(recipe,null),category=blueprint.GetProperty("Category").GetValue(recipe,null).ToString(),
+                        batch=blueprint.GetProperty("BatchSize").GetValue(recipe,null),maxBatches=blueprint.GetProperty("MaxStack").GetValue(recipe,null),
+                        disassemble=blueprint.GetProperty("CanDisassemble").GetValue(recipe,null),description=M(blueprint,"xi").Invoke(recipe,null),ingredients=ingredients});
+                }
+                catch(Exception e){errors.Add("recipe "+t.Name+": "+e.GetBaseException().Message);}
+            }
+            return Json(new {ok=true,suite="balance-catalog",build="c76248ff1082ce852fbcec25349cd2e15a80696bcee3f1b7e1d74bb19daa8a7c",feats=feats,recipes=recipes,errors=errors});
+        }
+
         private static string CraftedCheck()
         {
             var tip=Map(0x0600bef2,"be029b6012a5dd66323e7d15c8a04001554976be4cbf4089e09c6890138abc01","cq4","g");
@@ -471,6 +547,7 @@ namespace UnderrailBalance.Testing
             var name=Map(0x060089da,"9cd3828324098c56dde2cbe6b6e18e99304a065b3ad09a6f8d1f455eb6cf080a","bk3","az");
             var id=Map(0x060089e2,"fd07f583ce562732939acc7ca4bf71fde94f54d60d69ef0d5fa732243df7c8be","bk3","a5");
             var visual=Map(0x060089de,"f2c628b39c5cbf77aac3565ff7a6980da3f8bf421b1b1fbb49bcd7c91ecee85f","bk3","a3");
+            var tip=Map(0x0600bef2,"be029b6012a5dd66323e7d15c8a04001554976be4cbf4089e09c6890138abc01","cq4","g");
             var rows=new List<object>();var skipped=new List<string>();
             Action<object,string,string> add=(weapon,path,model)=>{
                 if(weapon==null){skipped.Add(path);return;}
@@ -479,7 +556,8 @@ namespace UnderrailBalance.Testing
                 var subtype=game.ResolveMethod(0x06008963).Invoke(def,null);
                 if(subtype==null){skipped.Add(path);return;}
                 var raw=(IList)game.ResolveMethod(0x06008973).Invoke(def,null);
-                rows.Add(new {name=name.Invoke(def,null),id=id.Invoke(def,null),visual=visual.Invoke(def,null),path=path,model=model,subtype=subtype.ToString(),
+                var body=Activator.CreateInstance(T("ecs"));tip.Invoke(null,new[]{body,weapon,null});
+                rows.Add(new {tooltip=M(T("ecs"),"a").Invoke(body,null),value=T("coh").GetProperty("SingleItemValue").GetValue(weapon,null),weight=T("coh").GetProperty("SingleItemWeight").GetValue(weapon,null),durability=T("coh").GetProperty("MaxDurability").GetValue(weapon,null),battery=T("coh").GetProperty("MaxBattery").GetValue(weapon,null),name=name.Invoke(def,null),id=id.Invoke(def,null),visual=visual.Invoke(def,null),path=path,model=model,subtype=subtype.ToString(),
                     damage=string.Join(" | ",raw.Cast<object>().Select(x=>x.ToString())),ap=game.ResolveMethod(0x0600898f).Invoke(def,null),
                     crit=game.ResolveMethod(0x06008980).Invoke(def,null),critBonus=game.ResolveMethod(0x06008982).Invoke(def,null),
                     precision=game.ResolveMethod(0x06008993).Invoke(def,null),range=game.ResolveMethod(0x0600897a).Invoke(def,null),

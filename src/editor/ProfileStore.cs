@@ -48,6 +48,13 @@ internal sealed class ProfileStore
             foreach(var p in Process.GetProcessesByName(name))
                 using(p)throw new InvalidOperationException("Close Underrail and its modded launcher before writing profiles.");
     }
+    internal byte[] ReadBalanceReference()
+    {
+        var path=Safe(Path.Combine(Config,"underrailbalance.balance-catalog.json"));
+        if(!File.Exists(path))return null;
+        if(new FileInfo(path).Length>1048576)throw new InvalidDataException("Balance reference is too large.");
+        return File.ReadAllBytes(path);
+    }
     internal byte[] ReadWeaponReference()
     {
         var path=Safe(Path.Combine(Config,"underrailbalance.weapon-catalog.json"));

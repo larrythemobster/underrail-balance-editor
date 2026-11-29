@@ -19,6 +19,7 @@ internal sealed class EditorForm : Form
     private PanelSpec current=Catalog.Panels[0];
     private bool loading,dirty,rendering;
     private bool advanced;
+    private readonly Dictionary<string,string> librarySelection=new();
     private readonly HashSet<string> forceEmpty=new();
     internal EditorForm()
     {
@@ -88,6 +89,7 @@ internal sealed class EditorForm : Form
         {
             foreach(var b in nav)b.Value.BackColor=b.Key==spec||(spec.Sectioned&&b.Key.Sectioned)?Accent:Navy;
             foreach(Control child in page.Controls.Cast<Control>().ToArray()){page.Controls.Remove(child);child.Dispose();}
+            if(spec.Id=="crafting"||spec.Id=="feats"){ShowLibrary(spec);return;}
             var outer=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=1,RowCount=spec.Sectioned?4:3,Margin=new Padding(0)};
             outer.RowStyles.Add(new RowStyle(SizeType.Absolute,46));outer.RowStyles.Add(new RowStyle(SizeType.Absolute,64));
             if(spec.Sectioned)outer.RowStyles.Add(new RowStyle(SizeType.Absolute,130));
@@ -106,6 +108,14 @@ internal sealed class EditorForm : Form
                     foreach(Control child in cards.Controls.Cast<Control>().ToArray()){cards.Controls.Remove(child);child.Dispose();}
                     cards.RowStyles.Clear();cards.RowCount=0;
                     string section=spec.Sectioned?selections[spec]:"";
+                    if(WeaponReferences.Find(section) is WeaponReference original)
+                    {
+                        var block=new TableLayoutPanel{Dock=DockStyle.Fill,BackColor=Color.White,ColumnCount=1,RowCount=2,Padding=new Padding(13,8,13,8),Margin=new Padding(0,0,0,9)};
+                        block.RowStyles.Add(new RowStyle(SizeType.Absolute,30));block.RowStyles.Add(new RowStyle(SizeType.Percent,100));
+                        block.Controls.Add(new Label{Text="Original weapon stats"+(original.Crafted?" (quality 40 example)":""),Font=new Font("Segoe UI Semibold",12),ForeColor=Ink,Dock=DockStyle.Fill},0,0);
+                        block.Controls.Add(new TextBox{Multiline=true,ReadOnly=true,BorderStyle=BorderStyle.None,BackColor=Color.White,ForeColor=Muted,Dock=DockStyle.Fill,ScrollBars=ScrollBars.Vertical,TabStop=false,Text=original.OriginalSummary()},0,1);
+                        cards.RowStyles.Add(new RowStyle(SizeType.Absolute,224));cards.Controls.Add(block,0,cards.RowCount++);
+                    }
                     foreach(var f in spec.Fields.Where(f=>(!spec.Sectioned || advanced || Basic(f)) && Applicable(spec,section,f)))
                     {
                         cards.RowStyles.Add(new RowStyle(SizeType.Absolute,148));
@@ -176,6 +186,86 @@ internal sealed class EditorForm : Form
         }
         finally{page.ResumeLayout();rendering=false;UpdateSummary();}
     }
+    private void ShowLibrary(PanelSpec spec)
+    {
+        bool feat=spec.Id=="feats";
+        var outer=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=1,RowCount=4,Margin=new Padding(0)};
+        outer.RowStyles.Add(new RowStyle(SizeType.Absolute,46));outer.RowStyles.Add(new RowStyle(SizeType.Absolute,60));outer.RowStyles.Add(new RowStyle(SizeType.Absolute,38));outer.RowStyles.Add(new RowStyle(SizeType.Percent,100));
+        outer.Controls.Add(new Label{Text=feat?"Feats":"Crafting recipes",Font=new Font("Segoe UI Semibold",22),Dock=DockStyle.Fill,ForeColor=Ink},0,0);
+        outer.Controls.Add(new Label{Text=feat?"Select a feat to see its original description and prerequisites. Supported numerical requirements can be changed directly.":"Select a blueprint to see its ingredients, original batch size and available skill references. Edit actual quantities or skill requirements, not percentages.",ForeColor=Muted,Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft},0,1);
+        var selector=new TableLayoutPanel{ColumnCount=2,RowCount=1,Dock=DockStyle.Fill,Margin=new Padding(0)};
+        selector.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,45));selector.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,55));
+        var search=new TextBox{PlaceholderText=feat?"Search feats...":"Search recipes or ingredients...",Dock=DockStyle.Fill};
+        var list=new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList,Dock=DockStyle.Fill,DropDownWidth=500};
+        selector.Controls.Add(search,0,0);selector.Controls.Add(list,1,0);outer.Controls.Add(selector,0,2);
+        var scroll=new Panel{AutoScroll=true,Dock=DockStyle.Fill,Margin=new Padding(0)};
+        var cards=new TableLayoutPanel{Dock=DockStyle.Top,AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,ColumnCount=1,Margin=new Padding(0),Padding=new Padding(0,0,9,0)};
+        cards.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));scroll.Controls.Add(cards);outer.Controls.Add(scroll,0,3);
+        const string global="global";
+        (string Id,string Name)[] shown=[];
+        void Add(Control control,int height)
+        {
+            cards.RowStyles.Add(new RowStyle(SizeType.Absolute,height));
+            cards.Controls.Add(control,0,cards.RowCount++);
+        }
+        void Note(string title,string detail,int height)
+        {
+            var block=new TableLayoutPanel{Dock=DockStyle.Fill,BackColor=Color.White,ColumnCount=1,RowCount=2,Padding=new Padding(13,8,13,8),Margin=new Padding(0,0,0,8)};
+            block.RowStyles.Add(new RowStyle(SizeType.Absolute,30));block.RowStyles.Add(new RowStyle(SizeType.Percent,100));
+            block.Controls.Add(new Label{Text=title,Font=new Font("Segoe UI Semibold",12),ForeColor=Ink,Dock=DockStyle.Fill},0,0);
+            var text=new TextBox{Multiline=true,ReadOnly=true,BorderStyle=BorderStyle.None,BackColor=Color.White,ForeColor=Muted,Dock=DockStyle.Fill,Text=detail,ScrollBars=ScrollBars.Vertical,TabStop=false};
+            block.Controls.Add(text,0,1);Add(block,height);
+        }
+        void Render()
+        {
+            if(list.SelectedIndex<0)return;
+            bool prior=rendering;rendering=true;cards.SuspendLayout();
+            try
+            {
+                foreach(Control child in cards.Controls.Cast<Control>().ToArray()){cards.Controls.Remove(child);child.Dispose();}
+                cards.RowStyles.Clear();cards.RowCount=0;
+                string id=shown[list.SelectedIndex].Id;librarySelection[spec.Id]=id;
+                if(id==global)
+                {
+                    Note("Global balancing (optional)","These broad modifiers are retained for advanced users and compatibility. Item-specific custom values take precedence.",100);
+                    foreach(var f in spec.Fields)Add(SettingCard(spec,"",f),148);
+                }
+                else if(feat)
+                {
+                    var f=BalanceReferences.Feats.Single(x=>x.id==id);
+                    Note(f.name,(f.description??"No description available.")+"\r\n\r\nOriginal minimum level: "+f.level+" | "+(f.veteran?"Veteran feat":"Standard feat")+(string.IsNullOrEmpty(f.dlc)?"":" | "+f.dlc),210);
+                    Note("Original prerequisites",f.requirements.Length==0?"No listed prerequisites.":string.Join("\r\n",f.requirements.Select(r=>r.text)),Math.Min(240,75+f.requirements.Length*26));
+                    var fields=BalanceReferences.Fields(f).ToArray();
+                    foreach(var field in fields)Add(SettingCard(spec,"",field.Field,field),148);
+                    if(fields.Length==0)Note("Reference only","This feat has no currently supported editable numerical prerequisite or bonus. Its original effect is shown above.",110);
+                }
+                else
+                {
+                    var r=BalanceReferences.Recipes.Single(x=>x.id==id);
+                    Note(r.name,(r.description??"")+"\r\n\r\nOriginal batch multiplier: "+r.batch+" | Maximum batches: "+r.maxBatches+" | Disassembly: "+(r.disassemble?"Yes":"No"),190);
+                    Note("Original ingredients",string.Join("\r\n",r.ingredients.Select(i=>i.label+": "+i.count+(i.optional?" (optional)":""))),Math.Min(280,75+r.ingredients.Length*26));
+                    var fields=BalanceReferences.Fields(r).ToArray();
+                    if(r.samples.Length==0)Note("Skill and output reference","The final skill requirement and output depend on the selected components. A verified sample has not been added for this blueprint yet.",110);
+                    else Note("Original skill and output examples",string.Join("\r\n",r.samples.Select(s=>(s.quality==0?"Sample components":"Frame quality "+s.quality)+": "+string.Join(", ",s.requirements.Select(p=>p.Key+" "+p.Value))+" | Output "+s.output)),145);
+                    foreach(var field in fields)Add(SettingCard(spec,"",field.Field,field),148);
+                    if(fields.Length==0)Note("Reference only","This blueprint's original ingredient slots are shown above. No validated direct controls are available yet.",100);
+                }
+                scroll.AutoScrollPosition=Point.Empty;
+            }
+            finally{cards.ResumeLayout();rendering=prior;}
+        }
+        void Fill()
+        {
+            string old=librarySelection.GetValueOrDefault(spec.Id);
+            var options=feat?BalanceReferences.Feats.Where(f=>(f.name+" "+f.description).Contains(search.Text.Trim(),StringComparison.OrdinalIgnoreCase)).Select(f=>(f.id,f.name)):
+                BalanceReferences.Recipes.Where(r=>(r.name+" "+r.category+" "+string.Join(" ",r.ingredients.Select(i=>i.label))).Contains(search.Text.Trim(),StringComparison.OrdinalIgnoreCase)).Select(r=>(r.id,r.name));
+            shown=options.Concat(new[]{(global,feat?"Older feat settings (advanced)":"Global crafting modifiers (advanced)")}).ToArray();
+            list.Items.Clear();list.Items.AddRange(shown.Select(x=>x.Name).ToArray());
+            int index=Array.FindIndex(shown,x=>x.Id==old);list.SelectedIndex=index>=0?index:0;
+        }
+        list.SelectedIndexChanged+=(s,e)=>Render();search.TextChanged+=(s,e)=>Fill();Fill();
+        page.Controls.Add(outer);page.Enabled=store!=null;
+    }
     private bool Applicable(PanelSpec spec,string section,Field f)
     {
         if(!spec.Sectioned||spec.Id=="melee"||f.Key is "damagePercent" or "baseAttackAp")return true;
@@ -184,22 +274,22 @@ internal sealed class EditorForm : Form
         return group is "category:pistol" or "category:smg" or "category:assaultRifle" or "category:sniper";
     }
     private static bool Basic(Field f)=>f.Key is "damagePercent" or "baseAttackAp" or "criticalChance" or "criticalDamageBonus" or "reloadCostPercent";
-    private Control SettingCard(PanelSpec spec,string section,Field f)
+    private Control SettingCard(PanelSpec spec,string section,Field f,DirectField direct=null)
     {
         var card=new TableLayoutPanel{Dock=DockStyle.Fill,BackColor=Color.White,ColumnCount=2,RowCount=1,Padding=new Padding(13,9,12,9),Margin=new Padding(0,0,0,9)};
         card.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));card.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,230));
         var left=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=1,RowCount=2,Margin=new Padding(0)};
         left.RowStyles.Add(new RowStyle(SizeType.Absolute,31));left.RowStyles.Add(new RowStyle(SizeType.Percent,100));
-        left.Controls.Add(new Label{Text=Friendly.Title(f),Font=new Font("Segoe UI Semibold",12),Dock=DockStyle.Fill,ForeColor=Ink},0,0);
-        left.Controls.Add(new Label{Text=(WeaponReferences.Find(section) is WeaponReference original?"Original: "+original.Value(f)+(original.Crafted?" (Q40 example)":"")+".  ":"")+Friendly.Explain(f),ForeColor=Muted,Dock=DockStyle.Fill,Margin=new Padding(0,2,12,0)},0,1);
+        left.Controls.Add(new Label{Text=direct==null?Friendly.Title(f):f.Label,Font=new Font("Segoe UI Semibold",12),Dock=DockStyle.Fill,ForeColor=Ink},0,0);
+        left.Controls.Add(new Label{Text=direct!=null?"Original: "+direct.Reference+". "+f.Detail:(WeaponReferences.Find(section) is WeaponReference original?"Original: "+original.Value(f)+(original.Crafted?" (Q40 example)":"")+".  ":"")+Friendly.Explain(f),ForeColor=Muted,Dock=DockStyle.Fill,Margin=new Padding(0,2,12,0)},0,1);
         var right=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=1,RowCount=3,Margin=new Padding(0)};
         right.RowStyles.Add(new RowStyle(SizeType.Absolute,27));right.RowStyles.Add(new RowStyle(SizeType.Absolute,33));right.RowStyles.Add(new RowStyle(SizeType.Percent,100));
         var reference=WeaponReferences.Find(section);
         var key=(section,f.Key);bool has=values[spec].TryGetValue(key,out var raw);
         var custom=new CheckBox{Tag=f.Key,Text="Customize",Checked=has,Dock=DockStyle.Fill,ForeColor=Ink,Margin=new Padding(0)};
         var input=new FlowLayoutPanel{Dock=DockStyle.Fill,WrapContents=false,Margin=new Padding(0)};
-        var number=new NumericUpDown{Tag=f.Key,Minimum=f.Min,Maximum=f.Max,Value=has?decimal.Parse(raw,System.Globalization.CultureInfo.InvariantCulture):reference?.Initial(f)??Friendly.Suggested(f),Width=100,Enabled=has,Font=new Font("Segoe UI",12),Margin=new Padding(0,0,6,0)};
-        var unit=new Label{Text=Friendly.Unit(f),AutoSize=true,Padding=new Padding(0,5,0,0),ForeColor=Muted};
+        var number=new NumericUpDown{Tag=f.Key,Minimum=f.Min,Maximum=f.Max,Value=has?decimal.Parse(raw,System.Globalization.CultureInfo.InvariantCulture):direct?.Original??reference?.Initial(f)??Friendly.Suggested(f),Width=100,Enabled=has,Font=new Font("Segoe UI",12),Margin=new Padding(0,0,6,0)};
+        var unit=new Label{Text=direct?.Unit??Friendly.Unit(f),AutoSize=true,Padding=new Padding(0,5,0,0),ForeColor=Muted};
         input.Controls.Add(number);input.Controls.Add(unit);
         var info=new Label{Dock=DockStyle.Fill,ForeColor=Muted,Font=new Font("Segoe UI",9),Margin=new Padding(0)};
         string Inherited()
@@ -217,13 +307,14 @@ internal sealed class EditorForm : Form
             if(spec.Sectioned&&section.StartsWith("model:"))return "Default: varies by caliber / group.";
             var inherited=Inherited();if(inherited!=null)return "Inherited: "+inherited+" "+Friendly.Unit(f);
             if(Friendly.Multiplier(f))return "Default: 100% (original game).";
+            if(direct!=null)return "Default: original "+direct.Original+" "+direct.Unit+" (see reference).";
             if(!spec.Sectioned)return "Default: "+Friendly.Suggested(f)+" "+Friendly.Unit(f)+".";
             return "Default: original weapon value.";
         }
         void Update()
         {
             number.Enabled=custom.Checked;input.Visible=custom.Checked;
-            info.Text=custom.Checked?"Allowed: "+f.Min+" to "+f.Max+" "+Friendly.Unit(f):DefaultText();
+            info.Text=custom.Checked?"Allowed: "+f.Min+" to "+f.Max+" "+(direct?.Unit??Friendly.Unit(f)):DefaultText();
             if(reference!=null && f.Key=="damagePercent" && custom.Checked && System.Text.RegularExpressions.Regex.Match(reference.damage,@"^(\d+)-(\d+) Mechanical$") is {Success:true} match)info.Text="Estimated: "+Math.Round(int.Parse(match.Groups[1].Value)*number.Value/100,MidpointRounding.AwayFromZero)+"–"+Math.Round(int.Parse(match.Groups[2].Value)*number.Value/100,MidpointRounding.AwayFromZero)+" damage.";
             custom.Text=custom.Checked?"Custom value":"Use custom value";
         }
@@ -253,7 +344,7 @@ internal sealed class EditorForm : Form
     private void Reload(){if(!dirty||Discard())LoadStore(store);}
     private void LoadStore(ProfileStore next)
     {
-        var snapshot=next.Snapshot();WeaponReferences.Load(next.ReadWeaponReference());
+        var snapshot=next.Snapshot();WeaponReferences.Load(next.ReadWeaponReference());BalanceReferences.Load(next.ReadBalanceReference());
         foreach(var spec in Catalog.Panels.Where(p=>p.Sectioned))if(!spec.Selectors.Contains(selections[spec]))selections[spec]=spec.Selectors[0];
         var decoded=Catalog.Panels.ToDictionary(p=>p,p=>snapshot[p.FileName]==null?new Dictionary<(string,string),string>():ProfileCodec.Decode(p,snapshot[p.FileName]));
         loading=true;
@@ -379,6 +470,7 @@ internal sealed class EditorForm : Form
     {
         var spec=Catalog.Panels.Single(p=>p.Id==id);
         if(spec.Sectioned)selections[spec]=section;
+        else if(id=="crafting"||id=="feats")librarySelection[id]=section==""?"global":section;
         advanced=true;ShowPage(spec);
         var controls=Children(page).ToArray();
         var toggle=controls.OfType<CheckBox>().Single(c=>Equals(c.Tag,key));
