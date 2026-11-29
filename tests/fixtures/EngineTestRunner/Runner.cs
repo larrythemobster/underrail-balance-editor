@@ -166,7 +166,8 @@ namespace UnderrailBalance.Testing
             if (command == "loot") return Loot();
             if (command == "crafting") return Crafting();
             if (command == "materials") return Materials();
-            if (command != "weapons" && command != "combat" && command != "stats" && command != "range" && command != "actions") return Error("Allowed commands: ping, weapons, combat, matrix, stats, range, actions, economy, restock, stock, loot, crafting, materials.");
+            if (command == "melee") return Melee();
+            if (command != "weapons" && command != "combat" && command != "stats" && command != "range" && command != "actions") return Error("Allowed commands: ping, weapons, combat, matrix, stats, range, actions, economy, restock, stock, loot, crafting, materials, melee.");
             var results = new List<object>();
             foreach (var spec in new[] {
                 new { Model = "Hawker", Recipe = "ezh", Frame = "PistolFrame1", Caliber = "5", Scope = false },
@@ -245,6 +246,84 @@ namespace UnderrailBalance.Testing
             return weapon;
         }
 
+        private static string Melee()
+        {
+            var create=Map(0x06008903,"2230a9bcf0a95e8c3a1240312e5e019e83a57463edc021f1adc7995493823f6b","ez2","a");
+            var load=Map(0x06002f06,"f52076103604d3449ee9a0063df407c930b7d00594ebd01c32ed349ebeb593b4","zp","a");
+            var craft=Map(0x060097d2,"0232b5bdb256d2366484995aa3803ceb4452f85a26c0813065a98b2e588d6164","cwp","a");
+            var calc=Map(0x06009d27,"512e991ba69c5480b4db40da4df4c250de58abb740730e9bea782c271fd19f68","euf","a");
+            var ap=Map(0x06009cb1,"eba0a4450e4fc07dd013c97560170509b89da1bde7ff52674f3045577686149d","dcu","av");
+            var tip=Map(0x0600bef2,"be029b6012a5dd66323e7d15c8a04001554976be4cbf4089e09c6890138abc01","cq4","g");
+            var rng=T("euf").GetFields(BindingFlags.Static|BindingFlags.NonPublic|BindingFlags.DeclaredOnly).Single(f=>f.FieldType==typeof(Random));
+            var previous=rng.GetValue(null);
+            var weapons=new Dictionary<string,object>();
+            foreach(var name in new[]{"Jackknife","BoningKnife","SteelCrowbar","BalorsHammer","BoxingGloves","xpbl\\SormirBarenSkerderSword","DefaultUnarmed"})
+                weapons.Add(name,create.Invoke(null,new object[]{"Weapons\\"+name}));
+            foreach(var spec in new[]{
+                new {Name="Crafted knife",Recipe="dqx",Keys=new[]{"metal","mold","handle"},Paths=new[]{"MetalPlates\\Steel","Weapons\\KnifeMold","Weapons\\KnifeHandle"}},
+                new {Name="Crafted dagger",Recipe="dqx",Keys=new[]{"metal","mold","handle"},Paths=new[]{"MetalPlates\\Steel","Weapons\\DaggerMold","Weapons\\KnifeHandle"}},
+                new {Name="Crafted serrated knife",Recipe="dqx",Keys=new[]{"metal","mold","handle"},Paths=new[]{"MetalPlates\\Steel","Weapons\\SerratedKnifeMold","Weapons\\KnifeHandle"}},
+                new {Name="Leather gloves",Recipe="nj",Keys=new[]{"material"},Paths=new[]{"Leather\\RathoundLeather"}},
+                new {Name="Metal gloves",Recipe="nj",Keys=new[]{"material"},Paths=new[]{"MetalPlates\\Steel"}},
+                new {Name="Crafted spear",Recipe="afl",Keys=new[]{"metal","shaft"},Paths=new[]{"MetalPlates\\Steel","Weapons\\xpbl\\SpearShaft"}},
+                new {Name="Straight machete",Recipe="akk",Keys=new[]{"metal","mold","handle"},Paths=new[]{"MetalPlates\\Steel","Weapons\\xpbl\\StraightMacheteBladeMold","Weapons\\xpbl\\MacheteHandle"}},
+                new {Name="Curved machete",Recipe="akk",Keys=new[]{"metal","mold","handle"},Paths=new[]{"MetalPlates\\Steel","Weapons\\xpbl\\CurvedMacheteBladeMold","Weapons\\xpbl\\MacheteHandle"}}})
+            {
+                var recipe=Activator.CreateInstance(T(spec.Recipe));
+                var slots=(IDictionary)T("cwp").GetProperty("Slots").GetValue(recipe,null);
+                var components=(IDictionary)Activator.CreateInstance(typeof(Dictionary<,>).MakeGenericType(typeof(string),T("coh")));
+                foreach(string key in slots.Keys)components.Add(key,null);
+                for(int i=0;i<spec.Keys.Length;i++)
+                {
+                    var part=load.Invoke(null,new object[]{spec.Paths[i]});
+                    if(part==null)throw new InvalidOperationException("Missing "+spec.Paths[i]);
+                    T("fv").GetProperty("QualityLevel").SetValue(part,40,null);
+                    components[spec.Keys[i]]=part;
+                }
+                var result=craft.Invoke(recipe,new object[]{null,components});
+                weapons.Add(spec.Name,M(T("cfe"),"a").Invoke(result,null));
+            }
+            var rows=new List<object>();
+            try
+            {
+                foreach(var pair in weapons)
+                {
+                    var weapon=pair.Value;
+                    if(weapon==null)throw new InvalidOperationException("Missing weapon "+pair.Key);
+                    var def=T("coh").GetProperty("Definition").GetValue(weapon,null);
+                    var subtype=game.ResolveMethod(0x06008963).Invoke(def,null);
+                    var raw=(IList)game.ResolveMethod(0x06008973).Invoke(def,null);
+                    string stored=string.Join(" | ",raw.Cast<object>().Select(x=>x.ToString()));
+                    int storedAp=(int)game.ResolveMethod(0x0600898f).Invoke(def,null);
+                    var actor=Activator.CreateInstance(T("efk"));
+                    var target=Activator.CreateInstance(T("efk"));
+                    var offense=T("efk").GetProperty("Offense").GetValue(actor,null);
+                    var defaults=(IDictionary)T("efk").GetProperty("DefaultWeapons").GetValue(actor,null);
+                    foreach(var key in Enum.GetValues(defaults.GetType().GetGenericArguments()[0]))defaults[key]=weapon;
+                    M(T("dcu"),"o").Invoke(offense,null);
+                    int cost=(int)ap.Invoke(offense,null);
+                    var text=Activator.CreateInstance(T("ecs"));
+                    tip.Invoke(null,new[]{text,weapon,null});
+                    string tooltip=(string)M(T("ecs"),"a").Invoke(text,null);
+                    var hits=new List<object>();
+                    foreach(int seed in new[]{1,22,333})
+                    {
+                        rng.SetValue(null,new Random(seed));
+                        var result=calc.Invoke(null,new object[]{actor,target,Activator.CreateInstance(T("cmn")),-10.0,true,1.0,weapon,false});
+                        if(!(bool)T("cwt").GetField("b").GetValue(result) || (bool)T("cwt").GetField("e").GetValue(result))
+                            throw new InvalidOperationException("Expected noncritical melee hit "+pair.Key);
+                        var damage=(IEnumerable)T("cwt").GetField("f").GetValue(result);
+                        hits.Add(damage.Cast<object>().Select(x=>new {type=x.GetType().GetProperty("DamageType").GetValue(x,null).ToString(),
+                            amount=x.GetType().GetProperty("Amount").GetValue(x,null)}).ToArray());
+                    }
+                    if(stored!=string.Join(" | ",raw.Cast<object>().Select(x=>x.ToString())) || storedAp!=(int)game.ResolveMethod(0x0600898f).Invoke(def,null))
+                        throw new InvalidOperationException("Stored melee definition changed.");
+                    rows.Add(new {name=pair.Key,subtype=subtype==null?"null":subtype.ToString(),storedDamage=stored,storedAp=storedAp,calculatedAp=cost,tooltip=tooltip,hits=hits});
+                }
+            }
+            finally {rng.SetValue(null,previous);}
+            return Json(new {ok=true,suite="melee",results=rows});
+        }
         private static string Materials()
         {
             var load=Map(0x06002f06,"f52076103604d3449ee9a0063df407c930b7d00594ebd01c32ed349ebeb593b4","zp","a");

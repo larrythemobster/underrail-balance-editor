@@ -272,3 +272,17 @@ eligibility at the exact threshold, one-unit ingredient preservation,
 original slot fields, installed UI slot prefix, native tooltip and
 insufficient-material state. Full world UI is not constructed. All
 twenty comparisons and prior crafting/firearm regression passed.
+
+## Melee regression
+
+```powershell
+./tests/engine-test.ps1 melee -ReportPath melee.json
+./tests/verify-engine-melee.ps1 -Vanilla vanilla-melee.json -Modified modified-melee.json
+```
+
+Schema-only melee baseline versus five-category profile in
+melee-rules.md. All twelve subtypes represented, 15 instances and
+90 seeded native attack calculations across both reports. Checks
+stored fields, tooltip damage/AP, calculated AP, actual damage
+calculation, dagger damage override and unarmed isolation.
+All cases and the combined firearm matrix passed.

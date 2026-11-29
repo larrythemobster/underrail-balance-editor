@@ -269,3 +269,14 @@ combat tests. See docs/firearm-rules.md for config semantics and limitations.
   with all three crafting settings. Zero build warnings/errors.
 - Next: general melee rules and feat mapping, broader crafting and world
   integration. Do not expose untested controls in the standalone GUI.
+
+### Phase 5 checkpoint: melee category rules
+
+- Shared weapon read plugin 0.7.0, separate melee schema 1.
+- Five categories, 12 subtypes, two properties (damagePercent,
+  baseAttackAp); category/subtype precedence and no legacy stacking.
+- 15 instances / 90 native attack calculations, tooltip and raw
+  definition preservation passed. Unarmed and dagger neutral damage
+  controls passed. Combined firearm 594-sample matrix passed.
+- Build zero warnings/errors, original saves unchanged.
+- Pending NPC/world and special attack coverage, feats and editor GUI.

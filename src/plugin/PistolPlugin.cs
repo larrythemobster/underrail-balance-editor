@@ -7,7 +7,7 @@ using BepInEx.NET.Common;
 
 namespace UnderrailBalance.Plugin
 {
-    [BepInPlugin("underrailbalance.pistol", "Underrail Balance: Firearm Rules", "0.6.0")]
+    [BepInPlugin("underrailbalance.pistol", "Underrail Balance: Weapon Read Rules", "0.7.0")]
     public sealed class PistolPlugin : BasePlugin
     {
         public override void Load()
@@ -17,7 +17,9 @@ namespace UnderrailBalance.Plugin
                 var config = Path.Combine(Paths.ConfigPath, "underrailbalance.pistol.cfg");
                 var firearmConfig = Path.Combine(Paths.ConfigPath, "underrailbalance.firearms.cfg");
                 bool modern = File.Exists(firearmConfig);
-                if (!modern && !File.Exists(config)) return;
+                var meleeConfig = Path.Combine(Paths.ConfigPath, "underrailbalance.melee.cfg");
+                bool melee = File.Exists(meleeConfig);
+                if (!modern && !File.Exists(config) && !melee) return;
                 FirearmRules profile = null;
                 PistolSettings settings = null;
                 if (modern)
@@ -25,10 +27,10 @@ namespace UnderrailBalance.Plugin
                     using (var input = File.OpenRead(firearmConfig)) profile = FirearmRules.Read(input);
                     if (File.Exists(config)) Log.LogWarning("Firearm profile supersedes legacy pistol profile; rules are not stacked.");
                 }
-                else
+                else if (File.Exists(config))
                 {
                     using (var input = File.OpenRead(config)) settings = PistolSettings.Read(input);
-                    if (!settings.DamagePercent.HasValue && !settings.BaseAttackAp.HasValue) return;
+                    if (!settings.Any) settings = null;
                 }
                 var build = SteamBuild.Resolve(Paths.ExecutablePath);
                 var module = build.GetDamage.Module;
@@ -39,7 +41,13 @@ namespace UnderrailBalance.Plugin
                 if (enumType == null || enumType.FullName != "TimelapseVertigo.Rules.Combat.WeaponSubtype")
                     throw new InvalidDataException("Unexpected weapon subtype.");
                 var rules = modern ? profile.Bind(enumType) :
-                    new Dictionary<object, PistolSettings> { { Enum.Parse(enumType, "Pistol_5"), settings } };
+                    new Dictionary<object, PistolSettings>();
+                if (!modern && settings != null) rules.Add(Enum.Parse(enumType, "Pistol_5"), settings);
+                if (melee)
+                {
+                    using (var input = File.OpenRead(meleeConfig))
+                        foreach (var pair in MeleeRules.Read(input).Bind(enumType)) rules.Add(pair.Key, pair.Value);
+                }
                 Func<object, object, PistolSettings, PistolSettings> modelResolver = null;
                 if (modern && profile.HasModels)
                 {
@@ -77,7 +85,7 @@ namespace UnderrailBalance.Plugin
                     Map(module,0x0600b201,"18f66ea076cd21bc1902fdd24f96830028df100d2a8f428d463c58b158cb2203","c91","c"),
                     Map(module,0x060083f2,"65bd16017bd38e74a14d6f217ad3376d025faedb25643dfc94335c8a76e8ca85","d54","a"),
                     Map(module,0x0600bcac,"b9ad7600b2d3ca39129d1e539fd62eb38cf026d5e86b3354b65af7c891f15713","a6u","cl"));
-                Log.LogInfo("Firearm read patch installed. Configured subtypes: " + rules.Count + "; model rules: " + (modelResolver != null));
+                Log.LogInfo("Weapon read patch installed. Configured subtypes: " + rules.Count + "; model rules: " + (modelResolver != null));
             }
             catch (Exception error) { PistolReadPatch.Uninstall(HarmonyInstance); Log.LogError("Pistol read patch not enabled: " + error); }
         }
