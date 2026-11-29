@@ -185,6 +185,7 @@ namespace UnderrailBalance.Testing
             if (command == "feats") return Feats();
             if (command == "feat-effects") return FeatEffectsCheck();
             if (command == "psi-catalog") return PsiCatalog();
+            if (command == "merchant-direct") return MerchantDirect();
             if (command == "catalog") return WeaponCatalog();
             if (command == "named") return NamedWeapons();
             if (command == "expanded") return ExpandedWeapons();
@@ -1016,12 +1017,12 @@ namespace UnderrailBalance.Testing
             finally {random.SetValue(null,previous);}
             return Json(new {ok=true,suite="loot",patchEnabled=enabled,results=rows});
         }
-        private static string Stock()
+        private static string Stock(string merchantId="test-detached")
         {
             var entity=Activator.CreateInstance(T("c5x"));
             var merchant=Activator.CreateInstance(T("dvp"),new[]{entity});
             var store=Activator.CreateInstance(T("p9"));
-            M(T("dvp"),"b",typeof(string)).Invoke(merchant,new object[]{"test-detached"});
+            M(T("dvp"),"b",typeof(string)).Invoke(merchant,new object[]{merchantId});
             T("dvp").GetFields(BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.DeclaredOnly).Single(f=>f.FieldType==T("p9")).SetValue(merchant,store);
             var create=Map(0x06008903,"2230a9bcf0a95e8c3a1240312e5e019e83a57463edc021f1adc7995493823f6b","ez2","a");
             var coin=create.Invoke(null,new object[]{"Currency\\StygianCoin"});
@@ -1104,18 +1105,19 @@ namespace UnderrailBalance.Testing
             return Json(new {ok=true,suite="restock",results=results,stores=stores});
         }
 
-        private static string Economy()
+        private static string Economy(string merchantId="test-detached")
         {
             var entity=Activator.CreateInstance(T("c5x"));
             var merchant=Activator.CreateInstance(T("dvp"),new[]{entity});
             var store=Activator.CreateInstance(T("p9"));
-            M(T("dvp"),"b",typeof(string)).Invoke(merchant,new object[]{"test-detached"});
+            M(T("dvp"),"b",typeof(string)).Invoke(merchant,new object[]{merchantId});
             T("dvp").GetFields(BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.DeclaredOnly).Single(field=>field.FieldType==T("p9")).SetValue(merchant,store);
             var actor=Activator.CreateInstance(T("efk"));
             var buy=Map(0x06006d52,"71e13c36c1d22b521410df1cd63c7ec57013c48f7527e45d117db08574edbbc9","dvp","aqd");
             var sell=Map(0x0600244c,"8b39774270577daac157957bae4080f0aed788dd3108926e5c0860df1f91dc91","b6o","d");
             // This exact method has no instance field reads; avoid constructing a trade window.
             var window=System.Runtime.Serialization.FormatterServices.GetUninitializedObject(T("b6o"));
+            T("b6o").GetFields(BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.DeclaredOnly).Single(f=>f.FieldType==T("eg")).SetValue(window,merchant);
             float buyFactor=(float)buy.Invoke(merchant,new[]{actor});
             float sellFactor=(float)sell.Invoke(window,null);
             var skills=T("efk").GetProperty("Skills").GetValue(actor,null);

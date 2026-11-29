@@ -63,6 +63,13 @@ internal sealed class ProfileStore
         if(new FileInfo(path).Length>524288)throw new InvalidDataException("Weapon reference is too large.");
         return File.ReadAllBytes(path);
     }
+    internal byte[] ReadMerchantReference()
+    {
+        var path=Safe(Path.Combine(Config,"underrailbalance.merchant-catalog-v2.json"));
+        if(!File.Exists(path))return null;
+        if(new FileInfo(path).Length>65536)throw new InvalidDataException("The merchant list is too large.");
+        return File.ReadAllBytes(path);
+    }
     internal byte[] ReadPsiReference()
     {
         var path=Safe(Path.Combine(Config,"underrailbalance.psi-catalog.json"));
@@ -83,7 +90,7 @@ internal sealed class ProfileStore
         return Names.ToDictionary(n=>n,n=>{
             var path=Safe(Path.Combine(Config,n));
             if(!File.Exists(path))return null;
-            if(new FileInfo(path).Length>(n==ItemSettings.FileName?ItemSettings.MaximumProfileBytes:32768))throw new InvalidDataException("Unexpected oversized profile: "+n);
+            if(new FileInfo(path).Length>(n==ItemSettings.FileName?ItemSettings.MaximumProfileBytes:n=="underrailbalance.economy.cfg"?65536:32768))throw new InvalidDataException("Unexpected oversized profile: "+n);
             return File.ReadAllBytes(path);
         },StringComparer.Ordinal);
     }

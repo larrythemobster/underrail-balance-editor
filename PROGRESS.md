@@ -552,3 +552,48 @@ combat tests. See docs/firearm-rules.md for config semantics and limitations.
   with 288 feat fields and 106 psionic controls.
 - Generalization to other compatible feats remains pending; no
   arbitrary weapon eligibility is claimed.
+
+### Automatic catalog generation and 0.16 release preview
+
+- Added production generation of original weapon, recipe and feat
+  catalogs, guarded against active balance profiles; wait for native
+  tooltip service initialization before generating.
+- Existing isolated development-copy test regenerated 218 weapon
+  source records, 239 feats, 119 recipes (118 sampled). Original
+  weapon numerical references and feat/recipe identities matched
+  the previous catalogs; prepared-copy editor verification passed.
+- Added Prepare game copy UI, supported Steam app and hash validation,
+  pinned loader download/checksum, separate staging and client guide.
+- Release builder and synthetic setup tests passed; preview ZIP
+  includes production plugin and editor/runtime only, no commercial
+  game files or test runner.
+- No official registered Steam installation was found locally. Full
+  supported-install preparation, in-world regression and DOMINATING
+  campaign validation remain outstanding.
+
+### Individual merchant customization (verified earlier)
+
+- 105 native store definitions and 520 individual merchant controls:
+  buy/sell, generated accepted currency, finite purchase limits, and
+  100 ordinary positive restock intervals.
+- Five detached merchant contexts passed baseline/custom/reset tests.
+  Individual factors replace global factors; native difficulty,
+  character and currency calculations remain. Store labels derive
+  from asset identities, not localized NPC names. Actual campaign
+  trades, restocking and item-specific inventories remain untested.
+
+### Setup compatibility (0.17 preview)
+
+- Steam discovery is optional for separately installed game copies.
+  Steam library paths still require the matching native app manifest.
+  Added GOG registry discovery and manual folder selection for
+  legitimate standalone installations. Exact executable fingerprint,
+  clean-source, linked-file and unsupported distribution checks remain.
+- Synthetic tests verify standalone selection reaches build validation,
+  incompatible builds are rejected, nested files copy without changing
+  the source, overlapping paths and overwrites are refused, and the
+  pinned loader extracts with its expected x86 launcher flags.
+- Release build and prepared-copy editor verification passed.
+  No genuine supported storefront installation was available locally;
+  full setup, launch and storefront integration remain unverified.
+  No claim of GOG build compatibility beyond the pinned fingerprint.

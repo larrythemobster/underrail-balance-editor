@@ -53,6 +53,7 @@ internal static class ProfileCodec
 {
     private static bool Direct(PanelSpec spec,string key,out int min,out int max)
     {
+        if(spec.Id=="economy")return EconomySettings.Direct(key,out min,out max);
         if(spec.Id=="psi")return PsiRules.Field(key,out _,out _,out min,out max);
         if(spec.Id=="crafting")return DirectRules.Recipe(key,out min,out max);
         if(spec.Id=="feats")return DirectRules.Feat(key,out min,out max);

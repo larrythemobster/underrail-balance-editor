@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
@@ -19,7 +19,7 @@ namespace UnderrailBalance.Plugin
         internal static void Install(Harmony harmony,Module module,EconomySettings profile)
         {
             settings=profile;
-            if(profile.CurrencyPercent!=100)
+            if(profile.CurrencyPercent!=100||profile.HasField("currency"))
             {
                 shipment=Map(module,0x060029da,"db8aaa0ef366460223a9bb54c9917601f27bdccce90765d26a70f17e177d8e25","p9","a");
                 SteamBuild.Verify(module,0x06006d50,"c7f92d49c7f11aaa01695b3347a050eadb6b4581c59241158746e8a328711939");
@@ -38,7 +38,7 @@ namespace UnderrailBalance.Plugin
                     throw new InvalidDataException("Unexpected shipment mapping.");
                 harmony.Patch(shipment,postfix:new HarmonyMethod(typeof(MerchantStockPatch).GetMethod("Shipment",BindingFlags.Static|BindingFlags.NonPublic)));
             }
-            if(profile.DemandPercent!=100)
+            if(profile.DemandPercent!=100||profile.HasField("demand"))
             {
                 demand=Map(module,0x06006d57,"b3f6634771aea998e2ebde6cd89049dd80d7eaab884b15865116d27ce4052ac3","dvp","b");
                 demandTable=Map(module,0x06006d4e,"0618e57bdfa756e0a7d69bbea6051f328e9fe17039c862cdd692785ef4cf082d","dvp","aqb");
@@ -75,7 +75,7 @@ namespace UnderrailBalance.Plugin
                 var def=definition.GetValue(item,null);
                 if(!currencyType.IsInstanceOfType(def) || !ids.Contains((string)technical.Invoke(def,null))) continue;
                 int original=(int)stacks.GetValue(item,null);
-                int scaled=ScaleQuantity(original,settings.CurrencyPercent);
+                int scaled=ScaleQuantity(original,settings.Value(EconomyPlugin.Identity(__0),"currency",settings.CurrencyPercent));
                 if(scaled==original) continue;
                 // Native shipments may contain references to static templates; clone before scaling.
                 var copy=clone.Invoke(item,null);
@@ -90,7 +90,7 @@ namespace UnderrailBalance.Plugin
             if(table==null) return;
             var keys=new List<object>();
             foreach(var key in table.Keys) keys.Add(key);
-            foreach(var key in keys) table[key]=ScaleQuantity((int)table[key],settings.DemandPercent);
+            foreach(var key in keys) table[key]=ScaleQuantity((int)table[key],settings.Value(EconomyPlugin.Identity(__instance),"demand",settings.DemandPercent));
         }
         internal static int ScaleQuantity(int quantity,int percent)
         {
