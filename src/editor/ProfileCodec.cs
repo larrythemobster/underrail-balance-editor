@@ -53,6 +53,7 @@ internal static class ProfileCodec
     {
         if(spec.Id=="crafting")return DirectRules.Recipe(key,out min,out max);
         if(spec.Id=="feats")return DirectRules.Feat(key,out min,out max);
+        if(spec.Id=="loot"){min=1;max=LootSettings.Limit;return LootSettings.IsBound(key);}
         if(spec.Id=="items")
         {
             min=0;max=ItemSettings.MaximumWeight;

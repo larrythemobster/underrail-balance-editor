@@ -471,3 +471,14 @@ combat tests. See docs/firearm-rules.md for config semantics and limitations.
   plugin is staged only in the isolated test copy; real save hashes match.
 - Other individual item properties and full gameplay load/encumbrance
   testing remain open. See [Items and carried weight](docs/item-catalog.md).
+
+### Individual container loot limits
+
+- The Loot page now searches the 13 supported ordinary items and
+  offers optional minimum and maximum stack sizes. Global modifiers
+  remain available under a collapsed section.
+- Both global and direct profiles passed the ten native-generation
+  cases. Limits preserve RNG, native stack caps and quest exclusions.
+  Reset reproduced the baseline report byte for byte.
+- Existing loot, enemy drops and drop chances are unchanged.
+  Full campaign integration and broader loot rules remain open.

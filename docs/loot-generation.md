@@ -111,3 +111,38 @@ alternate czz container instance and save/reload have not been
 exercised. Generated loot quantities persist naturally in saves;
 disabling the mod does not undo already generated loot. No enemy
 spawn, gear, difficulty or scripted reward paths are changed.
+
+## Individual stack limits (0.2.0)
+
+Search the **Loot** page for an item. Its original stack size varies
+by container. Set a minimum to raise smaller stacks, a maximum to
+reduce larger stacks, or both to set an allowed range. Set both to
+the same value for a fixed stack size. The game's own stack cap still
+applies. A direct rule takes priority over the optional global
+modifier for that item. Clear both direct limits to use the global
+modifier again.
+
+The same 13 items are supported. Limits apply only after the game
+rolls an eligible new container stack. They do not change the chance
+that the stack appears, add new entries, reroll random numbers, or
+update existing containers. The character, auto-equip, rarity and
+quest filters are unchanged.
+
+The file stays at schema 1. These are the direct settings used for
+the engine comparison, alongside the existing global test settings:
+
+```ini
+loot.currency.sc.min=50
+loot.currency.sc.max=50
+loot.Ammo.Caliber_5_Std.max=18
+loot.med.bandage.min=1000
+loot.food.cannedMeat.min=2
+loot.food.cannedMeat.max=4
+```
+
+`verify-engine-loot.ps1 -Individual` compares the ten native-generation
+cases. The direct profile gave 50 Charons, 18 standard rounds, 999
+bandages and 3 canned meat, with the remaining configured categories
+still using global rules. Both profiles passed; reset matched the
+original report. This is detached engine validation, not a campaign
+test of new and existing containers.

@@ -127,10 +127,10 @@ internal static class Program
             using var preview=new EditorForm();
             preview.OpenCopy(args[1]);preview.TestPreview(args[2]);return 0;
         }
-        if(args.Length==3&&args[0] is "--preview-progression" or "--preview-items")
+        if(args.Length==3&&args[0] is "--preview-progression" or "--preview-items" or "--preview-loot")
         {
             using var preview=new EditorForm();
-            preview.OpenCopy(args[1]);preview.TestPagePreview(args[0]=="--preview-items"?"items":"progression",args[2]);return 0;
+            preview.OpenCopy(args[1]);preview.TestPagePreview(args[0][10..],args[2]);return 0;
         }
         using var editor=new EditorForm();
         if(args.Length==2&&args[0]=="--open-copy")

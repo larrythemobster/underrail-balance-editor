@@ -10,7 +10,7 @@ using BepInEx.NET.Common;
 
 namespace UnderrailBalance.Plugin
 {
-    [BepInPlugin("underrailbalance.loot","Underrail Balance: Container Loot","0.1.0")]
+    [BepInPlugin("underrailbalance.loot","Underrail Balance: Container Loot","0.2.0")]
     public sealed class LootPlugin : BasePlugin
     {
         private static LootSettings settings;
@@ -102,11 +102,10 @@ namespace UnderrailBalance.Plugin
                 if(value==null || !(bool)lootable.GetValue(value,null)) continue;
                 var def=definition.GetValue(value,null);
                 if(def==null || (bool)quest.GetValue(def) || Convert.ToInt32(rarity.Invoke(def,null))!=1) continue;
-                int percent=settings.Percent(def.GetType().FullName,(string)technical.Invoke(def,null));
                 int cap=(int)maxStack.Invoke(def,null);
                 int original=(int)stacks.GetValue(value,null);
-                if(percent==100 || cap<=1 || original<=0 || original>cap) continue;
-                int quantity=Math.Min(cap,MerchantStockPatch.ScaleQuantity(original,percent));
+                if(cap<=1 || original<=0 || original>cap) continue;
+                int quantity=settings.Quantity(def.GetType().FullName,(string)technical.Invoke(def,null),original,cap);
                 if(quantity==original) continue;
                 var copy=clone.Invoke(value,null);
                 if(copy==null || ReferenceEquals(copy,value)) continue;

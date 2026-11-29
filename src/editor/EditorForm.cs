@@ -93,6 +93,7 @@ internal sealed partial class EditorForm : Form
             foreach(Control child in page.Controls.Cast<Control>().ToArray()){page.Controls.Remove(child);child.Dispose();}
             if(spec.Id=="progression"){ShowProgression(spec);return;}
             if(spec.Id=="items"){ShowItems(spec);return;}
+            if(spec.Id=="loot"){ShowLoot(spec);return;}
             if(spec.Id=="crafting"||spec.Id=="feats"){ShowLibrary(spec);return;}
             var outer=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=1,RowCount=spec.Sectioned?4:3,Margin=new Padding(0)};
             outer.RowStyles.Add(new RowStyle(SizeType.Absolute,46));outer.RowStyles.Add(new RowStyle(SizeType.Absolute,64));
@@ -374,11 +375,13 @@ internal sealed partial class EditorForm : Form
             Value=has?decimal.Parse(raw,System.Globalization.CultureInfo.InvariantCulture)/scale:original,Width=76,Enabled=has,Font=new Font("Segoe UI",11),Margin=new Padding(0,2,0,0)};
         string Encoded() => (number.Value*scale).ToString("0",System.Globalization.CultureInfo.InvariantCulture);
         var reset=new Button{Text="Reset",Width=70,Height=26,Enabled=has,Margin=new Padding(4,2,0,0),FlatStyle=FlatStyle.Flat};
+        number.Visible=reset.Visible=direct.ShowOriginalValue||has;
         input.Controls.Add(number);input.Controls.Add(reset);row.Controls.Add(input,2,1);
         void PaintState() => row.BackColor=custom.Checked?Color.FromArgb(232,243,243):Color.White;
         PaintState();
         custom.CheckedChanged+=(s,e)=>{
             number.Enabled=reset.Enabled=custom.Checked;
+            number.Visible=reset.Visible=direct.ShowOriginalValue||custom.Checked;
             PaintState();
             if(custom.Checked)values[spec][key]=Encoded();
             else {values[spec].Remove(key);number.Value=original;}
@@ -597,7 +600,7 @@ internal sealed partial class EditorForm : Form
         var spec=Catalog.Panels.Single(p=>p.Id==id);
         if(spec.Sectioned)selections[spec]=section;
         else if(id=="crafting"||id=="feats")librarySelection[id]=section==""?"global":section;
-        else if(id=="items")librarySelection[id]=section;
+        else if(id is "items" or "loot")librarySelection[id]=section;
         advanced=true;ShowPage(spec);
         var controls=Children(page).ToArray();
         var toggle=controls.OfType<CheckBox>().Single(c=>Equals(c.Tag,key));
