@@ -69,3 +69,17 @@ only. All 16 level/attack comparisons passed, along with combined
 Outstanding: actual level-up UI, save/load, critical-hit and
 specialization test cases, broader feat list and activation/cooldown
 rules. No claim of full feat coverage or live purchase validation.
+
+## Generalized numeric prerequisites (0.2.0)
+
+Schema 1 supports feat.<exact feat type>.ability.<index> (3..18)
+and feat.<exact feat type>.skill.<index> (0..160). Runtime uses the
+pinned executable, verifies the native eligibility paths, patches
+only the declared requirement method for configured types, and
+clones the returned list and selected numeric requirement objects.
+The type and original list index must match the supported requirement
+kind. Other requirements remain native. Direct values take precedence
+over the older Ripper/Shield Arm fields. All 273 numeric prerequisites
+of 164 selectable feats passed the native comparison. Original
+descriptions and nonnumeric prerequisites are preserved. This does
+not generalize cooldowns, effects or specialization editing.

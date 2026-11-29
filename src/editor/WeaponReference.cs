@@ -4,10 +4,28 @@ using UnderrailBalance.Plugin;
 
 namespace UnderrailBalance.Editor;
 
-internal sealed record WeaponReference(string name,string id,string visual,string model,string subtype,string damage,int ap,double crit,double critBonus,double precision,double range,double maxRange,double burst,int rounds,double reload)
+internal sealed record WeaponReference(string name,string id,string visual,string model,string subtype,string damage,int ap,double crit,double critBonus,double precision,double range,double maxRange,double burst,int rounds,double reload,string tooltip=null,int? value=null,double? weight=null,int? durability=null,int? battery=null)
 {
     internal string Selector=>model=="additional"?CraftedSelector.Key(subtype,visual):model!=null?"variant:"+model+"@"+subtype:NamedSelector.Key(id,visual);
     internal bool Crafted=>model!=null;
+    internal string OriginalSummary()
+    {
+        var lines=new List<string>();
+        if(!string.IsNullOrWhiteSpace(tooltip))lines.Add(tooltip);
+        else
+        {
+            lines.Add("Damage: "+damage+" | Base attack: "+ap+" AP");
+            lines.Add("Range: "+maxRange.ToString("0.##",CultureInfo.InvariantCulture)+" (optimal "+range.ToString("0.##",CultureInfo.InvariantCulture)+")");
+            lines.Add("Critical chance: "+Percent(crit)+" | Critical bonus: "+Percent(critBonus));
+        }
+        var details=new List<string>();
+        if(value.HasValue)details.Add("Base item value: "+value);
+        if(weight.HasValue)details.Add("Weight: "+weight.Value.ToString("0.##",CultureInfo.InvariantCulture));
+        if(durability.HasValue&&durability.Value>0)details.Add("Maximum durability: "+durability);
+        if(battery.HasValue&&battery.Value>0)details.Add("Maximum energy: "+battery);
+        if(details.Count>0)lines.Add(string.Join(" | ",details));
+        return string.Join(Environment.NewLine+Environment.NewLine,lines);
+    }
     internal string Value(Field f)=>f.Key switch
     {
         "damagePercent"=>damage,

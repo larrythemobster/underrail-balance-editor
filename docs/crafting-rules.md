@@ -95,3 +95,14 @@ The complete UI constructor requires a world theme and was not exercised.
 Actual inventory transaction/save-load and broader recipe coverage remain
 outstanding. All three crafting fields together passed the 64-result
 crafting regression and 594-sample firearm matrix.
+
+## Direct recipe fields (0.3.0)
+
+Schema 1 also accepts recipe.<exact recipe type>.ingredient.<slot key>
+(1..50, Ammo/Medicine only) and recipe.<exact recipe type>.skill.<skill>
+(0..200, existing native crafting skills only). Exact counts override
+the older global multiplier for the selected slot; the same native
+consumption and UI slot paths are used. Skill overrides replace only
+an existing native entry. Characterless generation stays vanilla.
+Actual tests used two recipes and 64 crafting results. Other materials,
+output quantity and complete gameplay UI tests remain pending.

@@ -79,3 +79,53 @@ The local catalog contains 126 predefined assets and 33 crafted
 firearm/caliber examples. Extra crafted families and special weapon
 actions still need dedicated mapping. Portable self-test and read-only
 verification of expanded weapon controls passed.
+
+## Direct recipe and feat libraries
+
+The local balance-catalog command enumerates 239 visible native feats
+and 119 blueprint classes. Feats display native descriptions,
+requirements, minimum-level metadata, veteran and DLC information.
+164 enabled/purchasable feats expose 273 direct numeric requirements
+through their own native j0 overrides, plus the existing Expertise cap.
+The runtime clones the returned requirement list and its affected
+numeric requirement objects. The exact game build is required; nonnumeric
+requirements, alternative skill lists, base/effective checks and native
+eligibility logic are preserved. Existing older feat settings remain
+supported; direct requirements take precedence. Feat bonuses and
+cooldowns other than Expertise are not yet generalized.
+
+The Crafting page shows each blueprint's description, original slots,
+optional ingredients, batch multiplier, maximum batches and disassembly
+flag. Exact ingredient-count overrides are scoped to Ammo/Medicine
+recipes and a nonnull crafting actor. Existing native generation and
+output sizes remain unchanged. Exact skill overrides replace a named
+skill only if the native requirement table contains it. The catalog
+currently has verified skill/output examples for Chemical Ammo, Advanced
+Health Hypo and four firearm blueprint families. Equipment examples
+sample frame quality 20/40/60 with native other components. Other recipes'
+component-dependent final requirements are not yet catalogued. Global
+crafting modifiers are in a separate advanced library entry.
+
+Direct settings remain in the existing schema-1 files:
+    feat.cln.ability.0=7
+    feat.cln.skill.2=30
+    recipe.drk.ingredient.blood=2
+    recipe.c8n.ingredient.vial=5
+    recipe.ezh.skill.Mechanics=25
+
+The editor round-trips 274 feat controls and 205 recipe controls.
+The actual game tests compare all 273 configured feat prerequisites,
+all unrelated/nonnumeric requirements, exact material counts, and
+Pistol Mechanics 25 at Q20 and Q60 with 30 Mechanics actors. The generic
+material path is tested on two representative recipes, not every
+recipe slot. No output quantity edits or arbitrary feat-effect edits
+are claimed.
+
+The Weapons page now shows native original weapon tooltip text plus
+base item value, weight, maximum durability and energy capacity where
+available. Original tooltip catalog refreshed with schema-only weapon
+profiles to avoid showing modified stats as vanilla. The 218 source
+rows match the previous source count. Display remains reference-only
+for unimplemented fields. Crafted examples are Q40; actual components
+vary. Absolute weapon damage bounds, per-item economy/loot, broader
+recipe controls and full-world integration remain outstanding.

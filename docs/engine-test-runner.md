@@ -350,3 +350,19 @@ crafted selectors at 200% / AP13:
 
 All 59 cases passed; 11 exact and 48 inherited. This tests native
 tooltips and base attack AP calculation, not full attack execution.
+
+## Direct recipe/feat regression
+
+    ./tests/engine-test.ps1 balance-catalog -ReportPath catalog.json
+    ./tests/verify-engine-feat-catalog.ps1 -Vanilla vanilla.json -Modified modified.json -Profile feat-test.cfg
+    ./tests/verify-engine-direct-crafting.ps1 -Vanilla vanilla-crafting.json -Modified modified-crafting.json
+
+The vanilla catalog has 239 visible feats, 119 recipes and no errors.
+The modified catalog contains 273 changed numeric prerequisites across
+164 feats; all unselected and nonnumeric requirements remain identical.
+The existing feats verifier also passed with direct Ripper/Shield Arm
+rules and Expertise cap 8. Exact crafting profile: blood=2 for drk,
+vial=5 for c8n, Mechanics=25 for ezh, all broad modifiers 100.
+Existing materials verifier and new direct crafting verifier passed.
+Native recipe samples for six blueprint families are included in the
+local catalog; the full catalog is not committed.

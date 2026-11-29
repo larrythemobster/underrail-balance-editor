@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Reflection.Emit;
@@ -13,12 +14,12 @@ namespace UnderrailBalance.Plugin
         private static MethodInfo consumption,slotFactory;
         private static PropertyInfo category;
         private static FieldInfo count,actor,blueprint;
-        private static int percent;
+        private static int percent; private static Dictionary<string,int> direct; private static PropertyInfo slots;
         private static readonly MethodInfo clone=typeof(object).GetMethod("MemberwiseClone",BindingFlags.Instance|BindingFlags.NonPublic);
-        internal static void Install(Harmony harmony,Module module,int value)
+        internal static void Install(Harmony harmony,Module module,int value,Dictionary<string,int> rules)
         {
-            percent=value;
-            if(percent==100)return;
+            percent=value;direct=rules;
+            if(percent==100&&!direct.Keys.Any(k=>k.Contains(".ingredient.")))return;
             consumption=SteamBuild.Verify(module,0x060097e0,"89a2db4183c189863c975248896cfe88044d81e9f1a1e30bcef8c01ed53a030d") as MethodInfo;
             slotFactory=SteamBuild.Verify(module,0x0600c465,"1f3ccc0100e578aae4414ae2fcf651ab80145c9d2862d1a023ac12c19be7407d") as MethodInfo;
             SteamBuild.Verify(module,0x0600c461,"a8a3b125e119867d2bd291cadb5c9d759aad9cc693adc16b2e90d149035b9a63");
@@ -26,7 +27,7 @@ namespace UnderrailBalance.Plugin
             var slot=assembly.GetType("cgo",true);
             var recipe=assembly.GetType("cwp",true);
             var flags=BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.DeclaredOnly;
-            category=recipe.GetProperty("Category");
+            category=recipe.GetProperty("Category");slots=recipe.GetProperty("Slots");
             count=slot.GetField("d");
             actor=slotFactory.DeclaringType.GetFields(flags).Single(f=>f.FieldType.FullName=="efk");
             blueprint=slotFactory.DeclaringType.GetFields(flags).Single(f=>f.FieldType==recipe);
@@ -58,7 +59,9 @@ namespace UnderrailBalance.Plugin
         private static int MaterialCount(object slot,object recipe,object character)
         {
             int raw=(int)count.GetValue(slot);
-            return Scope(recipe,character)?CraftingSettings.ScaleMaterial(raw,percent):raw;
+            if(!Scope(recipe,character))return raw;
+            foreach(DictionaryEntry entry in (IDictionary)slots.GetValue(recipe,null))if(ReferenceEquals(entry.Value,slot)&&direct.TryGetValue("recipe."+recipe.GetType().Name+".ingredient."+entry.Key,out var exact))return exact;
+            return CraftingSettings.ScaleMaterial(raw,percent);
         }
         private static IEnumerable<CodeInstruction> Rewrite(IEnumerable<CodeInstruction> instructions)
         {
@@ -85,7 +88,7 @@ namespace UnderrailBalance.Plugin
         {
             if(__1==null || !Scope(blueprint.GetValue(__instance),actor.GetValue(__instance)))return;
             int original=(int)count.GetValue(__1);
-            int adjusted=CraftingSettings.ScaleMaterial(original,percent);
+            int adjusted=MaterialCount(__1,blueprint.GetValue(__instance),actor.GetValue(__instance));
             if(original==adjusted)return;
             // The UI owns its copy; do not mutate the recipe's shared slot.
             var copy=(T)clone.Invoke(__1,null);

@@ -347,3 +347,22 @@ combat tests. See docs/firearm-rules.md for config semantics and limitations.
   controls. Build, exact assembly smoke and portable self-test passed.
 - Additional crafted melee variants, special actions and automatic
   first-run catalog generation remain pending.
+
+### Original stats and direct recipe/feat libraries checkpoint
+
+- Local native catalog: 239 feats, 119 crafting blueprints, no errors.
+- 273 numerical requirements across 164 feats verified; Expertise
+  cap and existing feat eligibility regression passed.
+- Exact ingredient and skill settings replace the selected native
+  requirement rather than global percentages. Two materials recipes
+  and quality-20/60 pistol eligibility verified; unrelated recipes
+  and null-actor generation unchanged.
+- Editor displays 274 feat fields, 205 recipe fields, recipe/feat
+  search and original reference values. Full direct field codec
+  roundtrip and representative actual UI controls/reset passed.
+- Original weapon reference now includes native tooltip and item
+  value, weight, durability/energy. 218 source rows unchanged.
+- Portable build/self-test/read-only verification passed. Still
+  pending full recipe component samples, output quantities, more
+  feat effects/cooldowns, absolute weapon damage, item/merchant/loot
+  editing, installation and actual-world DOMINATING testing.
