@@ -171,6 +171,7 @@ namespace UnderrailBalance.Testing
             if (command == "catalog") return WeaponCatalog();
             if (command == "named") return NamedWeapons();
             if (command == "expanded") return ExpandedWeapons();
+            if (command == "crafted-check") return CraftedCheck();
             if (command != "weapons" && command != "combat" && command != "stats" && command != "range" && command != "actions") return Error("Allowed commands: ping, weapons, combat, matrix, stats, range, actions, economy, restock, stock, loot, crafting, materials, melee, feats.");
             var results = new List<object>();
             foreach (var spec in new[] {
@@ -402,6 +403,68 @@ namespace UnderrailBalance.Testing
             }
             return Json(new {ok=true,suite="expanded",results=rows});
         }
+        private static IEnumerable<Tuple<string,string[],string[],int>> AdditionalRecipes()
+        {
+            for(int i=1;i<=5;i++)yield return Tuple.Create("bg",new[]{"basicParts"},new[]{"Weapons\\CrossbowParts"+i},1);
+            foreach(string frame in new[]{"ShotgunFrame","CombatShotgunFrame"})
+                for(int i=1;i<=3;i++)foreach(string barrel in new[]{"ShortShotgunBarrel","LongShotgunBarrel"})
+                    yield return Tuple.Create("dmq",new[]{"frame","barrel"},new[]{"Weapons\\xpbl\\"+frame+i,"Weapons\\xpbl\\"+barrel},1);
+            foreach(string emitter in new[]{"LaserEmitter","PlasmaDischarger","ElectroshockGenerator"})
+                yield return Tuple.Create("cfm",new[]{"frame","projector","energyCore"},new[]{"Weapons\\EnergyPistolFrame","Weapons\\"+emitter,"EnergyCores\\PlasmaCore"},1);
+            foreach(string collector in new[]{"AcidCollector","CryogenicCollector","IncendiaryCollector"})
+                yield return Tuple.Create("dgl",new[]{"frame","dispenser","collector"},new[]{"Weapons\\ChemicalPistolFrame","Weapons\\BlobDispenser","Weapons\\"+collector},1);
+            for(int i=1;i<=4;i++)foreach(string caliber in new[]{"9","44"})foreach(string mag in new[]{"LMGBeltMagazine50","LMGBoxMagazine45"})
+                yield return Tuple.Create("y",new[]{"frame","barrel","magazine"},new[]{"Weapons\\xphw\\LMGFrame"+i,"Weapons\\Barrel"+caliber,"Weapons\\xphw\\"+mag},1);
+            for(int i=1;i<=4;i++)foreach(string caliber in new[]{"44","127"})
+                yield return Tuple.Create("bew",new[]{"frame","motor","barrel","magazine"},new[]{"Weapons\\xphw\\MinigunFrame"+i,"Weapons\\xphw\\MinigunMotorJumpstarter1","Weapons\\Barrel"+caliber,"Weapons\\xphw\\LMGBeltMagazine50"},6);
+            for(int i=1;i<=4;i++)foreach(string barrel in new[]{"GrenadeLauncherBarrel25","GrenadeLauncherBarrel40","GrenadeLauncherBarrel25L","GrenadeLauncherBarrel40L"})
+                foreach(string mag in new[]{"GrenadeLauncherBoxMagazine6","GrenadeLauncherRevolverCylinder4"})
+                    yield return Tuple.Create("eg3",new[]{"frame","barrel","magazine"},new[]{"Weapons\\xphw\\GrenadeLauncherFrame"+i,"Weapons\\xphw\\"+barrel,"Weapons\\xphw\\"+mag},1);
+            for(int i=1;i<=5;i++)for(int mechanism=1;mechanism<=3;mechanism++)
+                yield return Tuple.Create("a6q",new[]{"launchTubeAssembly","firingMechanism"},new[]{"Weapons\\xphw\\RocketLauncherFrame"+i,"Weapons\\xphw\\RocketLauncherFiringMechanism"+mechanism},1);
+            yield return Tuple.Create("bib",new[]{"metal","handle"},new[]{"MetalPlates\\Steel","Weapons\\SledgehammerHandle"},1);
+        }
+        private static object MakeAdditional(Tuple<string,string[],string[],int> spec,int quality)
+        {
+            var load=Map(0x06002f06,"f52076103604d3449ee9a0063df407c930b7d00594ebd01c32ed349ebeb593b4","zp","a");
+            var recipe=Activator.CreateInstance(T(spec.Item1));
+            var slots=(IDictionary)T("cwp").GetProperty("Slots").GetValue(recipe,null);
+            var components=(IDictionary)Activator.CreateInstance(typeof(Dictionary<,>).MakeGenericType(typeof(string),T("coh")));
+            foreach(string key in slots.Keys)components.Add(key,null);
+            for(int i=0;i<spec.Item2.Length;i++)
+            {
+                var part=load.Invoke(null,new object[]{spec.Item3[i]});
+                if(part==null)throw new InvalidOperationException("Missing component "+spec.Item3[i]);
+                T("fv").GetProperty("QualityLevel").SetValue(part,quality,null);
+                if(spec.Item4==6 && spec.Item2[i]=="barrel")T("coh").GetProperty("Stacks").SetValue(part,6,null);
+                components[spec.Item2[i]]=part;
+            }
+            var output=Map(0x060097d2,"0232b5bdb256d2366484995aa3803ceb4452f85a26c0813065a98b2e588d6164","cwp","a").Invoke(recipe,new object[]{null,components});
+            return M(T("cfe"),"a").Invoke(output,null);
+        }
+
+        private static string CraftedCheck()
+        {
+            var tip=Map(0x0600bef2,"be029b6012a5dd66323e7d15c8a04001554976be4cbf4089e09c6890138abc01","cq4","g");
+            var ap=Map(0x06009cb1,"eba0a4450e4fc07dd013c97560170509b89da1bde7ff52674f3045577686149d","dcu","av");
+            var rows=new List<object>();
+            foreach(var spec in AdditionalRecipes())
+            {
+                var weapon=MakeAdditional(spec,40);if(weapon==null)continue;
+                var def=T("coh").GetProperty("Definition").GetValue(weapon,null);
+                Func<string> stored=()=>string.Join(" | ",((IList)game.ResolveMethod(0x06008973).Invoke(def,null)).Cast<object>().Select(x=>x.ToString()));
+                string raw=stored();int rawAp=(int)game.ResolveMethod(0x0600898f).Invoke(def,null);
+                var actor=Activator.CreateInstance(T("efk"));
+                var defaults=(IDictionary)T("efk").GetProperty("DefaultWeapons").GetValue(actor,null);
+                foreach(var key in Enum.GetValues(defaults.GetType().GetGenericArguments()[0]))defaults[key]=weapon;
+                var offense=T("efk").GetProperty("Offense").GetValue(actor,null);M(T("dcu"),"o").Invoke(offense,null);
+                var cost=(int)ap.Invoke(offense,null);var body=Activator.CreateInstance(T("ecs"));tip.Invoke(null,new[]{body,weapon,null});
+                if(raw!=stored()||rawAp!=(int)game.ResolveMethod(0x0600898f).Invoke(def,null))throw new InvalidOperationException("Stored weapon changed.");
+                rows.Add(new {key=string.Join("|",spec.Item3),visual=game.ResolveMethod(0x060089de).Invoke(def,null),subtype=game.ResolveMethod(0x06008963).Invoke(def,null).ToString(),storedDamage=raw,storedAp=rawAp,calculatedAp=cost,tooltip=M(T("ecs"),"a").Invoke(body,null)});
+            }
+            return Json(new {ok=true,suite="crafted-check",results=rows});
+        }
+
         private static string WeaponCatalog()
         {
             var create=Map(0x06008903,"2230a9bcf0a95e8c3a1240312e5e019e83a57463edc021f1adc7995493823f6b","ez2","a");
@@ -437,6 +500,15 @@ namespace UnderrailBalance.Testing
                 new {Recipe="coo",Frame="SniperFrame",Scope=true,Names=new[]{"Corsair","Harbinger","Reaper","Spearhead"},Calibers=new[]{"762 86 127","86 127","762 86","762"}}})
                 for(int i=0;i<4;i++)foreach(var caliber in family.Calibers[i].Split(' '))
                     add(MakeWeapon(family.Recipe,family.Frame+(i+1),caliber,family.Scope,40),null,family.Names[i]);
+            foreach(var recipe in AdditionalRecipes())
+            {
+                try
+                {
+                    var weapon=MakeAdditional(recipe,40);
+                    if(weapon!=null)add(weapon,null,"additional");
+                }
+                catch(Exception e){skipped.Add("craft "+recipe.Item1+": "+e.GetBaseException().Message);}
+            }
             return Json(new {ok=true,suite="catalog",build="c76248ff1082ce852fbcec25349cd2e15a80696bcee3f1b7e1d74bb19daa8a7c",results=rows,skipped=skipped});
         }
         private static string Melee()

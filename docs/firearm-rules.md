@@ -428,3 +428,35 @@ Newly supported crafted families have group rules but do not yet have
 individual model/caliber references. The current catalog is derived
 from local assets, not a complete catalog of every scripted or
 generated weapon. No changes to enemy counts or quest logic.
+
+## Additional crafted models (0.10.0)
+
+A separate crafted selector identifies recipe definitions by subtype and
+the verified model portion of the visual key; it never matches a
+predefined item with a technical ID. Added five crossbows, twelve
+standard/combat shotgun barrel variants, three energy pistols, three
+chemical pistols, eight LMG model/caliber combinations, four miniguns,
+eight grenade launcher barrel variants, five rocket launcher models
+and one steel sledgehammer. Rocket mechanisms, LMG magazines and
+minigun motors are grouped within the model where appropriate. This
+adds 49 library entries to the previous 33 crafted firearm variants.
+
+The catalog command generated 59 actual quality-40 recipe outputs
+from compatible component combinations. The crafted-check suite
+compared each against a schema-only baseline and group rules at 150%
+damage/AP17, with nine crafted selectors at 200%/AP13. Eleven instances
+matched the exact selectors (three Sting firing mechanisms); 48
+inherited the broader rules. Every tooltip damage type/range and
+native base AP matched; raw definitions stayed intact. Portable
+editor tests round-tripped all 49 additional controls without writes.
+
+The library now lists individual weapon names without misleading
+"All ..." group suffixes; type remains searchable and visible in the
+selection description. New crafted examples use quality 40 and
+representative components, not fixed universal weapon stats.
+
+Limits: other crafted melee materials/models, special ammo, full
+shotgun pellet resolution, explosive splash/backblast and complete
+world action execution still require dedicated coverage. Catalog
+generation remains a local test command, not a first-run installer
+feature. No commercial asset catalog is committed.

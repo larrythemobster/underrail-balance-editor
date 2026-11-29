@@ -97,7 +97,7 @@ namespace UnderrailBalance.Plugin
                     {
                         finish();
                         section = line.Substring(1, line.Length - 2);
-                        if (!allowed.Contains(section) && !NamedSelector.Valid(section)) throw new InvalidDataException("Unsupported firearm selector: " + section);
+                        if (!allowed.Contains(section) && !NamedSelector.Valid(section) && !(CraftedSelector.Valid(section) && !section.StartsWith("crafted:Sledgehammer@",StringComparison.Ordinal))) throw new InvalidDataException("Unsupported firearm selector: " + section);
                         damage = ap = chance = bonus = precision = optimal = burstPrecision = burstRounds = reload = null;
                         continue;
                     }
@@ -152,7 +152,7 @@ namespace UnderrailBalance.Plugin
             get
             {
                 foreach (var key in sections.Keys)
-                    if (key.StartsWith("model:", StringComparison.Ordinal) || key.StartsWith("variant:",StringComparison.Ordinal) || key.StartsWith("weapon:",StringComparison.Ordinal)) return true;
+                    if (key.StartsWith("model:", StringComparison.Ordinal) || key.StartsWith("variant:",StringComparison.Ordinal) || key.StartsWith("weapon:",StringComparison.Ordinal) || key.StartsWith("crafted:",StringComparison.Ordinal)) return true;
                 return false;
             }
         }
@@ -166,6 +166,11 @@ namespace UnderrailBalance.Plugin
                 return fallback;
             }
             if(subtype!=null && subtype.ToString()=="RocketLauncher_84" && string.IsNullOrEmpty(technicalId) && visualKey=="xphw_Weapons.240" && sections.TryGetValue(NamedSelector.DisposableLauncher,out var disposable))return PistolSettings.Merge(disposable,fallback);
+            if(subtype!=null && string.IsNullOrEmpty(technicalId) && subtype.ToString()!="Sledgehammer")
+            {
+                var crafted=CraftedSelector.Key(subtype.ToString(),visualKey);
+                if(crafted!=null && sections.TryGetValue(crafted,out var exact))return PistolSettings.Merge(exact,fallback);
+            }
             // Crafted model rules target recipe definitions only.
             if (subtype == null || !string.IsNullOrEmpty(technicalId) || string.IsNullOrEmpty(visualKey) || visualKey.Length > 64)
                 return fallback;

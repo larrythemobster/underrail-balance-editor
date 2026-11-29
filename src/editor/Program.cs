@@ -44,6 +44,17 @@ internal static class Program
                     form.TestControl("firearms",expanded[0],"damagePercent",150);
                     if(ProfileCodec.Decode(firearms,form.TestCollect()[firearms.FileName])[(expanded[0],"damagePercent")]!="150")throw new InvalidDataException("Expanded weapon control failed.");
                 }
+                foreach(var panel in Catalog.Panels.Where(p=>p.Sectioned))
+                {
+                    var crafted=panel.Selectors.Where(x=>x.StartsWith("crafted:")).ToArray();
+                    foreach(var selected in crafted)
+                    {
+                        form.TestControl(panel.Id,selected,"damagePercent",175);
+                        if(ProfileCodec.Decode(panel,form.TestCollect()[panel.FileName])[(selected,"damagePercent")]!="175")
+                            throw new InvalidDataException("Crafted weapon control failed.");
+                    }
+                    if(crafted.Length>0)File.AppendAllText(args[2]+".counts",panel.Id+": "+crafted.Length+Environment.NewLine);
+                }
                 store.CheckCurrent(before);
                 File.WriteAllText(args[2],"PASS: supported executable, staged loader, five settings pages, exact existing profile roundtrip, named/variant controls; no writes.");
                 return 0;

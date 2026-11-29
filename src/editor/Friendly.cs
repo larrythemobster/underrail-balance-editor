@@ -5,7 +5,7 @@ internal static class Friendly
     internal static string Name(string selector)
     {
         var reference=WeaponReferences.Find(selector);
-        if(reference!=null)return reference.name+(reference.Crafted?" (crafted)":"");
+        if(reference!=null){var name=reference.name;if(reference.model=="additional"){name=System.Text.RegularExpressions.Regex.Replace(name,@"\b\d+-round |\b\d+-Chamber |\b\d+-Mag |\bJS ","");}return name+(reference.Crafted?" (crafted)":"");}
         if(selector.StartsWith("variant:"))
         {
             var variant=selector[8..].Split('@');
