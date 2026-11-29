@@ -30,11 +30,11 @@ internal sealed partial class EditorForm : Form
         BackColor=Paper;ForeColor=Ink;
         var root=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=2,RowCount=1,Margin=new Padding(0),Padding=new Padding(0)};
         root.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,228));root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
-        var side=new TableLayoutPanel{Dock=DockStyle.Fill,BackColor=Navy,Padding=new Padding(16,18,16,16),ColumnCount=1,RowCount=12,Margin=new Padding(0)};
+        var side=new TableLayoutPanel{Dock=DockStyle.Fill,BackColor=Navy,Padding=new Padding(16,18,16,16),ColumnCount=1,RowCount=13,Margin=new Padding(0)};
         side.RowStyles.Add(new RowStyle(SizeType.Absolute,82));
         var brand=new Label{Text="UNDERRAIL\nBalance Editor",Font=new Font("Segoe UI Semibold",17),ForeColor=Color.White,Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft};
         side.Controls.Add(brand,0,0);
-        var pages=new[]{"progression","firearms","items","crafting","economy","loot","feats","gameplay"};
+        var pages=new[]{"progression","firearms","items","crafting","economy","loot","feats","psi","gameplay"};
         for(int i=0;i<pages.Length;i++)
         {
             var spec=Catalog.Panels.Single(p=>p.Id==pages[i]);
@@ -47,8 +47,8 @@ internal sealed partial class EditorForm : Form
         nav.Add(melee,nav[Catalog.Panels.Single(p=>p.Id=="firearms")]);
         foreach(var weapon in Catalog.Panels.Where(p=>p.Sectioned))selections[weapon]=weapon.Selectors[0];
         side.RowStyles.Add(new RowStyle(SizeType.Percent,100));side.RowStyles.Add(new RowStyle(SizeType.Absolute,60));side.RowStyles.Add(new RowStyle(SizeType.Absolute,40));
-        side.Controls.Add(summary,0,10);
-        side.Controls.Add(new Label{Text="Balance editor | 0.13",ForeColor=Color.FromArgb(165,183,193),Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft},0,10);
+        side.Controls.Add(summary,0,11);
+        side.Controls.Add(new Label{Text="Balance editor | 0.14",ForeColor=Color.FromArgb(165,183,193),Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft},0,12);
         var main=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=1,RowCount=4,Padding=new Padding(22,14,22,12),Margin=new Padding(0)};
         main.RowStyles.Add(new RowStyle(SizeType.Absolute,82));main.RowStyles.Add(new RowStyle(SizeType.Absolute,36));main.RowStyles.Add(new RowStyle(SizeType.Percent,100));main.RowStyles.Add(new RowStyle(SizeType.Absolute,64));
         var toolbar=new FlowLayoutPanel{Dock=DockStyle.Fill,WrapContents=true,AutoScroll=true,Margin=new Padding(0)};
@@ -93,6 +93,7 @@ internal sealed partial class EditorForm : Form
             foreach(Control child in page.Controls.Cast<Control>().ToArray()){page.Controls.Remove(child);child.Dispose();}
             if(spec.Id=="progression"){ShowProgression(spec);return;}
             if(spec.Id=="gameplay"){ShowGameplay(spec);return;}
+            if(spec.Id=="psi"){ShowPsi(spec);return;}
             if(spec.Id=="items"){ShowItems(spec);return;}
             if(spec.Id=="loot"){ShowLoot(spec);return;}
             if(spec.Id=="crafting"||spec.Id=="feats"){ShowLibrary(spec);return;}
@@ -491,6 +492,7 @@ internal sealed partial class EditorForm : Form
     {
         var snapshot=next.Snapshot();WeaponReferences.Load(next.ReadWeaponReference());BalanceReferences.Load(next.ReadBalanceReference());
         ItemReferences.Load(next.ReadItemReference());
+        PsiReferences.Load(next.ReadPsiReference());
         foreach(var spec in Catalog.Panels.Where(p=>p.Sectioned))if(!spec.Selectors.Contains(selections[spec]))selections[spec]=spec.Selectors[0];
         var decoded=Catalog.Panels.ToDictionary(p=>p,p=>snapshot[p.FileName]==null?new Dictionary<(string,string),string>():ProfileCodec.Decode(p,snapshot[p.FileName]));
         loading=true;
@@ -617,7 +619,7 @@ internal sealed partial class EditorForm : Form
         var spec=Catalog.Panels.Single(p=>p.Id==id);
         if(spec.Sectioned)selections[spec]=section;
         else if(id=="crafting"||id=="feats")librarySelection[id]=section==""?"global":section;
-        else if(id is "items" or "loot")librarySelection[id]=section;
+        else if(id is "items" or "loot" or "psi")librarySelection[id]=section;
         advanced=true;ShowPage(spec);
         var controls=Children(page).ToArray();
         var toggle=controls.OfType<CheckBox>().Single(c=>Equals(c.Tag,key));

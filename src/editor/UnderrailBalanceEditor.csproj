@@ -8,7 +8,7 @@
     <AssemblyName>UnderrailBalanceEditor</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../plugin/FeatEffectRules.cs;../plugin/DirectRules.cs;../plugin/CraftedSelector.cs;../plugin/NamedSelector.cs;../plugin/FirearmRules.cs;../plugin/PistolSettings.cs;../plugin/MeleeRules.cs;../plugin/EconomySettings.cs;../plugin/LootSettings.cs;../plugin/CraftingSettings.cs;../plugin/FeatSettings.cs" Link="Rules/%(Filename)%(Extension)" />
+    <Compile Include="../plugin/PsiRules.cs;../plugin/FeatEffectRules.cs;../plugin/DirectRules.cs;../plugin/CraftedSelector.cs;../plugin/NamedSelector.cs;../plugin/FirearmRules.cs;../plugin/PistolSettings.cs;../plugin/MeleeRules.cs;../plugin/EconomySettings.cs;../plugin/LootSettings.cs;../plugin/CraftingSettings.cs;../plugin/FeatSettings.cs" Link="Rules/%(Filename)%(Extension)" />
     <Compile Include="../plugin/ProgressionSettings.cs" Link="Rules/ProgressionSettings.cs" />
     <Compile Include="../plugin/ItemSettings.cs" Link="Rules/ItemSettings.cs" />
       <Compile Include="../plugin/FishingSettings.cs" Link="Rules/FishingSettings.cs" />

@@ -123,6 +123,22 @@ internal static class Program
                     form.TestControl(items.Id,priced.key,priced.PriceKey,null);
                     File.AppendAllText(args[2]+".counts","Native item definitions: "+ItemReferences.Items.Length+"; explicit base values: "+ItemReferences.Items.Count(i=>i.PriceEditable)+Environment.NewLine);
                 }
+                if(PsiReferences.Abilities.Length>0)
+                {
+                    var psi=Catalog.Panels.Single(p=>p.Id=="psi");
+                    var all=PsiReferences.Abilities.SelectMany(a=>a.Fields()).ToArray();
+                    if(all.Length!=106||PsiReferences.Abilities.Length!=39)throw new InvalidDataException("Incomplete psi ability list.");
+                    var map=all.ToDictionary(f=>("",f.Field.Key),f=>f.Original.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                    if(ProfileCodec.Decode(psi,ProfileCodec.Encode(psi,map)).Count!=106)throw new InvalidDataException("Psi profile roundtrip failed.");
+                    foreach(var test in new[]{(Id:"dzs",Key:"psi.dzs.ap",Value:12),(Id:"h7",Key:"psi.h7.cost",Value:22),(Id:"dxh",Key:"psi.dxh.cooldown",Value:3)})
+                    {
+                        form.TestControl("psi",test.Id,test.Key,test.Value);
+                        if(ProfileCodec.Decode(psi,form.TestCollect()[psi.FileName])[("",test.Key)]!=test.Value.ToString())throw new InvalidDataException("Psi control did not serialize.");
+                        form.TestControl("psi",test.Id,test.Key,null);
+                        var reset=form.TestCollect()[psi.FileName];if(reset!=null&&ProfileCodec.Decode(psi,reset).ContainsKey(("",test.Key)))throw new InvalidDataException("Psi control reset failed.");
+                    }
+                    File.AppendAllText(args[2]+".counts","Psi abilities: 39; controls: 106"+Environment.NewLine);
+                }
                 store.CheckCurrent(before);
                 File.WriteAllText(args[2],"PASS: supported executable, staged loader, unchanged profiles and controls exercised against the available local libraries.");
                 return 0;
@@ -134,7 +150,7 @@ internal static class Program
             using var preview=new EditorForm();
             preview.OpenCopy(args[1]);preview.TestPreview(args[2]);return 0;
         }
-        if(args.Length==3&&args[0] is "--preview-progression" or "--preview-items" or "--preview-loot" or "--preview-feats")
+        if(args.Length==3&&args[0] is "--preview-progression" or "--preview-items" or "--preview-loot" or "--preview-feats" or "--preview-psi")
         {
             using var preview=new EditorForm();
             preview.OpenCopy(args[1]);preview.TestPagePreview(args[0][10..],args[2]);return 0;
