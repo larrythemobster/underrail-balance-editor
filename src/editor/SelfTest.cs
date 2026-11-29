@@ -77,6 +77,18 @@ internal static class SelfTest
                 Check(ProfileCodec.Decode(items,form.TestCollect()[items.FileName])[("",weightKey)]=="275","Decimal item weight saved");
                 form.TestControl("items",asset,weightKey,null);
                 Check(ProfileCodec.Decode(items,form.TestCollect()[items.FileName]).Count==0,"Item weight reset");
+                var loot=Catalog.Panels.Single(p=>p.Id=="loot");
+                const string minimum="loot.currency.sc.min",maximum="loot.currency.sc.max";
+                form.TestControl(loot.Id,"currency.sc",minimum,50);
+                form.TestControl(loot.Id,"currency.sc",maximum,60);
+                var amounts=ProfileCodec.Decode(loot,form.TestCollect()[loot.FileName]);
+                Check(amounts[("",minimum)]=="50"&&amounts[("",maximum)]=="60","Individual loot bounds saved");
+                form.TestControl(loot.Id,"currency.sc",maximum,40);
+                bool inverted=false;try{form.TestCollect();}catch(InvalidDataException){inverted=true;}
+                Check(inverted,"Inverted loot bounds rejected");
+                form.TestControl(loot.Id,"currency.sc",minimum,null);
+                form.TestControl(loot.Id,"currency.sc",maximum,null);
+                Check(!ProfileCodec.Decode(loot,form.TestCollect()[loot.FileName]).ContainsKey(("",minimum)),"Individual loot reset leaves the group setting");
                 form.TestControl("firearms","category:pistol","damagePercent",125);
                 form.TestControl("firearms","subtype:Pistol_5","damagePercent",null);
                 form.TestControl("firearms","model:Hawker","baseAttackAp",7);
