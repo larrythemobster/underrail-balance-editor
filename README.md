@@ -1,35 +1,49 @@
-# Underrail Balance Editor
+<p align="center">
+  <img src="docs/editor-mark.svg" width="72" height="72" alt="">
+</p>
 
-Customize Underrail's single-player balance from a Windows desktop editor. Change the rules you want, leave the rest alone, and switch back to the unmodded game without editing saves or the original executable.
+<h1 align="center">Underrail Balance Editor</h1>
 
-**[Download the Windows preview](https://github.com/larrythemobster/underrail-balance-editor/releases)** · [Setup guide](docs/client-guide.txt) · [Report a bug](https://github.com/larrythemobster/underrail-balance-editor/issues/new)
+<p align="center">Tune Underrail's progression, combat, and economy from a Windows desktop app.</p>
 
-> **Preview.** Requires Windows x64 and the exact supported Underrail 1.3.1.2 build. The editor checks the executable before it copies anything. Native engine tests cover DOMINATING; a full campaign and clean storefront setup have not been verified.
+<p align="center">
+  <a href="https://github.com/larrythemobster/underrail-balance-editor/releases/download/v0.19-preview/UnderrailBalanceEditor-0.19-preview.zip"><strong>Download Windows ZIP</strong></a> ·
+  <a href="#getting-started">Getting started</a> ·
+  <a href="https://github.com/larrythemobster/underrail-balance-editor/releases/tag/v0.19-preview">Release notes</a>
+</p>
 
-![Character Progression in the Underrail Balance Editor](docs/editor-preview.png)
+<p align="center"><sub>0.19 preview · Windows x64 · Underrail 1.3.1.2</sub></p>
 
-## What you can change
+<p align="center">
+  <img src="docs/editor-preview.png" width="900" alt="Character Progression page with original point values and individual Customize and Reset controls">
+</p>
 
-| Page | Supported changes |
-| --- | --- |
-| [Character Progression](docs/progression.md) | Starting points, level-up rewards, award intervals, and allocation limits |
-| [Weapons](docs/firearm-rules.md) | Damage, attack and reload costs, critical stats, accuracy, and burst settings for supported weapons |
-| [Items](docs/item-catalog.md) | Individual weight, eligible trade values, and [predefined armor stats](docs/armor.md) |
-| [Crafting](docs/crafting-rules.md) | Recipe requirements, ingredient counts, output quantities, and selected quality effects |
-| [Merchants](docs/merchant-economy.md) | Individual and global prices, restock timing, currency, and purchase limits |
-| [Loot](docs/loot-generation.md) | Stack quantities for selected items in newly generated containers |
-| [Feats](docs/feat-rules.md) | Selected requirements, effects, and cooldowns |
-| [Psionics](docs/psionics.md) and [Gameplay](docs/fishing.md) | Psi costs, cooldowns, selected damage ranges, and fishing timing |
+## Keep the fights. Tune what gets in the way.
 
-## Get started
+Built for players who like DOMINATING's fights but would rather spend less time waiting for a merchant to restock. Change one setting or build a whole preset. Everything starts at the game's original values.
 
-1. Download the **Windows ZIP** from Releases, not GitHub's source archive. Extract the entire ZIP and open `UnderrailBalanceEditor.exe`.
-2. Choose **Prepare game copy**. Select your clean Underrail installation and a location with room for a second copy. Setup downloads the mod loader and leaves the original installation untouched.
-3. Choose **Play with changes** once with all settings at their defaults. When Underrail reaches the main menu, close it and choose **Reload settings** to load the item and recipe lists.
-4. Customize a setting, then choose **Save changes**. Restart the game to apply it. Use **Reset** to restore a setting, or **Play unmodded** to launch without the loader.
+- Set starting points, level-up rewards, and how often you earn attributes, feats, and specialization points.
+- Tune damage ranges, attack and reload costs, burst settings, and selected feat and psi effects. Weapon rules also apply to enemies using the same weapons.
+- Adjust item weight, trade value, armor protection, and recipe requirements or quantities.
+- Change prices, restock timing, cash, and purchase limits for individual merchants. Adjust selected loot stacks in newly generated containers.
 
-**Back up your saves.** The prepared copy may share the original game's save directory. Resetting settings does not undo spent character points, completed trades, or items already generated or crafted.
+The editor shows original values beside the settings you can change. Reset individual settings or export a preset to reuse later.
 
-## Build and test
+## Getting started
 
-See the [developer guide](docs/development.md) for the Windows build, test commands, and exact-build mapping rules. This repository and its releases do not include Underrail, its assets, or its saves.
+1. Back up your saves. Extract the **Windows ZIP** and open `UnderrailBalanceEditor.exe`.
+2. Click **Prepare game copy** and select your Underrail installation. Setup checks the exact executable and downloads the mod loader into a separate copy. Your original installation stays untouched.
+3. Click **Play with changes** once before customizing anything. At the main menu, close Underrail and click **Reload settings** to load the item and recipe lists.
+4. Enable the values you want to change, click **Save changes**, and launch with **Play with changes**.
+
+You need your own copy of the supported Underrail 1.3.1.2 build, internet access for setup, and room for a second copy of the game. The editor rejects other executable builds, even if the version number matches. See the [full setup guide](docs/client-guide.txt) for Steam setup and troubleshooting.
+
+## Playing unmodded
+
+Click **Play unmodded**, or launch your original copy normally. The editor does not edit save files, but both copies may use the same save folder. Use a separate test save. Turning the mod off does not undo points you've spent, trades you've made, or items the game has already generated.
+
+## Project links
+
+[Build and test](docs/development.md) · [Roadmap](docs/roadmap.md) · [Report a bug](https://github.com/larrythemobster/underrail-balance-editor/issues/new)
+
+Engine tests cover native DOMINATING calculations. A full campaign and first-time setup on a clean storefront installation still need testing.
