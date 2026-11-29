@@ -35,9 +35,18 @@ namespace UnderrailBalance.Plugin
         private readonly Dictionary<string, PistolSettings> sections =
             new Dictionary<string, PistolSettings>(StringComparer.Ordinal);
 
+        internal static string SubtypeFor(string family,char caliber)
+        {
+            var prefix=family.Split('.')[0];
+            return Families[prefix=="rifle"?"assaultRifle":prefix][caliber-'1'];
+        }
+        internal static IEnumerable<string> Variants()
+        {
+            foreach(var family in Models)foreach(char c in Compatible[family.Key])yield return "variant:"+family.Value+"@"+SubtypeFor(family.Key,c);
+        }
         internal static FirearmRules Read(Stream stream)
         {
-            if (stream.Length > 8192) throw new InvalidDataException("Firearm profile exceeds 8192 bytes.");
+            if (stream.Length > 32768) throw new InvalidDataException("Firearm profile exceeds 32768 bytes.");
             var result = new FirearmRules();
             var allowed = new HashSet<string>(StringComparer.Ordinal);
             foreach (var family in Families)
@@ -47,6 +56,7 @@ namespace UnderrailBalance.Plugin
             }
 
             foreach (var model in Models.Values) allowed.Add("model:" + model);
+            foreach(var family in Models) foreach(char c in Compatible[family.Key]) allowed.Add("variant:"+family.Value+"@"+SubtypeFor(family.Key,c));
 
             bool schema = false;
             string section = null;
@@ -76,7 +86,7 @@ namespace UnderrailBalance.Plugin
                     {
                         finish();
                         section = line.Substring(1, line.Length - 2);
-                        if (!allowed.Contains(section)) throw new InvalidDataException("Unsupported firearm selector: " + section);
+                        if (!allowed.Contains(section) && !NamedSelector.Valid(section)) throw new InvalidDataException("Unsupported firearm selector: " + section);
                         damage = ap = chance = bonus = precision = optimal = burstPrecision = burstRounds = reload = null;
                         continue;
                     }
@@ -131,14 +141,20 @@ namespace UnderrailBalance.Plugin
             get
             {
                 foreach (var key in sections.Keys)
-                    if (key.StartsWith("model:", StringComparison.Ordinal)) return true;
+                    if (key.StartsWith("model:", StringComparison.Ordinal) || key.StartsWith("variant:",StringComparison.Ordinal) || key.StartsWith("weapon:",StringComparison.Ordinal)) return true;
                 return false;
             }
         }
 
         internal PistolSettings ResolveModel(object subtype, string visualKey, string technicalId, PistolSettings fallback)
         {
-            // Predefined items have a technical ID; model rules target recipe definitions only.
+            if(subtype!=null && !string.IsNullOrEmpty(technicalId))
+            {
+                bool supported=false; foreach(var members in Families.Values) if(Array.IndexOf(members,subtype.ToString())>=0) supported=true;
+                if(supported && sections.TryGetValue(NamedSelector.Key(technicalId,visualKey),out var named)) return PistolSettings.Merge(named,fallback);
+                return fallback;
+            }
+            // Crafted model rules target recipe definitions only.
             if (subtype == null || !string.IsNullOrEmpty(technicalId) || string.IsNullOrEmpty(visualKey) || visualKey.Length > 64)
                 return fallback;
             var parts = visualKey.Split('.');
@@ -172,8 +188,10 @@ namespace UnderrailBalance.Plugin
                     previous = c;
                 }
             }
-            if (!sections.TryGetValue("model:" + name, out var specific)) return fallback;
-            return PistolSettings.Merge(specific, fallback);
+            sections.TryGetValue("model:" + name, out var specific);
+            sections.TryGetValue("variant:" + name+"@"+expected,out var variant);
+            if(specific==null && variant==null)return fallback;
+            return PistolSettings.Merge(variant,PistolSettings.Merge(specific,fallback));
         }
     }
 }

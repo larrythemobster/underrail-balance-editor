@@ -168,6 +168,8 @@ namespace UnderrailBalance.Testing
             if (command == "materials") return Materials();
             if (command == "melee") return Melee();
             if (command == "feats") return Feats();
+            if (command == "catalog") return WeaponCatalog();
+            if (command == "named") return NamedWeapons();
             if (command != "weapons" && command != "combat" && command != "stats" && command != "range" && command != "actions") return Error("Allowed commands: ping, weapons, combat, matrix, stats, range, actions, economy, restock, stock, loot, crafting, materials, melee, feats.");
             var results = new List<object>();
             foreach (var spec in new[] {
@@ -324,6 +326,76 @@ namespace UnderrailBalance.Testing
                 ripperMinLevel=T("ai8").GetProperty("MinimalLevel").GetValue(ripper,null),
                 shieldMinLevel=T("ai8").GetProperty("MinimalLevel").GetValue(shield,null),
                 expertiseDescription=M(T("b6t"),"at").Invoke(expertise,null),storedCap=T("b6t").GetField("a",BindingFlags.Static|BindingFlags.Public|BindingFlags.DeclaredOnly).GetValue(null),cases=cases,bonuses=bonuses});
+        }
+        private static string NamedWeapons()
+        {
+            var create=Map(0x06008903,"2230a9bcf0a95e8c3a1240312e5e019e83a57463edc021f1adc7995493823f6b","ez2","a");
+            var tip=Map(0x0600bef2,"be029b6012a5dd66323e7d15c8a04001554976be4cbf4089e09c6890138abc01","cq4","g");
+            var ap=Map(0x06009cb1,"eba0a4450e4fc07dd013c97560170509b89da1bde7ff52674f3045577686149d","dcu","av");
+            var weapons=new Dictionary<string,object>();
+            foreach(var path in new[]{"beretta99","beretta99_rf","balorshammer","supersteelcrowbar","tichromecrowbar","tungstencrowbar"})
+                weapons.Add(path,create.Invoke(null,new object[]{"Weapons\\"+path}));
+            weapons.Add("hawker5",MakeWeapon("ezh","PistolFrame1","5",false));
+            weapons.Add("hawker762",MakeWeapon("ezh","PistolFrame1","762",false));
+            weapons.Add("neoluger5",MakeWeapon("ezh","PistolFrame3","5",false));
+            var rows=new List<object>();
+            foreach(var pair in weapons)
+            {
+                var weapon=pair.Value;
+                var def=T("coh").GetProperty("Definition").GetValue(weapon,null);
+                Func<string> stored=()=>string.Join(" | ",((IList)game.ResolveMethod(0x06008973).Invoke(def,null)).Cast<object>().Select(x=>x.ToString()));
+                string raw=stored();
+                int rawAp=(int)game.ResolveMethod(0x0600898f).Invoke(def,null);
+                var actor=Activator.CreateInstance(T("efk"));
+                var defaults=(IDictionary)T("efk").GetProperty("DefaultWeapons").GetValue(actor,null);
+                foreach(var key in Enum.GetValues(defaults.GetType().GetGenericArguments()[0]))defaults[key]=weapon;
+                var offense=T("efk").GetProperty("Offense").GetValue(actor,null);
+                M(T("dcu"),"o").Invoke(offense,null);
+                int cost=(int)ap.Invoke(offense,null);
+                var body=Activator.CreateInstance(T("ecs"));
+                tip.Invoke(null,new[]{body,weapon,null});
+                if(stored()!=raw || (int)game.ResolveMethod(0x0600898f).Invoke(def,null)!=rawAp)
+                    throw new InvalidOperationException("Stored definition changed.");
+                rows.Add(new {name=pair.Key,storedDamage=raw,storedAp=rawAp,calculatedAp=cost,tooltip=M(T("ecs"),"a").Invoke(body,null)});
+            }
+            return Json(new {ok=true,suite="named",results=rows});
+        }
+        private static string WeaponCatalog()
+        {
+            var create=Map(0x06008903,"2230a9bcf0a95e8c3a1240312e5e019e83a57463edc021f1adc7995493823f6b","ez2","a");
+            var name=Map(0x060089da,"9cd3828324098c56dde2cbe6b6e18e99304a065b3ad09a6f8d1f455eb6cf080a","bk3","az");
+            var id=Map(0x060089e2,"fd07f583ce562732939acc7ca4bf71fde94f54d60d69ef0d5fa732243df7c8be","bk3","a5");
+            var visual=Map(0x060089de,"f2c628b39c5cbf77aac3565ff7a6980da3f8bf421b1b1fbb49bcd7c91ecee85f","bk3","a3");
+            var rows=new List<object>();var skipped=new List<string>();
+            Action<object,string,string> add=(weapon,path,model)=>{
+                if(weapon==null){skipped.Add(path);return;}
+                var def=T("coh").GetProperty("Definition").GetValue(weapon,null);
+                if(!T("bke").IsInstanceOfType(def)){skipped.Add(path);return;}
+                var subtype=game.ResolveMethod(0x06008963).Invoke(def,null);
+                if(subtype==null){skipped.Add(path);return;}
+                var raw=(IList)game.ResolveMethod(0x06008973).Invoke(def,null);
+                rows.Add(new {name=name.Invoke(def,null),id=id.Invoke(def,null),visual=visual.Invoke(def,null),path=path,model=model,subtype=subtype.ToString(),
+                    damage=string.Join(" | ",raw.Cast<object>().Select(x=>x.ToString())),ap=game.ResolveMethod(0x0600898f).Invoke(def,null),
+                    crit=game.ResolveMethod(0x06008980).Invoke(def,null),critBonus=game.ResolveMethod(0x06008982).Invoke(def,null),
+                    precision=game.ResolveMethod(0x06008993).Invoke(def,null),range=game.ResolveMethod(0x0600897a).Invoke(def,null),
+                    maxRange=game.ResolveMethod(0x06008978).Invoke(def,null),burst=game.ResolveMethod(0x06008995).Invoke(def,null),
+                    rounds=game.ResolveMethod(0x06008997).Invoke(def,null),reload=game.ResolveMethod(0x06008991).Invoke(def,null)});
+            };
+            var root=Path.Combine(Path.GetDirectoryName(Paths.ExecutablePath),"data","rules","items");
+            foreach(var file in Directory.GetFiles(Path.Combine(root,"weapons"),"*.item",SearchOption.AllDirectories).OrderBy(x=>x))
+            {
+                var path=file.Substring(root.Length+1);path=path.Substring(0,path.Length-5);
+                try{add(create.Invoke(null,new object[]{path}),path,null);}
+                catch(Exception e){skipped.Add(path+": "+e.GetBaseException().Message);}
+            }
+            foreach(var family in new[]{
+                new {Recipe="ezh",Frame="PistolFrame",Scope=false,Names=new[]{"Hawker","Hammerer","Neo Luger","Falchion"},Calibers=new[]{"5 762","762 9 44","5 9","762 9"}},
+                new {Recipe="d81",Frame="SmgFrame",Scope=false,Names=new[]{"Jaguar","Steel Cat","Jackrabbit","Impala"},Calibers=new[]{"5 762","762 86","5","5 762"}},
+                new {Recipe="dp",Frame="AssaultRifleFrame",Scope=false,Names=new[]{"Marauder","Huszar","Hornet","Chimera"},Calibers=new[]{"762 86","86 9","762 86 9","86 9"}},
+                new {Recipe="coo",Frame="SniperFrame",Scope=true,Names=new[]{"Corsair","Harbinger","Reaper","Spearhead"},Calibers=new[]{"762 86 127","86 127","762 86","762"}}})
+                for(int i=0;i<4;i++)foreach(var caliber in family.Calibers[i].Split(' '))
+                    add(MakeWeapon(family.Recipe,family.Frame+(i+1),caliber,family.Scope,40),null,family.Names[i]);
+            return Json(new {ok=true,suite="catalog",build="c76248ff1082ce852fbcec25349cd2e15a80696bcee3f1b7e1d74bb19daa8a7c",results=rows,skipped=skipped});
         }
         private static string Melee()
         {

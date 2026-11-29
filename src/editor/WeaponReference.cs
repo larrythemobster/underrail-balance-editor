@@ -1,0 +1,60 @@
+﻿using System.Text.Json;
+using System.Globalization;
+using UnderrailBalance.Plugin;
+
+namespace UnderrailBalance.Editor;
+
+internal sealed record WeaponReference(string name,string id,string visual,string model,string subtype,string damage,int ap,double crit,double critBonus,double precision,double range,double maxRange,double burst,int rounds,double reload)
+{
+    internal string Selector=>model!=null?"variant:"+model+"@"+subtype:NamedSelector.Key(id,visual);
+    internal bool Crafted=>model!=null;
+    internal string Value(Field f)=>f.Key switch
+    {
+        "damagePercent"=>damage,
+        "baseAttackAp"=>ap+" AP",
+        "criticalChance"=>Percent(crit),
+        "criticalDamageBonus"=>Percent(critBonus),
+        "precisionBonus"=>Percent(precision),
+        "optimalRangePercent"=>range.ToString("0.##",CultureInfo.InvariantCulture)+" tiles (max "+maxRange.ToString("0.##",CultureInfo.InvariantCulture)+")",
+        "burstPrecision"=>Percent(burst),
+        "extraBurstRounds"=>rounds.ToString(CultureInfo.InvariantCulture)+" rounds",
+        "reloadCostPercent"=>Percent(reload),
+        _=>""
+    };
+    internal int Initial(Field f)=>Math.Clamp(f.Key switch
+    {
+        "baseAttackAp"=>ap,"criticalChance"=>(int)Math.Round(crit*100),"criticalDamageBonus"=>(int)Math.Round(critBonus*100),
+        "precisionBonus"=>(int)Math.Round(precision*100),"burstPrecision"=>(int)Math.Round(burst*100),"extraBurstRounds"=>rounds,_=>100
+    },f.Min,f.Max);
+    private static string Percent(double value)=>(value*100).ToString("0.##",CultureInfo.InvariantCulture)+"%";
+}
+internal static class WeaponReferences
+{
+    private static Dictionary<string,WeaponReference> rows=new(StringComparer.Ordinal);
+    internal static WeaponReference Find(string section)=>rows.GetValueOrDefault(section);
+    internal static string[] Selectors(string id)=>rows.Values.Where(r=>!r.Crafted&&Supported(id,r.subtype)).OrderBy(r=>r.name,StringComparer.OrdinalIgnoreCase).Select(r=>r.Selector).ToArray();
+    private static bool Supported(string id,string subtype)=>id=="firearms"?
+        new[]{"Pistol_5","Pistol_762","Pistol_9","Pistol_44","Smg_5","Smg_762","Smg_86","AssaultRifle_762","AssaultRifle_86","AssaultRifle_9","Sniper_762","Sniper_86","Sniper_127"}.Contains(subtype):
+        id=="melee"&&MeleeRules.Families.Values.Any(a=>a.Contains(subtype));
+    internal static void Load(byte[] bytes)
+    {
+        var next=new Dictionary<string,WeaponReference>(StringComparer.Ordinal);
+        if(bytes!=null)
+        {
+            using var doc=JsonDocument.Parse(bytes);
+            var root=doc.RootElement;
+            if(!root.GetProperty("ok").GetBoolean()||root.GetProperty("suite").GetString()!="catalog"||
+                !string.Equals(root.GetProperty("build").GetString(),ProfileStore.SupportedHash,StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException("Weapon reference belongs to a different game build.");
+            foreach(var r in root.GetProperty("results").EnumerateArray())
+            {
+                var row=r.Deserialize<WeaponReference>();
+                if(row==null||(!Supported("firearms",row.subtype)&&!Supported("melee",row.subtype)))continue;
+                if(row.Crafted?!FirearmRules.Variants().Contains(row.Selector):!NamedSelector.Valid(row.Selector))continue;
+                if(string.IsNullOrWhiteSpace(row.name)||row.name.Length>200||!next.TryAdd(row.Selector,row))
+                    throw new InvalidDataException("Ambiguous weapon reference.");
+            }
+        }
+        rows=next;
+    }
+}

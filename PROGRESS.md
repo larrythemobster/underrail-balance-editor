@@ -306,3 +306,18 @@ combat tests. See docs/firearm-rules.md for config semantics and limitations.
 - Visual preview inspected. No game configuration or save writes
   during the read-only verification. Full release installation and
   gameplay validation remain outstanding.
+
+### Individual weapon editing checkpoint
+
+- Shared read plugin 0.8.0 supports exact named rules (technical ID
+  plus visual identifier) and crafted model/caliber overrides.
+- Local actual asset catalog: 89 supported named weapons (40 firearm,
+  49 melee) and 33 crafted firearm variants. Other weapon families
+  remain unsupported. No commercial catalog data committed.
+- Editor adds named and crafted caliber selection with original stats,
+  damage preview, and inherited values. Portable build and actual
+  named/variant control roundtrip passed.
+- Nine engine tooltip/AP cases and exact-assembly smoke passed;
+  original four saves hash-verified unchanged. Test game closed and
+  temporary profiles restored. Automated fresh-install catalog
+  generation and broad gameplay integration remain pending.

@@ -341,3 +341,50 @@ and reload/save/reload testing remain outstanding. Combined profile
 passed 594 deterministic damage/AP samples across 99 weapon variants
 and the existing critical damage checks; Jaguar/Marauder combined burst
 AP changed from 30/39 to 24/30. No magazine capacity changes are exposed.
+
+## Named weapons and crafted caliber variants (0.8.0)
+
+The shared runtime read patch now accepts these additional selectors:
+
+```ini
+[weapon:wep.beretta99@Weapon.Beretta99]
+damagePercent=150
+baseAttackAp=9
+criticalChance=25
+[variant:Hawker@Pistol_5]
+damagePercent=200
+baseAttackAp=7
+```
+
+Named rules use the exact technical ID plus visual identifier, compared
+ordinally. Three crowbar assets share a technical ID, so the visual
+identifier is required to distinguish them. Weapon rules are confined
+to the supported firearm or melee subtypes in the corresponding
+profile. Named definitions override subtype and category rules.
+Crafted variant rules override model, subtype and category per field.
+The shared read hooks do not edit the underlying definition. Existing
+profile syntax remains compatible; schema stays 1. Named-only profiles
+install the read patch even without any group settings. Firearm/melee
+file size limits are now 32 KiB.
+
+The native catalog command enumerated 141 weapon assets, obtained 126
+weapon definitions with subtypes, and generated all 33 supported
+crafted firearm/caliber pairs at quality 40 without optional upgrades.
+89 named definitions have supported subtypes and a usable exact
+identity (40 firearms, 49 melee). Unsupported families (crossbows,
+shotguns, energy/chemical firearms, heavy weapons, thrown weapons,
+natural/unarmed attacks) are not exposed by this feature. The local
+catalog is not committed or distributed as a game asset.
+
+Verified nine actual-engine cases under a combined group/model/variant/
+named profile. The regular Bieretta 99 and refurbished variant remain
+independently addressable; Super Steel Crowbar changes independently
+from TiChrome and Tungsten Crowbars despite the shared technical ID.
+5mm Hawker 11-19 -> 22-38, AP 16 -> 7; 7.62mm Hawker 11-28 -> 14-35,
+AP 20 -> 12 (inherits group and model). Neo Luger inherits the group.
+Balor's Hammer 100-200 -> 150-300, AP 30 -> 15. Named Bieretta 99
+critical chance 25% verified in native tooltip. All nine actual
+tooltip/AP comparisons passed, with unchanged raw definitions.
+Existing exact assembly and synthetic smoke checks passed. Actual
+damage execution and every named item/property combination have not
+been tested; no expanded family coverage claimed.

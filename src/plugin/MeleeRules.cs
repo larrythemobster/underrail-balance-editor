@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -19,7 +19,7 @@ namespace UnderrailBalance.Plugin
         private readonly Dictionary<string,PistolSettings> sections=new Dictionary<string,PistolSettings>(StringComparer.Ordinal);
         internal static MeleeRules Read(Stream stream)
         {
-            if(stream.Length>4096)throw new InvalidDataException("Melee profile exceeds 4096 bytes.");
+            if(stream.Length>32768)throw new InvalidDataException("Melee profile exceeds 32768 bytes.");
             var profile=new MeleeRules();
             var allowed=new HashSet<string>(StringComparer.Ordinal);
             foreach(var family in Families)
@@ -52,7 +52,7 @@ namespace UnderrailBalance.Plugin
                     {
                         finish();
                         section=line.Substring(1,line.Length-2);
-                        if(!allowed.Contains(section))throw new InvalidDataException("Unsupported melee selector: "+section);
+                        if(!allowed.Contains(section) && !NamedSelector.Valid(section))throw new InvalidDataException("Unsupported melee selector: "+section);
                         damage=ap=null;continue;
                     }
                     int pos=line.IndexOf('='),value;
@@ -68,6 +68,13 @@ namespace UnderrailBalance.Plugin
             }
             if(!schema)throw new InvalidDataException("Missing melee schema.");
             finish();return profile;
+        }
+        internal bool HasNamed {get {foreach(var key in sections.Keys)if(key.StartsWith("weapon:",StringComparison.Ordinal))return true;return false;}}
+        internal PistolSettings ResolveNamed(object subtype,string id,string visual,PistolSettings fallback)
+        {
+            if(subtype==null || string.IsNullOrEmpty(id))return fallback;
+            foreach(var family in Families.Values)if(Array.IndexOf(family,subtype.ToString())>=0 && sections.TryGetValue(NamedSelector.Key(id,visual),out var rule))return PistolSettings.Merge(rule,fallback);
+            return fallback;
         }
         internal Dictionary<object,PistolSettings> Bind(Type enumType)
         {

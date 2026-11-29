@@ -51,7 +51,7 @@ namespace WeaponModFixture
             Invalid(header + "[category:pistol]\nbaseAttackAp=51");
             Invalid(header + "[category:pistol]\nbaseAttackAp=0");
             Invalid(header + "[category:pistol]\nunknown=12");
-            Invalid(header + new string('#', 8192));
+            Invalid(header + new string('#', 32768));
             var profile = Parse(header + "[category:pistol]\nbaseAttackAp=14\n[subtype:Pistol_5]\ndamagePercent=125\n[model:Hawker]\ndamagePercent=150\n[model:Reaper]\nbaseAttackAp=27\n");
             var inherited = profile.Bind(typeof(FirearmSubtype))[FirearmSubtype.Pistol_5];
             Check(profile.HasModels, "Model profile");
@@ -76,6 +76,14 @@ namespace WeaponModFixture
             Invalid(header+"[category:pistol]\nprecisionBonus=-101");
             Invalid(header+"[category:pistol]\noptimalRangePercent=24"); Invalid(header+"[category:pistol]\noptimalRangePercent=301");
             Invalid(header+"[category:pistol]\nburstPrecision=101"); Invalid(header+"[category:pistol]\nextraBurstRounds=-1"); Invalid(header+"[category:pistol]\nextraBurstRounds=11"); Invalid(header+"[category:pistol]\nreloadCostPercent=0");
+            var exact=Parse(header+"[category:pistol]\ndamagePercent=125\n[model:Hawker]\nbaseAttackAp=12\n[variant:Hawker@Pistol_5]\nbaseAttackAp=7\n[weapon:example@Weapons.1]\ndamagePercent=200");
+            var baseRule=exact.Bind(typeof(FirearmSubtype))[FirearmSubtype.Pistol_5];
+            Check(exact.ResolveModel(FirearmSubtype.Pistol_5,"pistol.1.1",null,baseRule).BaseAttackAp==7,"Variant override");
+            Check(exact.ResolveModel(FirearmSubtype.Pistol_762,"pistol.1.2",null,baseRule).BaseAttackAp==12,"Other caliber inherits model");
+            Check(exact.ResolveModel(FirearmSubtype.Pistol_5,"Weapons.1","example",baseRule).DamagePercent==200,"Named override");
+            Check(ReferenceEquals(baseRule,exact.ResolveModel(FirearmSubtype.Pistol_5,"Weapons.2","example",baseRule)),"Named visual isolation");
+            Invalid(header+"[variant:Hawker@Pistol_44]\nbaseAttackAp=7");
+            Invalid(header+"[weapon:bad/id@Weapons.1]\nbaseAttackAp=7");
             Console.WriteLine("FirearmRuleFixture passed");
         }
     }

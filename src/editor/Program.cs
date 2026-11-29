@@ -24,8 +24,22 @@ internal static class Program
                 foreach(var panel in Catalog.Panels)
                     if(!ProfileStore.Equal(before[panel.FileName],roundtrip[panel.FileName]))
                         throw new InvalidDataException("Loaded profile differs: "+panel.FileName);
+                foreach(var panel in Catalog.Panels.Where(p=>p.Sectioned))
+                {
+                    var named=panel.Selectors.FirstOrDefault(x=>x.StartsWith("weapon:"));
+                    if(named!=null)
+                    {
+                        if(WeaponReferences.Find(named)==null)throw new InvalidDataException("Missing weapon reference.");
+                        form.TestControl(panel.Id,named,"damagePercent",125);
+                        var selected=ProfileCodec.Decode(panel,form.TestCollect()[panel.FileName]);
+                        if(selected[(named,"damagePercent")]!="125")throw new InvalidDataException("Named weapon UI roundtrip failed.");
+                    }
+                }
+                form.TestControl("firearms","variant:Hawker@Pistol_5","baseAttackAp",7);
+                var firearms=Catalog.Panels.Single(p=>p.Id=="firearms");
+                if(ProfileCodec.Decode(firearms,form.TestCollect()[firearms.FileName])[("variant:Hawker@Pistol_5","baseAttackAp")]!="7")throw new InvalidDataException("Variant UI roundtrip failed.");
                 store.CheckCurrent(before);
-                File.WriteAllText(args[2],"PASS: supported executable, staged loader, six profile pages, exact existing profile roundtrip; no writes.");
+                File.WriteAllText(args[2],"PASS: supported executable, staged loader, six profile pages, exact existing profile roundtrip, named/variant controls; no writes.");
                 return 0;
             }
             catch(Exception error){File.WriteAllText(args[2],error.ToString());return 1;}

@@ -299,3 +299,17 @@ Seven detached eligibility cases per profile; native requirement text
 and minimum-level calculation. Expertise with/without feat across
 four levels and both attack types (32 attack calculations total).
 Combined melee and firearm regression passed. No loaded world used.
+
+## Exact named/variant weapon regression
+
+    ./tests/engine-test.ps1 catalog -ReportPath local-weapon-catalog.json
+    ./tests/engine-test.ps1 named -ReportPath named.json
+    ./tests/verify-engine-named.ps1 -Vanilla vanilla-named.json -Modified modified-named.json
+
+Catalog uses actual assets and null-actor Q40 recipes, reports raw
+definition stats (not patched tooltip values). Named test uses six
+actual named weapons and three crafted variants; profile in
+firearm-rules.md documents example selectors. Test profile uses
+pistol damage 125%, Hawker AP 12, 5mm Hawker damage 200%/AP7,
+Bieretta 99 damage 150%/AP9/crit25%, Balor's Hammer damage 150%/AP15,
+Super Steel Crowbar damage 200%/AP8. All nine comparisons passed.

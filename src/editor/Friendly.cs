@@ -1,9 +1,16 @@
-﻿namespace UnderrailBalance.Editor;
+namespace UnderrailBalance.Editor;
 
 internal static class Friendly
 {
     internal static string Name(string selector)
     {
+        var reference=WeaponReferences.Find(selector);
+        if(reference!=null)return reference.name+(reference.Crafted?" (crafted)":"");
+        if(selector.StartsWith("variant:"))
+        {
+            var variant=selector[8..].Split('@');
+            return variant[0]+" — "+Name("subtype:"+variant[1]);
+        }
         if(selector.StartsWith("model:"))return selector[6..]+" (crafted model)";
         var key=selector.Split(':')[1];
         if(selector.StartsWith("category:"))return key switch
@@ -25,6 +32,9 @@ internal static class Friendly
     internal static string Group(string section)
     {
         if(section.StartsWith("category:"))return "";
+        var reference=WeaponReferences.Find(section);
+        if(reference!=null)return Group("subtype:"+reference.subtype);
+        if(section.StartsWith("variant:"))return Group("subtype:"+section.Split('@')[1]);
         var key=section.Split(':')[1];
         if(section.StartsWith("model:"))
         {

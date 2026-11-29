@@ -48,13 +48,20 @@ internal sealed class ProfileStore
             foreach(var p in Process.GetProcessesByName(name))
                 using(p)throw new InvalidOperationException("Close Underrail and its modded launcher before writing profiles.");
     }
+    internal byte[] ReadWeaponReference()
+    {
+        var path=Safe(Path.Combine(Config,"underrailbalance.weapon-catalog.json"));
+        if(!File.Exists(path))return null;
+        if(new FileInfo(path).Length>524288)throw new InvalidDataException("Weapon reference is too large.");
+        return File.ReadAllBytes(path);
+    }
     internal Dictionary<string,byte[]> Snapshot()
     {
         ValidateTarget();
         return Names.ToDictionary(n=>n,n=>{
             var path=Safe(Path.Combine(Config,n));
             if(!File.Exists(path))return null;
-            if(new FileInfo(path).Length>16384)throw new InvalidDataException("Unexpected oversized profile: "+n);
+            if(new FileInfo(path).Length>32768)throw new InvalidDataException("Unexpected oversized profile: "+n);
             return File.ReadAllBytes(path);
         },StringComparer.Ordinal);
     }
