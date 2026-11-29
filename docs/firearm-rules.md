@@ -268,3 +268,38 @@ Hawker 38, Jaguar 60, Marauder 123, Reaper 294. Tests are detached engine
 calculations, not full world actions. Maximum range is intentionally not
 exposed: assembly review found numerous targeting, action, movement and
 AI reads plus crafting reads, which need separate classification.
+
+## Reload, burst and magazine follow-up (assembly research only)
+
+The following methods were identified in the mapped game assembly. These
+are candidates, not implemented settings or engine-tested features.
+
+| Definition getter | Token | Serialized field | Reviewed consumers |
+|---|---|---|---|
+| bke.r (reload multiplier) | 06008991 | WI:RAC | cq4.g (2), a6u.cl (4) |
+| bke.s (burst precision) | 06008995 | WI:BP | cq4.g (4), c91.a (1), d54.a (1) |
+| bke.d (extra burst rounds) | 06008997 | WI:EB | cq4.g (4), c91.c (2), d54.a (2) |
+| bke.f (magazine capacity) | inspect separately | WI:M | loading, capacity and crafting paths |
+
+- Normal burst penalty c91.a (0600B200) and pistol burst penalty d54.a
+  (060083F0) compute clamp(distance / maximum range, .15, .75), subtract
+  burst precision, then clamp to .05..95 (fractional .05..0.95).
+- Normal burst count c91.c (0600B201) starts at five rounds, incorporates
+  feat, specialization, weapon and status-effect bonuses, and floors
+  the result at one. Pistol burst d54.a (060083F2) has a different base
+  and only adds positive weapon extra-round values. Its semantics must
+  not be conflated with normal burst. Shotgun burst uses separate paths.
+- a6u.cl (0600BCAC) reads reload multiplier for explicit weapon and
+  actor/current-weapon targets. Preserve actor and ammo modifiers.
+  This is distinct from a6u.te; trace the inherited action cost/time
+  consumers before choosing a public setting name or claiming AP effects.
+  Reload-current dg4 and reload-explicit a4o use as3.v for base costs.
+- eoj(efk, object, object) implements cnm and can supply a detached actor,
+  item and target to action calculations for runner validation.
+- Magazine capacity is serialized separately from loaded rounds; testing
+  must cover loading/unloading, reverting capacity with a full magazine,
+  and save/reload. Do not simply modify the stored definition.
+
+Next implementation: scoped burst read sites, actual engine penalty/count
+comparison using detached contexts, and ammo/AP integration checks.
+No new runtime patches were installed for these findings.
