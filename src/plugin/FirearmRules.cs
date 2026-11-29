@@ -50,13 +50,13 @@ namespace UnderrailBalance.Plugin
 
             bool schema = false;
             string section = null;
-            int? damage = null, ap = null, chance = null, bonus = null, precision = null, optimal = null;
+            int? damage = null, ap = null, chance = null, bonus = null, precision = null, optimal = null, burstPrecision = null, burstRounds = null, reload = null;
             Action finish = () =>
             {
                 if (section == null) return;
-                if (!new PistolSettings(damage, ap, chance, bonus, precision, optimal).Any) throw new InvalidDataException("Empty firearm section: " + section);
+                if (!new PistolSettings(damage, ap, chance, bonus, precision, optimal, burstPrecision, burstRounds, reload).Any) throw new InvalidDataException("Empty firearm section: " + section);
                 if (result.sections.ContainsKey(section)) throw new InvalidDataException("Duplicate firearm section: " + section);
-                result.sections.Add(section, new PistolSettings(damage, ap, chance, bonus, precision, optimal));
+                result.sections.Add(section, new PistolSettings(damage, ap, chance, bonus, precision, optimal, burstPrecision, burstRounds, reload));
             };
 
             using (var reader = new StreamReader(stream))
@@ -77,7 +77,7 @@ namespace UnderrailBalance.Plugin
                         finish();
                         section = line.Substring(1, line.Length - 2);
                         if (!allowed.Contains(section)) throw new InvalidDataException("Unsupported firearm selector: " + section);
-                        damage = ap = chance = bonus = precision = optimal = null;
+                        damage = ap = chance = bonus = precision = optimal = burstPrecision = burstRounds = reload = null;
                         continue;
                     }
                     int pos = line.IndexOf('=');
@@ -93,6 +93,9 @@ namespace UnderrailBalance.Plugin
                         case "criticalDamageBonus" when !bonus.HasValue && value >= 0 && value <= 500: bonus = value; break;
                         case "precisionBonus" when !precision.HasValue && value >= -100 && value <= 100: precision = value; break;
                         case "optimalRangePercent" when !optimal.HasValue && value >= 25 && value <= 300: optimal = value; break;
+                        case "burstPrecision" when !burstPrecision.HasValue && value >= -100 && value <= 100: burstPrecision = value; break;
+                        case "extraBurstRounds" when !burstRounds.HasValue && value >= 0 && value <= 10: burstRounds = value; break;
+                        case "reloadCostPercent" when !reload.HasValue && value >= 25 && value <= 300: reload = value; break;
                         default: throw new InvalidDataException("Unknown, duplicate or out-of-range firearm setting: " + line);
                     }
                 }
@@ -121,7 +124,7 @@ namespace UnderrailBalance.Plugin
             return bound;
         }
 
-        internal bool HasExtra { get { foreach (var rule in sections.Values) if (rule.CriticalChance.HasValue || rule.CriticalBonus.HasValue || rule.PrecisionBonus.HasValue || rule.OptimalRangePercent.HasValue) return true; return false; } }
+        internal bool HasExtra { get { foreach (var rule in sections.Values) if (rule.CriticalChance.HasValue || rule.CriticalBonus.HasValue || rule.PrecisionBonus.HasValue || rule.OptimalRangePercent.HasValue || rule.BurstPrecision.HasValue || rule.ExtraBurstRounds.HasValue || rule.ReloadCostPercent.HasValue) return true; return false; } }
 
         internal bool HasModels
         {

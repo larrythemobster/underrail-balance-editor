@@ -10,18 +10,23 @@ namespace UnderrailBalance.Plugin
     // Separate reviewed call sites; never change the serialized weapon or offense cache.
     internal static class FirearmExtraPatch
     {
-        private static MethodInfo chance, bonus, precision, cachedChance, cachedBonus, optimalRange, maximumRange, currentWeapon, definition;
+        private static MethodInfo chance, bonus, precision, cachedChance, cachedBonus, optimalRange, burstPrecision, extraBurstRounds, reloadCost, maximumRange, currentWeapon, definition;
         private static readonly Dictionary<MethodBase, int[]> Sites = new Dictionary<MethodBase, int[]>();
-        private static readonly string[] Replacements = { "Chance", "Bonus", "Precision", "CachedChance", "CachedBonus", "OptimalRange" };
+        private static readonly string[] Replacements = { "Chance", "Bonus", "Precision", "CachedChance", "CachedBonus", "OptimalRange", "BurstPrecision", "ExtraBurstRounds", "ReloadCost" };
         internal static void Install(Harmony harmony, MethodInfo[] getters, MethodInfo current, MethodInfo typedDefinition, MethodInfo maxRange,
-            MethodInfo tooltip, MethodInfo melee, MethodInfo ranged, MethodInfo accuracy)
+            MethodInfo tooltip, MethodInfo melee, MethodInfo ranged, MethodInfo accuracy, MethodInfo normalBurstPrecision, MethodInfo pistolBurstPrecision, MethodInfo normalBurstRounds, MethodInfo pistolBurstRounds, MethodInfo reloadAction)
         {
-            chance=getters[0]; bonus=getters[1]; precision=getters[2]; cachedChance=getters[3]; cachedBonus=getters[4]; optimalRange=getters[5]; maximumRange=maxRange;
+            chance=getters[0]; bonus=getters[1]; precision=getters[2]; cachedChance=getters[3]; cachedBonus=getters[4]; optimalRange=getters[5]; maximumRange=maxRange; burstPrecision=getters[6]; extraBurstRounds=getters[7]; reloadCost=getters[8];
             currentWeapon=current; definition=typedDefinition;
-            Sites.Add(tooltip,new[]{1,1,4,0,0,3});
-            Sites.Add(melee,new[]{1,1,0,1,1,0});
-            Sites.Add(ranged,new[]{1,1,0,1,1,0});
-            Sites.Add(accuracy,new[]{0,0,2,0,0,2});
+            Sites.Add(tooltip,new[]{1,1,4,0,0,3,4,4,2});
+            Sites.Add(melee,new[]{1,1,0,1,1,0,0,0,0});
+            Sites.Add(ranged,new[]{1,1,0,1,1,0,0,0,0});
+            Sites.Add(accuracy,new[]{0,0,2,0,0,2,0,0,0});
+            Sites.Add(normalBurstPrecision,new[]{0,0,0,0,0,0,1,0,0});
+            Sites.Add(pistolBurstPrecision,new[]{0,0,0,0,0,0,1,0,0});
+            Sites.Add(normalBurstRounds,new[]{0,0,0,0,0,0,0,2,0});
+            Sites.Add(pistolBurstRounds,new[]{0,0,0,0,0,0,0,2,0});
+            Sites.Add(reloadAction,new[]{0,0,0,0,0,0,0,0,4});
             try
             {
                 foreach(var site in Sites.Keys)
@@ -37,8 +42,8 @@ namespace UnderrailBalance.Plugin
         }
         private static IEnumerable<CodeInstruction> Rewrite(IEnumerable<CodeInstruction> instructions, MethodBase original)
         {
-            var getters=new[]{chance,bonus,precision,cachedChance,cachedBonus,optimalRange};
-            var count=new int[6];
+            var getters=new[]{chance,bonus,precision,cachedChance,cachedBonus,optimalRange,burstPrecision,extraBurstRounds,reloadCost};
+            var count=new int[9];
             var output=new List<CodeInstruction>();
             foreach(var instruction in instructions)
             {
@@ -70,6 +75,10 @@ namespace UnderrailBalance.Plugin
             if (max <= 0 || float.IsNaN(max) || float.IsInfinity(max)) return original;
             return Math.Min(max, Math.Max(0.25f, (original > 0 ? original : max) * percent.Value / 100f));
         }
+
+        private static double BurstPrecision(object obj) => PistolReadPatch.RuleFor(obj)?.BurstPrecision / 100.0 ?? Value(burstPrecision,obj);
+        private static int ExtraBurstRounds(object obj) => PistolReadPatch.RuleFor(obj)?.ExtraBurstRounds ?? (int)extraBurstRounds.Invoke(obj,null);
+        private static double ReloadCost(object obj) => PistolReadPatch.RuleFor(obj)?.ReloadCostPercent / 100.0 ?? Value(reloadCost,obj);
 
         private static object ActiveDefinition(object offense)
         {
