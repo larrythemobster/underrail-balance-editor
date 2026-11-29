@@ -160,7 +160,7 @@ namespace UnderrailBalance.Testing
         {
             if (command == "ping") return Json(new { ok = true, suite = "ping", ticks = ticks, thread = Thread.CurrentThread.ManagedThreadId });
             if (command == "matrix") return Matrix();
-            if (command != "weapons" && command != "combat" && command != "stats" && command != "range") return Error("Allowed commands: ping, weapons, combat, matrix, stats, range.");
+            if (command != "weapons" && command != "combat" && command != "stats" && command != "range" && command != "actions") return Error("Allowed commands: ping, weapons, combat, matrix, stats, range, actions.");
             var results = new List<object>();
             foreach (var spec in new[] {
                 new { Model = "Hawker", Recipe = "ezh", Frame = "PistolFrame1", Caliber = "5", Scope = false },
@@ -177,7 +177,7 @@ namespace UnderrailBalance.Testing
                 Map(0x0600bef2, "be029b6012a5dd66323e7d15c8a04001554976be4cbf4089e09c6890138abc01", "cq4", "g")
                     .Invoke(null, new[] { text, weapon, null });
                 var tooltip = (string)M(T("ecs"), "a").Invoke(text, null);
-                object combat = command == "combat" ? Combat(weapon, spec.Caliber) : command == "stats" ? Stats(weapon, spec.Caliber) : command == "range" ? RangeStats(weapon,spec.Caliber) : null;
+                object combat = command == "combat" ? Combat(weapon, spec.Caliber) : command == "stats" ? Stats(weapon, spec.Caliber) : command == "range" ? RangeStats(weapon,spec.Caliber) : command == "actions" ? ActionStats(weapon,spec.Model) : null;
                 if (raw[0].ToString() != stored || (int)game.ResolveMethod(0x0600898f).Invoke(def, null) != ap)
                     throw new InvalidOperationException("Stored definition changed: " + spec.Model);
                 results.Add(new { model = spec.Model, storedDamage = stored, storedAp = ap,
@@ -237,6 +237,46 @@ namespace UnderrailBalance.Testing
             var weapon = Map(0x060097b1, "16704c78fb7936cc54949e05af1117efd9abd8f3ac69b1cae646186478f197da", "cfe", "a").Invoke(output, null);
             if (weapon == null) throw new InvalidOperationException("Recipe did not create weapon.");
             return weapon;
+        }
+
+        private static object ActionStats(object weapon, string model)
+        {
+            var def=T("coh").GetProperty("Definition").GetValue(weapon,null);
+            var entity=Activator.CreateInstance(T("c5x"));
+            var aspect=Activator.CreateInstance(T("amc"),new[]{entity});
+            var accessor=T("c5x").GetField("h",BindingFlags.Public|BindingFlags.Instance|BindingFlags.DeclaredOnly).GetValue(entity);
+            accessor.GetType().GetField("b").SetValue(accessor,aspect);
+            var actor=M(T("amc"),"aa").Invoke(aspect,null);
+            var offense=T("efk").GetProperty("Offense").GetValue(actor,null);
+            var defaults=(IDictionary)T("efk").GetProperty("DefaultWeapons").GetValue(actor,null);
+            foreach(var key in Enum.GetValues(defaults.GetType().GetGenericArguments()[0])) defaults[key]=weapon;
+            M(T("dcu"),"o").Invoke(offense,null);
+            M(T("dcu"),"i",typeof(double)).Invoke(offense,new object[]{1.0});
+            var ctx=Activator.CreateInstance(T("eoj"),new object[]{actor,weapon,weapon});
+            var explicitReload=Activator.CreateInstance(T("a4o"));
+            var reloadAp=M(T("c3n"),"afh",T("cnm"));
+            var rawPrecision=(double)game.ResolveMethod(0x06008995).Invoke(def,null);
+            var rawRounds=(int)game.ResolveMethod(0x06008997).Invoke(def,null);
+            var rawReload=(double)game.ResolveMethod(0x06008991).Invoke(def,null);
+            var reload=reloadAp.Invoke(explicitReload,new[]{ctx});
+            var current=Activator.CreateInstance(T("dg4"));
+            var currentCtx=Activator.CreateInstance(T("eoj"),new object[]{actor,weapon,entity});
+            var currentReload=reloadAp.Invoke(current,new[]{currentCtx});
+            object burst=null;
+            if(model!="Reaper")
+            {
+                bool pistol=model=="Hawker";
+                var penalty=Map(pistol?0x060083f0:0x0600b200,"0d8a88bcae5b775cf0df45222666b04135f684915e4676c7582d8b20d9df57af",pistol?"d54":"c91","a");
+                var count=pistol?Map(0x060083f2,"65bd16017bd38e74a14d6f217ad3376d025faedb25643dfc94335c8a76e8ca85","d54","a"):Map(0x0600b201,"18f66ea076cd21bc1902fdd24f96830028df100d2a8f428d463c58b158cb2203","c91","c");
+                var action=Activator.CreateInstance(T(pistol?"d54":"c91"));
+                var distance=(double)(float)game.ResolveMethod(0x06008978).Invoke(def,null)/2;
+                burst=new { rounds=count.Invoke(null,new[]{ctx}), penalty=penalty.Invoke(null,new[]{(object)distance,def}), distance=distance, ap=reloadAp.Invoke(action,new[]{ctx}), scaledActionCost=M(T("ehl"),"s",T("cnm")).Invoke(action,new[]{ctx}) };
+            }
+            if((double)game.ResolveMethod(0x06008995).Invoke(def,null)!=rawPrecision ||
+                (int)game.ResolveMethod(0x06008997).Invoke(def,null)!=rawRounds ||
+                (double)game.ResolveMethod(0x06008991).Invoke(def,null)!=rawReload)
+                throw new InvalidOperationException("Stored action definition changed.");
+            return new {rawPrecision=rawPrecision,rawRounds=rawRounds,rawReload=rawReload,reloadAp=reload,currentReloadAp=currentReload,burst=burst};
         }
 
         private static object RangeStats(object weapon,string caliber)

@@ -303,3 +303,41 @@ are candidates, not implemented settings or engine-tested features.
 Next implementation: scoped burst read sites, actual engine penalty/count
 comparison using detached contexts, and ammo/AP integration checks.
 No new runtime patches were installed for these findings.
+
+## Burst and reload rules (0.6.0)
+
+Three additional optional per-field overrides use the same selector
+precedence:
+- burstPrecision: -100..100, absolute percentage-point weapon burst
+  precision, not final hit chance. The engine retains its penalty caps.
+- extraBurstRounds: 0..10, absolute weapon extra-round property. This
+  is NOT the total burst count; feats/status effects and attack-specific
+  base rounds remain intact. Does not grant the burst ability.
+- reloadCostPercent: 25..300, absolute multiplier of the base weapon
+  reload cost. The engine retains actor/ammo multipliers and rounding.
+
+Runtime-only reads at the mapped normal burst and pistol burst
+calculation sites, reload action multiplier, and weapon tooltip.
+Shotgun burst is outside the currently supported firearm families.
+Reload action c3n.afh uses hi * cl; both explicit-weapon and current-
+weapon reload were verified with detached contexts. The latter uses a
+detached c5x/amc actor wrapper and does not attach it to the world.
+No weapon definition fields are modified.
+
+Q40 controlled engine comparison:
+
+| Model | Burst precision | Extra rounds | Burst count | Penalty at half max range | Reload multiplier | Reload AP (both routes) |
+|---|---|---|---|---|---|---|
+| Hawker | +20% | 2 | 3 -> 5 | .50 -> .30 | 50% | 15 -> 8 |
+| Jaguar | -15% | 3 | 5 -> 8 | .50 -> .65 | 150% | 15 -> 22 |
+| Marauder | +30% | 1 | 5 -> 6 | .50 -> .20 | 80% | 15 -> 12 |
+| Reaper | unchanged | unchanged | not applicable | not applicable | 200% | 15 -> 30 |
+
+Pistol burst numbers exercise the capability calculator, not proof the
+character has that capability unlocked. Both reload routes agree. The
+test runner also checks the scaled action-resource value, not an actual
+ammunition deduction. Full action execution, ammunition consumption,
+and reload/save/reload testing remain outstanding. Combined profile
+passed 594 deterministic damage/AP samples across 99 weapon variants
+and the existing critical damage checks; Jaguar/Marauder combined burst
+AP changed from 30/39 to 24/30. No magazine capacity changes are exposed.

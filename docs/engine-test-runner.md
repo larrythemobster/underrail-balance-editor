@@ -180,3 +180,19 @@ unchanged. The comparator checks the documented test profile, including
 maximum-range clamping, the original range-factor floor, and tooltip
 consistency. All four cases passed. The full damage/AP matrix and
 critical calculations also passed with all six fields combined.
+
+## Burst/reload regression suite
+
+Run the schema-only modern profile for baseline and the action-only
+profile described in firearm-rules.md for modified:
+
+```powershell
+./tests/engine-test.ps1 actions -ReportPath actions.json
+./tests/verify-engine-actions.ps1 -Vanilla vanilla-actions.json -Modified modified-actions.json
+```
+
+All four models passed both reload paths, three burst cases, tooltip
+and stored-field comparison. The combined profile also passed the
+matrix and critical calculations. The action suite requires the main
+menu to be fully initialized (early requests can fail in the tooltip
+font subsystem; retry once UI initialization is complete).

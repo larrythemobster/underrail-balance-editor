@@ -171,3 +171,15 @@ combat tests. See docs/firearm-rules.md for config semantics and limitations.
 - Reload multiplier path must be distinguished from base action AP;
   magazine capacity requires loaded-round and rollback validation.
 - No additional runtime settings enabled in this research checkpoint.
+
+### Phase 2 checkpoint: burst/reload rules
+
+- Plugin 0.6.0: burstPrecision, extraBurstRounds, reloadCostPercent.
+- Real engine action-calculator comparison passed 4 models / 2 reload
+  paths / 3 burst cases. Both reload routes agree; tooltip and raw
+  definition checks passed. Does not unlock capabilities.
+- All nine properties combined: 594/594 deterministic damage/AP
+  samples, four direct/cached critical cases and burst AP checks passed.
+- Zero build warnings/errors. Exact assembly smoke passed.
+- Actual firing/reloading, ammunition deduction and save/reload remain
+  outstanding. Capacity and maximum range intentionally not exposed.

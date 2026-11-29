@@ -67,14 +67,15 @@ namespace WeaponModFixture
             Check(profile.ResolveModel(FirearmSubtype.Sniper_86, "sniper.3.2.4", null, null) == null, "Unknown scope");
             Invalid(header + "[model:Unknown]\nbaseAttackAp=12");
             Invalid(header + "[model:Hawker]\nbaseAttackAp=12\n[model:Hawker]\ndamagePercent=120");
-            var extra = Parse(header + "[category:pistol]\ncriticalChance=25\ncriticalDamageBonus=200\nprecisionBonus=-15\noptimalRangePercent=150\n[model:Hawker]\ncriticalChance=0\n");
+            var extra = Parse(header + "[category:pistol]\ncriticalChance=25\ncriticalDamageBonus=200\nprecisionBonus=-15\noptimalRangePercent=150\nburstPrecision=20\nextraBurstRounds=3\nreloadCostPercent=75\n[model:Hawker]\ncriticalChance=0\n");
             var commonExtra=extra.Bind(typeof(FirearmSubtype))[FirearmSubtype.Pistol_5];
             var modelExtra=extra.ResolveModel(FirearmSubtype.Pistol_5,"pistol.1.1",null,commonExtra);
-            Check(modelExtra.CriticalChance==0 && modelExtra.CriticalBonus==200 && modelExtra.PrecisionBonus==-15 && modelExtra.OptimalRangePercent==150,"Extra stat inheritance");
+            Check(modelExtra.CriticalChance==0 && modelExtra.CriticalBonus==200 && modelExtra.PrecisionBonus==-15 && modelExtra.OptimalRangePercent==150 && modelExtra.BurstPrecision==20 && modelExtra.ExtraBurstRounds==3 && modelExtra.ReloadCostPercent==75,"Extra stat inheritance");
             Invalid(header+"[category:pistol]\ncriticalChance=101");
             Invalid(header+"[category:pistol]\ncriticalDamageBonus=-1");
             Invalid(header+"[category:pistol]\nprecisionBonus=-101");
             Invalid(header+"[category:pistol]\noptimalRangePercent=24"); Invalid(header+"[category:pistol]\noptimalRangePercent=301");
+            Invalid(header+"[category:pistol]\nburstPrecision=101"); Invalid(header+"[category:pistol]\nextraBurstRounds=-1"); Invalid(header+"[category:pistol]\nextraBurstRounds=11"); Invalid(header+"[category:pistol]\nreloadCostPercent=0");
             Console.WriteLine("FirearmRuleFixture passed");
         }
     }

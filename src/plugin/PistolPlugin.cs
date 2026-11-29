@@ -7,7 +7,7 @@ using BepInEx.NET.Common;
 
 namespace UnderrailBalance.Plugin
 {
-    [BepInPlugin("underrailbalance.pistol", "Underrail Balance: Firearm Rules", "0.5.0")]
+    [BepInPlugin("underrailbalance.pistol", "Underrail Balance: Firearm Rules", "0.6.0")]
     public sealed class PistolPlugin : BasePlugin
     {
         public override void Load()
@@ -64,11 +64,19 @@ namespace UnderrailBalance.Plugin
                         Map(module,0x06008993,"55dc91ada69a64a2a4c0433ac1b6d98659266359fb324095cd0cef4a9e96b0ef","bke","ab"),
                         Map(module,0x06009c95,"6bf0e14a06f36af8ecfc7c5084a1d30e36701343296c565d1ce89fb0a8d8552f","dcu","a0"),
                         Map(module,0x06009c9b,"0fc218f57e1608c8bbfb3b6b09ca34c9906bf14c078dc0a1b80eb222b797a92e","dcu","am"),
-                        Map(module,0x0600897a,"cdb69acb959807b7045aafb79df6fb42b66e651092abe97a0fbda9e756033a63","bke","h")
+                        Map(module,0x0600897a,"cdb69acb959807b7045aafb79df6fb42b66e651092abe97a0fbda9e756033a63","bke","h"),
+                        Map(module,0x06008995,"333374901fd205444081b688db526515b8225e301411dbcc5acc2042b4bad6ad","bke","s"),
+                        Map(module,0x06008997,"c1a8409ce441b46e0fdb34a7890e3609fa25629994064beaa70450229b881b48","bke","d"),
+                        Map(module,0x06008991,"5d772eafb0bf4263fe8868145f2be9b564a56c90bdac92ac41ffaa47119a7022","bke","r")
                     }, module.Assembly.GetType("dcu").GetMethod("u",Type.EmptyTypes),
                     module.Assembly.GetType("cd1").GetProperty("TypedDefinition").GetGetMethod(),
                     Map(module,0x06008978,"45dc86d6c744a2c4b038eaa0d08a6832a61afbe7542314079c867846f74970f5","bke","ad"),
-                    tooltip,damage1,damage2,Map(module,0x06009d28,"5d717be9650693a53cb13181a9dd04fe34e09b24963cd974eefe9d9a3dc812b8","euf","a"));
+                    tooltip,damage1,damage2,Map(module,0x06009d28,"5d717be9650693a53cb13181a9dd04fe34e09b24963cd974eefe9d9a3dc812b8","euf","a"),
+                    Map(module,0x0600b200,"0d8a88bcae5b775cf0df45222666b04135f684915e4676c7582d8b20d9df57af","c91","a"),
+                    Map(module,0x060083f0,"0d8a88bcae5b775cf0df45222666b04135f684915e4676c7582d8b20d9df57af","d54","a"),
+                    Map(module,0x0600b201,"18f66ea076cd21bc1902fdd24f96830028df100d2a8f428d463c58b158cb2203","c91","c"),
+                    Map(module,0x060083f2,"65bd16017bd38e74a14d6f217ad3376d025faedb25643dfc94335c8a76e8ca85","d54","a"),
+                    Map(module,0x0600bcac,"b9ad7600b2d3ca39129d1e539fd62eb38cf026d5e86b3354b65af7c891f15713","a6u","cl"));
                 Log.LogInfo("Firearm read patch installed. Configured subtypes: " + rules.Count + "; model rules: " + (modelResolver != null));
             }
             catch (Exception error) { PistolReadPatch.Uninstall(HarmonyInstance); Log.LogError("Pistol read patch not enabled: " + error); }
