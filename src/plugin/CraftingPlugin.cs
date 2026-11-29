@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
@@ -8,7 +8,7 @@ using BepInEx.NET.Common;
 
 namespace UnderrailBalance.Plugin
 {
-    [BepInPlugin("underrailbalance.crafting","Underrail Balance: Crafting","0.1.0")]
+    [BepInPlugin("underrailbalance.crafting","Underrail Balance: Crafting","0.2.0")]
     public sealed class CraftingPlugin : BasePlugin
     {
         private static CraftingSettings settings;
@@ -49,10 +49,12 @@ namespace UnderrailBalance.Plugin
                     HarmonyInstance.Patch(quality,postfix:Hook("Quality"));
                 }
                 HarmonyInstance.Patch(recipe,prefix:Hook("Begin"),postfix:Hook("Result"),finalizer:Hook("End"));
-                Log.LogInfo("Crafting patch installed. Skill "+settings.SkillPercent+"%; firearm quality effect "+settings.FirearmQualityPercent+"%.");
+                CraftingMaterialPatch.Install(HarmonyInstance,module,settings.MaterialPercent);
+                Log.LogInfo("Crafting patch installed. Skill "+settings.SkillPercent+"%; firearm quality effect "+settings.FirearmQualityPercent+"%; consumable material "+settings.MaterialPercent+"%.");
             }
             catch(Exception error)
             {
+                CraftingMaterialPatch.Uninstall(HarmonyInstance);
                 if(recipe!=null) HarmonyInstance.Unpatch(recipe,HarmonyPatchType.All,HarmonyInstance.Id);
                 if(quality!=null) HarmonyInstance.Unpatch(quality,HarmonyPatchType.All,HarmonyInstance.Id);
                 FirearmRecipes.Clear();

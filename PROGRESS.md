@@ -256,3 +256,16 @@ combat tests. See docs/firearm-rules.md for config semantics and limitations.
 - Build zero warnings/errors; existing smoke passed.
 - Pending material/batch cost, other recipe families, UI/create,
   disassembly and save/reload. Creation-time output stats persist.
+
+### Phase 4 checkpoint: consumable material costs
+
+- CraftingPlugin 0.2.0 adds consumableMaterialPercent, 25..200.
+- Scoped Ammo/Medicine multi-unit requirements, unchanged single-unit
+  ingredients and native output counts. Null-actor generation unchanged.
+- 20 actual recipe cases across two profiles passed; UI slot prefix,
+  native tooltip, insufficient material, leftovers and input preservation
+  agree. Full visible world UI and save transactions not yet tested.
+- 64-result crafting regression and 594-sample firearm matrix passed
+  with all three crafting settings. Zero build warnings/errors.
+- Next: general melee rules and feat mapping, broader crafting and world
+  integration. Do not expose untested controls in the standalone GUI.

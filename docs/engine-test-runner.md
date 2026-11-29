@@ -257,3 +257,18 @@ effect. Four real firearm recipes at Q20/Q60; 64 recipe results across
 the profiles including null-actor calls before and after character
 crafting, native eligibility and component remainder checks. All eight
 configurations and the original 594-sample matrix passed.
+
+## Consumable material regression
+
+```powershell
+./tests/engine-test.ps1 materials -ReportPath materials.json
+./tests/verify-engine-materials.ps1 -Vanilla vanilla-materials.json -Modified modified-materials.json
+```
+
+Schema-only baseline versus consumableMaterialPercent=50 (can combine
+with the existing skill/quality test settings). Two actual recipes,
+five cases each per profile. Checks native generation/leftovers,
+eligibility at the exact threshold, one-unit ingredient preservation,
+original slot fields, installed UI slot prefix, native tooltip and
+insufficient-material state. Full world UI is not constructed. All
+twenty comparisons and prior crafting/firearm regression passed.
