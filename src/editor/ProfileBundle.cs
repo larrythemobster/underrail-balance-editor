@@ -1,4 +1,4 @@
-﻿using System.Text.Json;
+using System.Text.Json;
 using System.Text;
 
 namespace UnderrailBalance.Editor;
@@ -54,7 +54,7 @@ internal static class ProfileBundle
         foreach(var panel in Catalog.Panels)
         {
             if(result.ContainsKey(panel.FileName))continue;
-            if(panel.Id is not ("progression" or "items"))throw new InvalidDataException("Preset is missing "+panel.Title+" settings.");
+            if(panel.Id is not ("progression" or "items" or "gameplay"))throw new InvalidDataException("Preset is missing "+panel.Title+" settings.");
             result.Add(panel.FileName,null);
         }
         return result;

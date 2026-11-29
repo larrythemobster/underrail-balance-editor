@@ -181,6 +181,7 @@ namespace UnderrailBalance.Testing
             if (command == "item-catalog") return NativeItemCatalog.Generate(game, Paths.ExecutablePath, out _);
             if (command == "item-weight") return ItemWeight();
             if (command == "item-value") return ItemValue();
+            if (command == "fishing") return Fishing();
             if (command == "feats") return Feats();
             if (command == "catalog") return WeaponCatalog();
             if (command == "named") return NamedWeapons();

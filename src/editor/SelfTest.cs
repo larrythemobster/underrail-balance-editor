@@ -51,6 +51,7 @@ internal static class SelfTest
             var previousPreset=System.Text.Json.Nodes.JsonNode.Parse(exported);
             previousPreset["profiles"].AsObject().Remove(progression.Id);
             previousPreset["profiles"].AsObject().Remove(items.Id);
+            previousPreset["profiles"].AsObject().Remove("gameplay");
             Check(ProfileBundle.Decode(System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(previousPreset))[progression.FileName]==null,"Older preset keeps original progression");
             foreach(var invalid in new[]{"{}","{\"schemaVersion\":2,\"profiles\":{}}","{\"schemaVersion\":1,\"schemaVersion\":1,\"profiles\":{}}","{\"schemaVersion\":1,\"profiles\":{\"unknown\":null}}"})
             {
@@ -70,6 +71,11 @@ internal static class SelfTest
                 var edited=form.TestCollect();
                 var economy=Catalog.Panels.Single(p=>p.Id=="economy");
                 Check(ProfileCodec.Decode(economy,edited[economy.FileName])[("","buyPricePercent")]=="75","Edited control serialized");
+                form.TestControl("gameplay","","fishingReelSeconds",12);
+                var gameplay=Catalog.Panels.Single(p=>p.Id=="gameplay");
+                Check(ProfileCodec.Decode(gameplay,form.TestCollect()[gameplay.FileName])[("","fishingReelSeconds")]=="12","Fishing timer edit");
+                form.TestControl("gameplay","","fishingReelSeconds",null);
+                Check(!ProfileCodec.Decode(gameplay,form.TestCollect()[gameplay.FileName]).ContainsKey(("","fishingReelSeconds")),"Fishing timer reset");
                 form.TestControl("progression","","startingSkills",144);
                 form.TestControl("progression","","featInterval",null);
                 var awards=ProfileCodec.Decode(progression,form.TestCollect()[progression.FileName]);

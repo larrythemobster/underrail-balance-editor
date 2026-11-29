@@ -498,3 +498,14 @@ combat tests. See docs/firearm-rules.md for config semantics and limitations.
   and prepared-copy control validation passed.
 - Full world trade confirmation, individual merchants, remaining
   item properties, feats, fishing and other special mechanics remain.
+
+### Fishing timing controls
+
+- Added Gameplay page with independent fishing bite-check delay
+  and reel-in window. Original averages are 5 and 4 seconds.
+- Exact-build native timer hooks preserve randomness and fish
+  selection/catch conditions.
+- 768 native timer evaluations passed across baseline, custom and
+  restored profiles. Portable editor and profile verification passed.
+- Full-world fishing, caliber/armor interactions, expanded feat
+  effects, individual merchant rules and installer remain outstanding.
