@@ -15,12 +15,12 @@ internal static class Catalog
 {
     private static Field F(string key,string label,int min,int max,string detail)=>new(key,label,min,max,detail);
     private static Field[] Combat()=>[
-        F("damagePercent","Damage %",25,300,"Mechanical damage multiplier; 100 = unchanged."),
+        F("damagePercent","Damage %",25,300,"Native damage multiplier; 100 = unchanged."),
         F("baseAttackAp","Base AP",1,50,"Absolute cost before character modifiers.")];
     private static string[] Selectors(Dictionary<string,string[]> groups)=>groups.SelectMany(g=>new[]{"category:"+g.Key}.Concat(g.Value.Select(s=>"subtype:"+s))).ToArray();
     internal static readonly PanelSpec[] Panels=[
         new("firearms","Firearms","Blank = inherit from category/subtype, or use vanilla. Model overrides apply to crafted models. Both player and NPC weapons use these rules.",
-            Selectors(new(){{"pistol",["Pistol_5","Pistol_762","Pistol_9","Pistol_44"]},{"smg",["Smg_5","Smg_762","Smg_86"]},{"assaultRifle",["AssaultRifle_762","AssaultRifle_86","AssaultRifle_9"]},{"sniper",["Sniper_762","Sniper_86","Sniper_127"]}})
+            Selectors(FirearmRules.Families)
             .Concat(new[]{"Hawker","Hammerer","Neo Luger","Falchion","Jaguar","Steel Cat","Jackrabbit","Impala","Marauder","Huszar","Hornet","Chimera","Corsair","Harbinger","Reaper","Spearhead"}.Select(x=>"model:"+x)).ToArray(),
             Combat().Concat(new[]{
                 F("criticalChance","Crit chance %",0,100,"Absolute base critical chance."),

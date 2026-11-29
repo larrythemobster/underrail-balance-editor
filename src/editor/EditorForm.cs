@@ -18,6 +18,7 @@ internal sealed class EditorForm : Form
     private Dictionary<string,byte[]> loaded;
     private PanelSpec current=Catalog.Panels[0];
     private bool loading,dirty,rendering;
+    private bool advanced;
     private readonly HashSet<string> forceEmpty=new();
     internal EditorForm()
     {
@@ -27,23 +28,24 @@ internal sealed class EditorForm : Form
         BackColor=Paper;ForeColor=Ink;
         var root=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=2,RowCount=1,Margin=new Padding(0),Padding=new Padding(0)};
         root.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,228));root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
-        var side=new TableLayoutPanel{Dock=DockStyle.Fill,BackColor=Navy,Padding=new Padding(16,18,16,16),ColumnCount=1,RowCount=10,Margin=new Padding(0)};
+        var side=new TableLayoutPanel{Dock=DockStyle.Fill,BackColor=Navy,Padding=new Padding(16,18,16,16),ColumnCount=1,RowCount=9,Margin=new Padding(0)};
         side.RowStyles.Add(new RowStyle(SizeType.Absolute,82));
         var brand=new Label{Text="UNDERRAIL\nBalance Editor",Font=new Font("Segoe UI Semibold",17),ForeColor=Color.White,Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft};
         side.Controls.Add(brand,0,0);
-        var navTitles=new[]{"Firearms","Melee weapons","Merchants and trading","Container loot","Crafting","Feats"};
+        var navTitles=new[]{"Weapons","Weapons","Merchants and trading","Container loot","Crafting","Feats"};
         for(int i=0;i<Catalog.Panels.Length;i++)
         {
             var spec=Catalog.Panels[i];
+            if(i==1){nav.Add(spec,nav[Catalog.Panels[0]]);selections[spec]=spec.Selectors[0];continue;}
             side.RowStyles.Add(new RowStyle(SizeType.Absolute,49));
             var b=new Button{Text=navTitles[i],FlatStyle=FlatStyle.Flat,Dock=DockStyle.Fill,ForeColor=Color.White,BackColor=Navy,TextAlign=ContentAlignment.MiddleLeft,Padding=new Padding(12,0,0,0),Margin=new Padding(0,3,0,3),Cursor=Cursors.Hand};
             b.FlatAppearance.BorderSize=0;b.FlatAppearance.MouseOverBackColor=Color.FromArgb(46,62,76);
-            b.Click+=(s,e)=>ShowPage(spec);nav.Add(spec,b);side.Controls.Add(b,0,i+1);
+            b.Click+=(s,e)=>ShowPage(spec.Sectioned&&current.Sectioned?current:spec);nav.Add(spec,b);side.Controls.Add(b,0,i==0?1:i);
             if(spec.Sectioned)selections[spec]=spec.Selectors[0];
         }
         side.RowStyles.Add(new RowStyle(SizeType.Percent,100));side.RowStyles.Add(new RowStyle(SizeType.Absolute,60));side.RowStyles.Add(new RowStyle(SizeType.Absolute,40));
-        side.Controls.Add(summary,0,8);
-        side.Controls.Add(new Label{Text="Development preview",ForeColor=Color.FromArgb(165,183,193),Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft},0,9);
+        side.Controls.Add(summary,0,7);
+        side.Controls.Add(new Label{Text="Development preview",ForeColor=Color.FromArgb(165,183,193),Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft},0,8);
         var main=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=1,RowCount=4,Padding=new Padding(22,14,22,12),Margin=new Padding(0)};
         main.RowStyles.Add(new RowStyle(SizeType.Absolute,82));main.RowStyles.Add(new RowStyle(SizeType.Absolute,36));main.RowStyles.Add(new RowStyle(SizeType.Percent,100));main.RowStyles.Add(new RowStyle(SizeType.Absolute,64));
         var toolbar=new FlowLayoutPanel{Dock=DockStyle.Fill,WrapContents=true,AutoScroll=true,Margin=new Padding(0)};
@@ -84,14 +86,14 @@ internal sealed class EditorForm : Form
         current=spec;rendering=true;page.SuspendLayout();
         try
         {
-            foreach(var b in nav)b.Value.BackColor=b.Key==spec?Accent:Navy;
+            foreach(var b in nav)b.Value.BackColor=b.Key==spec||(spec.Sectioned&&b.Key.Sectioned)?Accent:Navy;
             foreach(Control child in page.Controls.Cast<Control>().ToArray()){page.Controls.Remove(child);child.Dispose();}
             var outer=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=1,RowCount=spec.Sectioned?4:3,Margin=new Padding(0)};
             outer.RowStyles.Add(new RowStyle(SizeType.Absolute,46));outer.RowStyles.Add(new RowStyle(SizeType.Absolute,64));
-            if(spec.Sectioned)outer.RowStyles.Add(new RowStyle(SizeType.Absolute,86));
+            if(spec.Sectioned)outer.RowStyles.Add(new RowStyle(SizeType.Absolute,130));
             outer.RowStyles.Add(new RowStyle(SizeType.Percent,100));
             outer.Controls.Add(new Label{Text=nav[spec].Text,Font=new Font("Segoe UI Semibold",22),Dock=DockStyle.Fill,ForeColor=Ink},0,0);
-            outer.Controls.Add(new Label{Text=Friendly.Intro(spec)+"  Turn on a custom value only for settings you want to change.",ForeColor=Muted,Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft},0,1);
+            outer.Controls.Add(new Label{Text=(spec.Sectioned?"Change entire weapon groups or choose a specific weapon. Rules affect both player and enemy weapons.":Friendly.Intro(spec))+"  Turn on a custom value only for settings you want to change.",ForeColor=Muted,Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft},0,1);
             var scroll=new Panel{Dock=DockStyle.Fill,AutoScroll=true,Margin=new Padding(0),BackColor=Paper};
             var cards=new TableLayoutPanel{Dock=DockStyle.Top,AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,ColumnCount=1,Padding=new Padding(0,0,9,0),Margin=new Padding(0)};
             cards.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
@@ -104,7 +106,7 @@ internal sealed class EditorForm : Form
                     foreach(Control child in cards.Controls.Cast<Control>().ToArray()){cards.Controls.Remove(child);child.Dispose();}
                     cards.RowStyles.Clear();cards.RowCount=0;
                     string section=spec.Sectioned?selections[spec]:"";
-                    foreach(var f in spec.Fields)
+                    foreach(var f in spec.Fields.Where(f=>(!spec.Sectioned || advanced || Basic(f)) && Applicable(spec,section,f)))
                     {
                         cards.RowStyles.Add(new RowStyle(SizeType.Absolute,148));
                         cards.Controls.Add(SettingCard(spec,section,f),0,cards.RowCount++);
@@ -115,40 +117,73 @@ internal sealed class EditorForm : Form
             }
             if(spec.Sectioned)
             {
-                var chooser=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=2,RowCount=2,Margin=new Padding(0,0,0,8)};
+                var chooser=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=2,RowCount=4,Margin=new Padding(0,0,0,8)};
                 chooser.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,220));chooser.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
-                chooser.RowStyles.Add(new RowStyle(SizeType.Absolute,30));chooser.RowStyles.Add(new RowStyle(SizeType.Percent,100));
+                chooser.RowStyles.Add(new RowStyle(SizeType.Absolute,30));chooser.RowStyles.Add(new RowStyle(SizeType.Absolute,30));chooser.RowStyles.Add(new RowStyle(SizeType.Absolute,28));chooser.RowStyles.Add(new RowStyle(SizeType.Percent,100));
                 var scope=new ComboBox{Dock=DockStyle.Fill,DropDownStyle=ComboBoxStyle.DropDownList,Margin=new Padding(0,0,12,0)};
-                scope.Items.AddRange(spec.Id=="firearms"?new object[]{"Weapon groups","Caliber-specific weapons","Crafted models","Crafted model + caliber","Named weapons"}:new object[]{"Weapon groups","Individual weapon types","Named weapons"});
-                var weapon=new ComboBox{Dock=DockStyle.Fill,DropDownStyle=ComboBoxStyle.DropDownList,Margin=new Padding(0),DropDownWidth=420};
+                scope.Items.AddRange(new object[]{"Weapon groups","Individual weapons"});
+                var weapon=new ComboBox{Dock=DockStyle.Fill,DropDownStyle=ComboBoxStyle.DropDownList,Margin=new Padding(0),DropDownWidth=520};
+                var search=new TextBox{Dock=DockStyle.Fill,PlaceholderText="Search by weapon name, caliber or type...",Margin=new Padding(0,2,0,2)};
+                var showAdvanced=new CheckBox{Text="Show advanced settings",Checked=advanced,Dock=DockStyle.Fill,Margin=new Padding(0)};
                 var help=new Label{Dock=DockStyle.Fill,ForeColor=Muted,TextAlign=ContentAlignment.MiddleLeft};
-                string[] shown=[];
+                (PanelSpec Panel,string Section)[] shown=[];
+                string Label((PanelSpec Panel,string Section) entry)
+                {
+                    var name=Friendly.Name(entry.Section);
+                    var reference=WeaponReferences.Find(entry.Section);
+                    if(reference!=null && !reference.Crafted)name+=" - "+Friendly.Name(Friendly.Group(entry.Section));
+                    if(entry.Section.StartsWith("subtype:")||entry.Section.StartsWith("model:"))name+=" (existing broad rule)";
+                    return name;
+                }
+                void ClearCards()
+                {
+                    foreach(Control child in cards.Controls.Cast<Control>().ToArray()){cards.Controls.Remove(child);child.Dispose();}
+                    cards.RowStyles.Clear();cards.RowCount=0;
+                }
                 void Fill()
                 {
-                    string prefix=scope.SelectedIndex==0?"category:":scope.SelectedIndex==1?"subtype:":spec.Id=="melee"?"weapon:":scope.SelectedIndex==2?"model:":scope.SelectedIndex==3?"variant:":"weapon:";
-                    shown=spec.Selectors.Where(x=>x.StartsWith(prefix)).ToArray();
-                    weapon.Items.Clear();weapon.Items.AddRange(shown.Select(Friendly.Name).ToArray());
-                    int pos=Array.IndexOf(shown,selections[spec]);weapon.SelectedIndex=pos>=0?pos:shown.Length>0?0:-1;if(shown.Length==0){help.Text="No local weapon reference available for this game copy.";foreach(Control child in cards.Controls.Cast<Control>().ToArray()){cards.Controls.Remove(child);child.Dispose();}cards.RowStyles.Clear();cards.RowCount=0;}
+                    bool groups=scope.SelectedIndex==0;
+                    search.Enabled=!groups;
+                    var all=Catalog.Panels.Where(p=>p.Sectioned).SelectMany(p=>p.Selectors.Select(x=>(Panel:p,Section:x)));
+                    shown=all.Where(x=>groups?x.Section.StartsWith("category:") && (x.Section!="category:fusion" || values[x.Panel].Keys.Any(k=>k.Section==x.Section)):
+                        x.Section.StartsWith("weapon:")||x.Section.StartsWith("variant:")||
+                        ((x.Section.StartsWith("subtype:")||x.Section.StartsWith("model:"))&&values[x.Panel].Keys.Any(k=>k.Section==x.Section)))
+                        .Where(x=>groups||Label(x).Contains(search.Text.Trim(),StringComparison.OrdinalIgnoreCase)).OrderBy(Label,StringComparer.OrdinalIgnoreCase).ToArray();
+                    weapon.Items.Clear();weapon.Items.AddRange(shown.Select(Label).ToArray());
+                    int pos=Array.FindIndex(shown,x=>x.Panel==spec&&x.Section==selections[spec]);
+                    weapon.SelectedIndex=pos>=0?pos:shown.Length>0?0:-1;
+                    if(shown.Length==0){help.Text="No matching weapons. Try another search.";ClearCards();}
                 }
                 void Selection()
                 {
                     if(weapon.SelectedIndex<0)return;
-                    selections[spec]=shown[weapon.SelectedIndex];
-                    help.Text=scope.SelectedIndex==0?"Applies to every weapon in this group. More specific changes take priority.":
-                        scope.SelectedIndex==1?"Overrides group settings for this weapon type. Defaults inherit the group settings.":selections[spec].StartsWith("weapon:")?"Applies only to this named weapon. Original stats are shown below.":selections[spec].StartsWith("variant:")?"Applies to this crafted model and caliber. Original stats use quality 40 without optional enhancements.":
-                        "Applies to this crafted model in every supported caliber. Defaults inherit caliber, then group settings.";
+                    var selected=shown[weapon.SelectedIndex];spec=selected.Panel;current=spec;selections[spec]=selected.Section;
+                    help.Text=selected.Section.StartsWith("category:")?"Changes apply to every weapon in this group unless an individual override is set.":
+                        selected.Section.StartsWith("variant:")?"This crafted model and caliber only. Reference values use quality 40.":
+                        selected.Section.StartsWith("weapon:")?"This named weapon only. Original stats are shown below.":
+                        "Previously customized broad rule. Clear its overrides to return to group defaults.";
                     RenderCards();
                 }
-                scope.SelectedIndex=selections[spec].StartsWith("category:")?0:selections[spec].StartsWith("subtype:")?1:selections[spec].StartsWith("weapon:")?(spec.Id=="melee"?2:4):selections[spec].StartsWith("variant:")?3:2;
+                scope.SelectedIndex=selections[spec].StartsWith("category:")?0:1;
                 Fill();scope.SelectedIndexChanged+=(s,e)=>Fill();weapon.SelectedIndexChanged+=(s,e)=>Selection();
-                chooser.Controls.Add(scope,0,0);chooser.Controls.Add(weapon,1,0);chooser.Controls.Add(help,0,1);chooser.SetColumnSpan(help,2);
+                search.TextChanged+=(s,e)=>Fill();showAdvanced.CheckedChanged+=(s,e)=>{advanced=showAdvanced.Checked;if(weapon.SelectedIndex>=0)RenderCards();};
+                chooser.Controls.Add(scope,0,0);chooser.Controls.Add(weapon,1,0);chooser.Controls.Add(search,0,1);chooser.SetColumnSpan(search,2);
+                chooser.Controls.Add(showAdvanced,0,2);chooser.SetColumnSpan(showAdvanced,2);
+                chooser.Controls.Add(help,0,3);chooser.SetColumnSpan(help,2);
                 outer.Controls.Add(chooser,0,2);Selection();
-            }
-            else RenderCards();
+            }            else RenderCards();
             outer.Controls.Add(scroll,0,outer.RowCount-1);page.Controls.Add(outer);page.Enabled=store!=null;
         }
         finally{page.ResumeLayout();rendering=false;UpdateSummary();}
     }
+    private bool Applicable(PanelSpec spec,string section,Field f)
+    {
+        if(!spec.Sectioned||spec.Id=="melee"||f.Key is "damagePercent" or "baseAttackAp")return true;
+        if(values[spec].ContainsKey((section,f.Key)))return true;
+        var group=section.StartsWith("category:")?section:Friendly.Group(section);
+        return group is "category:pistol" or "category:smg" or "category:assaultRifle" or "category:sniper";
+    }
+    private static bool Basic(Field f)=>f.Key is "damagePercent" or "baseAttackAp" or "criticalChance" or "criticalDamageBonus" or "reloadCostPercent";
     private Control SettingCard(PanelSpec spec,string section,Field f)
     {
         var card=new TableLayoutPanel{Dock=DockStyle.Fill,BackColor=Color.White,ColumnCount=2,RowCount=1,Padding=new Padding(13,9,12,9),Margin=new Padding(0,0,0,9)};
@@ -297,8 +332,7 @@ internal sealed class EditorForm : Form
     {
         var spec=current;
         if(MessageBox.Show(this,"Restore all "+nav[spec].Text+" settings to the original game defaults? Save changes to apply.","Reset this page",MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes)return;
-        if(LegacyActive(spec.Id))forceEmpty.Add(spec.Id);
-        values[spec].Clear();MarkDirty();ShowPage(spec);
+        foreach(var reset in spec.Sectioned?Catalog.Panels.Where(p=>p.Sectioned):new[]{spec}){if(LegacyActive(reset.Id))forceEmpty.Add(reset.Id);values[reset].Clear();}MarkDirty();ShowPage(spec);
     }    private void Restore()
     {
         if(dirty&&!Discard())return;
@@ -345,7 +379,7 @@ internal sealed class EditorForm : Form
     {
         var spec=Catalog.Panels.Single(p=>p.Id==id);
         if(spec.Sectioned)selections[spec]=section;
-        ShowPage(spec);
+        advanced=true;ShowPage(spec);
         var controls=Children(page).ToArray();
         var toggle=controls.OfType<CheckBox>().Single(c=>Equals(c.Tag,key));
         var number=controls.OfType<NumericUpDown>().Single(c=>Equals(c.Tag,key));

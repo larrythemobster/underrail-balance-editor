@@ -388,3 +388,43 @@ tooltip/AP comparisons passed, with unchanged raw definitions.
 Existing exact assembly and synthetic smoke checks passed. Actual
 damage execution and every named item/property combination have not
 been tested; no expanded family coverage claimed.
+
+## Simplified weapons page and expanded base statistics (0.9.0)
+
+Firearm and melee configuration files remain separate internally, but
+the editor now has one Weapons page. Its two views are Weapon groups
+and Individual weapons. Individual weapons combines named items and
+crafted caliber variants, searchable by name, caliber and family.
+Existing subtype/model-only overrides are retained and displayed as
+existing broad rules, rather than offering them as new editing modes.
+Advanced settings are collapsed by default. Reset this page resets
+both weapon profiles, with confirmation and the usual backup.
+
+The original local catalog now exposes 126 predefined weapon assets
+(including the exact ID-less 84mm DRL) and 33 existing crafted firearm
+variants. Added groups: shotguns, crossbows, energy/sonic weapons,
+chemical pistols, machine guns/miniguns, grenade/rocket launchers.
+The enum also contains fusion cannon and other subtypes without
+catalogued assets; these are not claimed as individually validated.
+The fusion group is hidden unless an existing rule uses it.
+For the new weapon families, only base damage and attack AP are
+offered as new settings in the editor. Native energy and chemical
+damage types are preserved; mixed energy/heat ranges scale separately.
+
+The 37 additional actual weapon definitions were tested using the
+native tooltip, base AP calculator and shared ranged calculation with
+forced normal hit, fixed midpoint and a controlled ammo argument.
+Both profiles yielded 74 calculated attacks total. All exact range,
+damage-type, midpoint and AP comparisons passed; stored definitions
+remained unchanged. A separate exact disposable launcher selector
+matches only the known subtype and visual ID when technical ID is
+absent. Existing mechanical weapon behavior is preserved.
+
+This verifies base statistics, not every action implementation.
+Actual shotgun pellet resolution, special ammunition effects, burst
+execution for heavy weapons, rocket/grenade splash and backblast,
+world AP deduction and save/load still need integration tests.
+Newly supported crafted families have group rules but do not yet have
+individual model/caliber references. The current catalog is derived
+from local assets, not a complete catalog of every scripted or
+generated weapon. No changes to enemy counts or quest logic.

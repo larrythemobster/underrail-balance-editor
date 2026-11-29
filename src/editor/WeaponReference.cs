@@ -1,4 +1,4 @@
-﻿using System.Text.Json;
+using System.Text.Json;
 using System.Globalization;
 using UnderrailBalance.Plugin;
 
@@ -34,7 +34,7 @@ internal static class WeaponReferences
     internal static WeaponReference Find(string section)=>rows.GetValueOrDefault(section);
     internal static string[] Selectors(string id)=>rows.Values.Where(r=>!r.Crafted&&Supported(id,r.subtype)).OrderBy(r=>r.name,StringComparer.OrdinalIgnoreCase).Select(r=>r.Selector).ToArray();
     private static bool Supported(string id,string subtype)=>id=="firearms"?
-        new[]{"Pistol_5","Pistol_762","Pistol_9","Pistol_44","Smg_5","Smg_762","Smg_86","AssaultRifle_762","AssaultRifle_86","AssaultRifle_9","Sniper_762","Sniper_86","Sniper_127"}.Contains(subtype):
+        FirearmRules.Families.Values.Any(a=>a.Contains(subtype)):
         id=="melee"&&MeleeRules.Families.Values.Any(a=>a.Contains(subtype));
     internal static void Load(byte[] bytes)
     {
