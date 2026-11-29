@@ -43,7 +43,7 @@ internal static class BalanceReferences
                 string name=Regex.Replace(r.text,@"\s+\d+$","")+" requirement";
                 yield return new(new Field(key,name,min,max,"Changes this prerequisite only. Other feat and level requirements remain in effect."),r.value.Value,r.text,"points");
             }
-        foreach(var rule in FeatEffects.Rules.Where(r=>r.Feat==f.id))yield return new(new Field(rule.Key,rule.Label,rule.Min,rule.Max,rule.Detail),rule.Original,rule.Key=="sharpshooterRifles"?"No":(rule.Original+" "+rule.Unit).Trim(),rule.Unit);
+        foreach(var rule in FeatEffects.Rules.Where(r=>r.Feat==f.id))yield return new(new Field(rule.Key,rule.Label,rule.Min,rule.Max,rule.Detail),rule.Original,FeatEffects.WeaponToggle(rule)?(rule.Original==1?"Yes":"No"):(rule.Original+" "+rule.Unit).Trim(),rule.Unit);
         if(f.id=="b6t")yield return new(new Field("expertiseDamageCap","Maximum bonus damage",0,40,"Additional damage on noncritical hits, still limited by character level."),20,"20 damage","damage");
     }
     internal static string IngredientName(RecipeReference r,IngredientReference i)

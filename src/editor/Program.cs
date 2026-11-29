@@ -76,6 +76,8 @@ internal static class Program
                         (Panel:feats,Item:"avk",Key:"feat.avk.ability.0",Value:5),
                         (Panel:feats,Item:"avk",Key:"aimedShotCooldown",Value:2),
                         (Panel:feats,Item:"b03",Key:"sharpshooterRifles",Value:1),
+                        (Panel:feats,Item:"b03",Key:"sharpshooterPistols",Value:0),
+                        (Panel:feats,Item:"b03",Key:"sharpshooterSmgs",Value:1),
                         (Panel:feats,Item:"elo",Key:"rapidFireApPercent",Value:125),
                         (Panel:feats,Item:"q1",Key:"feat.q1.skill.1",Value:60),
                         (Panel:feats,Item:"cln",Key:"feat.cln.skill.2",Value:30),

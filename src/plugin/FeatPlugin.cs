@@ -10,7 +10,7 @@ using BepInEx.NET.Common;
 
 namespace UnderrailBalance.Plugin
 {
-    [BepInPlugin("underrailbalance.feats","Underrail Balance: Feats","0.3.0")]
+    [BepInPlugin("underrailbalance.feats","Underrail Balance: Feats","0.4.0")]
     public sealed class FeatPlugin : BasePlugin
     {
         private static FeatSettings settings;

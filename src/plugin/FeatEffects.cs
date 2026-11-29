@@ -12,6 +12,7 @@ namespace UnderrailBalance.Plugin
     {
         private static readonly Dictionary<MethodBase,Dictionary<FieldInfo,object>> Changes=new Dictionary<MethodBase,Dictionary<FieldInfo,object>>();
         private static MethodInfo rifleMethod,category,subtype;
+        private static readonly Dictionary<string,bool> SharpshooterWeapons=new Dictionary<string,bool>(StringComparer.Ordinal);
         internal static void Install(Harmony harmony,Module module,FeatSettings settings,List<MethodInfo> patched)
         {
             var a=module.Assembly;
@@ -46,12 +47,14 @@ namespace UnderrailBalance.Plugin
                 Add("pointShotCooldown","d5j","b",5000,n=>n*5000,description,Map(0x0600B10F,"65de71fe9ead84c9ca1d5e1f8a6be4f9a15c83ed01758b6d288f340d70c6c1a2","d5j","bq"));
                 Add("pointShotApPercent","d5j","c",.5d,n=>n/100d,description,Map(0x0600B10E,"f79123894115c88c8447132b2737fe671098f56e6ed88eef8096e584a13cd685","d5j","a"));
             }
-            if(settings.Has("sharpshooterBonus")||settings.Get("sharpshooterRifles",0)==1)
+            bool weaponOverride=Rules.Any(r=>WeaponToggle(r)&&settings.Has(r.Key));
+            if(settings.Has("sharpshooterBonus")||weaponOverride)
             {
                 var effect=Map(0x0600AA1B,"6c0abf1587ac0bb13a6fcf417288a883978a44476514028d034e70082c28a648","b03","cy");
                 Add("sharpshooterBonus","b03","a",.3f,n=>n/100f,effect,Map(0x0600AA1A,"546d8653c9fb9b904fc4a2950b7e65505a019df3ad457d568d051bca69e0146c","b03","at"));
-                if(settings.Get("sharpshooterRifles",0)==1)
+                if(weaponOverride)
                 {
+                    foreach(var r in Rules.Where(WeaponToggle))SharpshooterWeapons.Add(r.Key,settings.Get(r.Key,r.Original)==1);
                     rifleMethod=effect;
                     var def=a.GetType("bke",true);
                     category=def.GetMethod("e",Type.EmptyTypes);subtype=def.GetMethod("ae",Type.EmptyTypes);
@@ -74,9 +77,17 @@ namespace UnderrailBalance.Plugin
         }
         private static int SharpshooterCategory(object def)
         {
-            var kind=subtype.Invoke(def,null);
-            // Only this feat's local category check is changed. The focused-ranged branch remains native.
-            return kind!=null&&kind.ToString().StartsWith("AssaultRifle_",StringComparison.Ordinal)?3:Convert.ToInt32(category.Invoke(def,null));
+            int native=Convert.ToInt32(category.Invoke(def,null));
+            // Preserve original focus behavior for each original category.
+            if(native==0)return SharpshooterWeapons["sharpshooterPistols"]?native:6;
+            if(native==3)return SharpshooterWeapons["sharpshooterSnipers"]?native:6;
+            if(native==5)return SharpshooterWeapons["sharpshooterCrossbows"]?native:6;
+            string kind=subtype.Invoke(def,null)?.ToString()??"";
+            // Route selected additional ranged families to the existing focused-ranged branch only.
+            if(kind.StartsWith("AssaultRifle_",StringComparison.Ordinal)&&SharpshooterWeapons["sharpshooterRifles"])return 3;
+            if(kind.StartsWith("Smg_",StringComparison.Ordinal)&&SharpshooterWeapons["sharpshooterSmgs"])return 3;
+            if(kind.StartsWith("Shotgun_",StringComparison.Ordinal)&&SharpshooterWeapons["sharpshooterShotguns"])return 3;
+            return native;
         }
         private static IEnumerable<CodeInstruction> Rewrite(IEnumerable<CodeInstruction> instructions,MethodBase __originalMethod)
         {
