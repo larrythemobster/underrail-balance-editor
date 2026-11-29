@@ -1,0 +1,235 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.IO.Pipes;
+using System.Linq;
+using System.Reflection;
+using System.Security.AccessControl;
+using System.Security.Cryptography;
+using System.Security.Principal;
+using System.Text;
+using System.Threading;
+using System.Web.Script.Serialization;
+using BepInEx;
+using BepInEx.NET.Common;
+using HarmonyLib;
+
+namespace UnderrailBalance.Testing
+{
+    [BepInPlugin("underrailbalance.testing.engine", "Underrail Engine Test Runner (TEST ONLY)", "0.1.0")]
+    public sealed class Runner : BasePlugin
+    {
+        private static Module game;
+        private static BepInEx.Logging.ManualLogSource logger;
+        private static string marker;
+        private static readonly object Gate = new object();
+        private static Job pending;
+        private static int ticks;
+        private static string pipeName;
+        private sealed class Job
+        {
+            internal string Command, Result;
+            internal bool Done, Running, Cancelled;
+        }
+
+        public override void Load()
+        {
+            logger = Log;
+            marker = Path.Combine(Paths.ConfigPath, "underrailbalance.testing.engine.enable");
+            if (!File.Exists(marker)) return;
+            try
+            {
+                var root = Path.GetFullPath(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "UnderrailBalanceEditor")) + Path.DirectorySeparatorChar;
+                var executable = Path.GetFullPath(Paths.ExecutablePath);
+                if (!executable.StartsWith(root, StringComparison.OrdinalIgnoreCase) ||
+                    !Path.GetFileName(Path.GetDirectoryName(executable)).StartsWith("gameplay-test-", StringComparison.Ordinal))
+                    throw new InvalidOperationException("Runner requires an isolated gameplay-test copy.");
+                using (var stream = File.OpenRead(executable))
+                using (var sha = SHA256.Create())
+                    if (Hex(sha.ComputeHash(stream)) != "c76248ff1082ce852fbcec25349cd2e15a80696bcee3f1b7e1d74bb19daa8a7c")
+                        throw new InvalidOperationException("Unsupported executable hash.");
+                game = AppDomain.CurrentDomain.GetAssemblies().Single(a => !a.IsDynamic &&
+                    string.Equals(a.Location, executable, StringComparison.OrdinalIgnoreCase)).ManifestModule;
+                if (game.ModuleVersionId != new Guid("36eb253f-6e79-4887-af36-33cd9f957ba4") || IntPtr.Size != 4)
+                    throw new InvalidOperationException("Unsupported game module or host.");
+                var update = Map(0x060001b2, "6b0c360374598ac7e90fcc43850e7b763348943b3f12ca7179e08efbcbd47044", "tb", "Update");
+                if (update.GetParameters().Length != 1 || update.GetParameters()[0].ParameterType.FullName != "Microsoft.Xna.Framework.GameTime")
+                    throw new InvalidOperationException("Unexpected update signature.");
+                HarmonyInstance.Patch(update, postfix: new HarmonyMethod(typeof(Runner).GetMethod("Tick", BindingFlags.Static | BindingFlags.NonPublic)));
+                pipeName = "UnderrailBalanceTest-" + Process.GetCurrentProcess().Id;
+                var thread = new Thread(Serve) { IsBackground = true, Name = "Underrail test pipe" };
+                thread.Start();
+                Log.LogInfo("TEST runner ready: " + pipeName);
+            }
+            catch (Exception e) { Log.LogError(e); }
+        }
+
+        private static string Hex(byte[] data) { return BitConverter.ToString(data).Replace("-", "").ToLowerInvariant(); }
+        private static MethodInfo Map(int token, string hash, string type, string name)
+        {
+            var m = (MethodInfo)game.ResolveMethod(token);
+            using (var sha = SHA256.Create())
+                if (m.DeclaringType.FullName != type || m.Name != name ||
+                    Hex(sha.ComputeHash(m.GetMethodBody().GetILAsByteArray())) != hash)
+                    throw new InvalidOperationException("Mapping mismatch " + token.ToString("x8"));
+            return m;
+        }
+        private static Type T(string name) { return game.Assembly.GetType(name, true); }
+        private static MethodInfo M(Type t, string name, params Type[] args)
+        {
+            var m = t.GetMethod(name, BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance, null, args, null);
+            if (m == null) throw new MissingMethodException(t.FullName, name);
+            return m;
+        }
+        private static string Json(object result) { return new JavaScriptSerializer().Serialize(result); }
+        private static string Error(string error) { return Json(new { ok = false, error = error }); }
+
+        private static void Serve()
+        {
+            var security = new PipeSecurity();
+            security.SetAccessRuleProtection(true, false);
+            security.AddAccessRule(new PipeAccessRule(WindowsIdentity.GetCurrent().User, PipeAccessRights.FullControl, AccessControlType.Allow));
+            while (File.Exists(marker))
+            {
+                try
+                {
+                    using (var pipe = new NamedPipeServerStream(pipeName, PipeDirection.InOut, 1,
+                        PipeTransmissionMode.Byte, PipeOptions.Asynchronous, 4096, 4096, security))
+                    {
+                        pipe.WaitForConnection();
+                        var bytes = new List<byte>();
+                        for (int i = 0; i < 256; i++)
+                        {
+                            var b = new byte[1];
+                            var read = pipe.BeginRead(b, 0, 1, null, null);
+                            if (!read.AsyncWaitHandle.WaitOne(3000)) throw new IOException("Request read timed out.");
+                            if (pipe.EndRead(read) == 0 || b[0] == 10) break;
+                            bytes.Add(b[0]);
+                        }
+                        string response = bytes.Count >= 256 ? Error("Request too long.") : Submit(Encoding.UTF8.GetString(bytes.ToArray()).Trim());
+                        var output = Encoding.UTF8.GetBytes(response + "\n");
+                        var write = pipe.BeginWrite(output, 0, output.Length, null, null);
+                        if (!write.AsyncWaitHandle.WaitOne(5000)) throw new IOException("Response write timed out.");
+                        pipe.EndWrite(write);
+                    }
+                }
+                catch (Exception e) { logger.LogWarning("TEST pipe: " + e); Thread.Sleep(100); }
+            }
+        }
+
+        private static string Submit(string command)
+        {
+            if (!File.Exists(marker)) return Error("Runner disabled.");
+            var job = new Job { Command = command };
+            lock (Gate)
+            {
+                if (pending != null) return Error("Runner busy.");
+                pending = job;
+                var clock = Stopwatch.StartNew();
+                while (!job.Done && clock.ElapsedMilliseconds < 15000) Monitor.Wait(Gate, 100);
+                if (job.Done) return job.Result;
+                if (!job.Running) { job.Cancelled = true; pending = null; }
+                return Error("Game thread timed out; a running test may still finish.");
+            }
+        }
+
+        private static void Tick()
+        {
+            ticks++;
+            Job job;
+            lock (Gate)
+            {
+                job = pending;
+                if (job == null || job.Running || job.Cancelled) return;
+                job.Running = true;
+            }
+            string response;
+            try { response = File.Exists(marker) ? Execute(job.Command) : Error("Runner disabled."); }
+            catch (Exception e) { response = Error(e.GetBaseException().ToString()); }
+            lock (Gate)
+            {
+                job.Result = response; job.Done = true; pending = null; Monitor.PulseAll(Gate);
+            }
+        }
+
+        private static string Execute(string command)
+        {
+            if (command == "ping") return Json(new { ok = true, suite = "ping", ticks = ticks, thread = Thread.CurrentThread.ManagedThreadId });
+            if (command != "weapons" && command != "combat") return Error("Allowed commands: ping, weapons, combat.");
+            var results = new List<object>();
+            foreach (var spec in new[] {
+                new { Model = "Hawker", Recipe = "ezh", Frame = "PistolFrame1", Caliber = "5", Scope = false },
+                new { Model = "Jaguar", Recipe = "d81", Frame = "SmgFrame1", Caliber = "5", Scope = false },
+                new { Model = "Marauder", Recipe = "dp", Frame = "AssaultRifleFrame1", Caliber = "762", Scope = false },
+                new { Model = "Reaper", Recipe = "coo", Frame = "SniperFrame3", Caliber = "762", Scope = true } })
+            {
+                var weapon = MakeWeapon(spec.Recipe, spec.Frame, spec.Caliber, spec.Scope);
+                var def = T("coh").GetProperty("Definition").GetValue(weapon, null);
+                var raw = (IList)game.ResolveMethod(0x06008973).Invoke(def, null);
+                int ap = (int)game.ResolveMethod(0x0600898f).Invoke(def, null);
+                var stored = raw[0].ToString();
+                var text = Activator.CreateInstance(T("ecs"));
+                Map(0x0600bef2, "be029b6012a5dd66323e7d15c8a04001554976be4cbf4089e09c6890138abc01", "cq4", "g")
+                    .Invoke(null, new[] { text, weapon, null });
+                var tooltip = (string)M(T("ecs"), "a").Invoke(text, null);
+                object combat = command == "combat" ? Combat(weapon, spec.Caliber) : null;
+                if (raw[0].ToString() != stored || (int)game.ResolveMethod(0x0600898f).Invoke(def, null) != ap)
+                    throw new InvalidOperationException("Stored definition changed: " + spec.Model);
+                results.Add(new { model = spec.Model, storedDamage = stored, storedAp = ap,
+                    tooltip = string.Join(" | ", tooltip.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
+                        .Where(line => line.Contains("Damage:") || line.Contains("Base action points:"))), combat = combat });
+            }
+            return Json(new { ok = true, suite = command, results = results });
+        }
+
+        private static object MakeWeapon(string recipe, string frameName, string caliber, bool scope)
+        {
+            var load = Map(0x06002f06, "f52076103604d3449ee9a0063df407c930b7d00594ebd01c32ed349ebeb593b4", "zp", "a");
+            var frame = load.Invoke(null, new object[] { "Weapons\\" + frameName });
+            var barrel = load.Invoke(null, new object[] { "Weapons\\Barrel" + caliber });
+            if (frame == null || barrel == null) throw new InvalidOperationException("Assets not ready or missing.");
+            T("fv").GetProperty("QualityLevel").SetValue(frame, 40, null);
+            var components = (IDictionary)Activator.CreateInstance(typeof(Dictionary<,>).MakeGenericType(typeof(string), T("coh")));
+            components.Add("frame", frame); components.Add("barrel", barrel);
+            components.Add("enhancement1", null); components.Add("enhancement2", null);
+            if (scope) components.Add("scope", load.Invoke(null, new object[] { "Weapons\\Scope" }));
+            var output = Map(0x060097d2, "0232b5bdb256d2366484995aa3803ceb4452f85a26c0813065a98b2e588d6164", "cwp", "a")
+                .Invoke(Activator.CreateInstance(T(recipe)), new object[] { null, components });
+            var weapon = Map(0x060097b1, "16704c78fb7936cc54949e05af1117efd9abd8f3ac69b1cae646186478f197da", "cfe", "a").Invoke(output, null);
+            if (weapon == null) throw new InvalidOperationException("Recipe did not create weapon.");
+            return weapon;
+        }
+
+        private static object Combat(object weapon, string caliber)
+        {
+            // Detached actors only; never use or mutate the loaded player or world.
+            var actor = Activator.CreateInstance(T("efk"));
+            var target = Activator.CreateInstance(T("efk"));
+            var offense = T("efk").GetProperty("Offense").GetValue(actor, null);
+            var defaults = (IDictionary)T("efk").GetProperty("DefaultWeapons").GetValue(actor, null);
+            var keyType = defaults.GetType().GetGenericArguments()[0];
+            foreach (var key in Enum.GetValues(keyType)) defaults[key] = weapon;
+            M(T("dcu"), "o").Invoke(offense, null);
+            var ap = Map(0x06009cb1, "eba0a4450e4fc07dd013c97560170509b89da1bde7ff52674f3045577686149d", "dcu", "av").Invoke(offense, null);
+            var ammo = Enum.Parse(T("TimelapseVertigo.Rules.Items.AmmoType"), "Caliber_" + caliber + "_Std");
+            var modifiers = Activator.CreateInstance(T("cmn"));
+            var calculate = Map(0x06009d2b, "443c6e14d06abc683f8ea39fd508fc34133acb8704963688d482685c5f834029", "euf", "a");
+            var result = calculate.Invoke(null, new object[] { actor, target, 3.0, modifiers, -10.0, 1.0, false,
+                ammo, false, 1.0, true, weapon, null, false, 0.5 });
+            var fields = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
+            var damage = (IEnumerable)T("cwt").GetField("f", fields).GetValue(result);
+            var amounts = new List<object>();
+            foreach (var entry in damage)
+                amounts.Add(new { type = entry.GetType().GetProperty("DamageType").GetValue(entry, null).ToString(),
+                    amount = entry.GetType().GetProperty("Amount").GetValue(entry, null) });
+            if (!(bool)T("cwt").GetField("b", fields).GetValue(result) ||
+                (bool)T("cwt").GetField("e", fields).GetValue(result) || amounts.Count == 0)
+                throw new InvalidOperationException("Expected forced non-critical hit with damage.");
+            return new { calculatedAp = ap, fixedRoll = 0.5, damage = amounts };
+        }
+    }
+}
