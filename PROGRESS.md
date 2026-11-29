@@ -223,3 +223,12 @@ combat tests. See docs/firearm-rules.md for config semantics and limitations.
   quantities still outstanding; past economic transactions are not undone.
 - Test game closed, economy profile restored to absent, original four
   save slots unchanged.
+
+### Phase 3 follow-up: loot generation research
+
+- Mapped shared opportunity generation and all five direct consumers.
+- Identified generated-container ery.mx call site and character vs
+  non-character container distinction; documented exact fingerprints
+  and exclusions in docs/loot-generation.md.
+- No loot setting installed yet. Next: scoped non-character container
+  stack rules, actual insertion tests and disposable world integration.
