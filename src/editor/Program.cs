@@ -11,6 +11,11 @@ internal static class Program
             try{SelfTest.Run();File.WriteAllText(args[1],"PASS: shared parsers, profile and preset roundtrip, backup/restore, stale-write protection, actual settings controls, weapon scope switching and unified weapons page.");return 0;}
             catch(Exception error){File.WriteAllText(args[1],error.ToString());return 1;}
         }
+        if(args.Length==3&&args[0]=="--verify-setup")
+        {
+            try{SetupSelfTest.Run(args[1]);File.WriteAllText(args[2],"PASS: Steam and standalone source validation, incompatible build rejection, nested file copying, overlap and overwrite protection, verified loader checksum and x86 launcher, unchanged source.");return 0;}
+            catch(Exception error){File.WriteAllText(args[2],error.ToString());return 1;}
+        }
         if(args.Length==3&&args[0]=="--verify-copy")
         {
             try
@@ -141,6 +146,21 @@ internal static class Program
                     }
                     File.AppendAllText(args[2]+".counts","Psi abilities: 39; controls: 106"+Environment.NewLine);
                 }
+                if(MerchantReferences.Stores.Length>0)
+                {
+                    var merchants=Catalog.Panels.Single(p=>p.Id=="economy");
+                    var all=MerchantReferences.Stores.SelectMany(r=>r.Fields()).ToArray();
+                    var map=all.ToDictionary(f=>("",f.Field.Key),f=>f.Original.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                    if(ProfileCodec.Decode(merchants,ProfileCodec.Encode(merchants,map)).Count!=all.Length)throw new InvalidDataException("Merchant settings roundtrip failed.");
+                    foreach(var test in new[]{(Id:"bigbret",Key:"merchant.bigbret.restock",Value:30),(Id:"xpbl/travelingmerchants/electronics",Key:"merchant.xpbl/travelingmerchants/electronics.buy",Value:80)})
+                    {
+                        form.TestControl("economy",test.Id,test.Key,test.Value);
+                        if(ProfileCodec.Decode(merchants,form.TestCollect()[merchants.FileName])[("",test.Key)]!=test.Value.ToString())throw new InvalidDataException("Merchant control did not serialize.");
+                        form.TestControl("economy",test.Id,test.Key,null);
+                        var reset=form.TestCollect()[merchants.FileName];if(reset!=null&&ProfileCodec.Decode(merchants,reset).ContainsKey(("",test.Key)))throw new InvalidDataException("Merchant control reset failed.");
+                    }
+                    File.AppendAllText(args[2]+".counts","Native merchant stores: "+MerchantReferences.Stores.Length+"; controls: "+all.Length+Environment.NewLine);
+                }
                 store.CheckCurrent(before);
                 File.WriteAllText(args[2],"PASS: supported executable, staged loader, unchanged profiles and controls exercised against the available local libraries.");
                 return 0;
@@ -152,7 +172,7 @@ internal static class Program
             using var preview=new EditorForm();
             preview.OpenCopy(args[1]);preview.TestPreview(args[2]);return 0;
         }
-        if(args.Length==3&&args[0] is "--preview-progression" or "--preview-items" or "--preview-loot" or "--preview-feats" or "--preview-psi")
+        if(args.Length==3&&args[0] is "--preview-progression" or "--preview-items" or "--preview-loot" or "--preview-feats" or "--preview-psi" or "--preview-economy")
         {
             using var preview=new EditorForm();
             preview.OpenCopy(args[1]);preview.TestPagePreview(args[0][10..],args[2]);return 0;

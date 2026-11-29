@@ -154,3 +154,56 @@ on the actual sample components. Single-range individual weapons
 offer minimum and maximum damage directly; broader group and
 mixed-damage changes still use multipliers. Global controls remain
 available under advanced entries.
+
+## Production catalog generation and release preview (0.16)
+
+The production plugin now generates weapon and balance catalogs during
+the native startup update, without the test pipe or EngineTestRunner.
+It waits for the tooltip service, and refuses generation when any
+nonempty balance profile could affect original reference values.
+Existing catalogs are preserved. The generated reference files remain
+local to the prepared game copy.
+
+Tested on the existing isolated development copy: 218 weapon source
+records with matching native numerical reference values, 239 visible
+feats and 119 recipes (118 sampled). The original profile files were
+restored and the editor's prepared-copy verification passed. This was
+not an end-to-end official Steam installation test.
+
+The editor now has Prepare game copy. It locates registered Steam
+libraries or accepts an explicitly selected original Steam folder,
+checks app ID and executable fingerprint, refuses known unsupported
+distribution markers and links, downloads the pinned loader, checks
+its SHA-256 and x86 launcher format, and stages the plugin in a new
+separate destination. The original source is read-only. It does not
+launch the game automatically. Failed setup reports its unique staging
+folder. Existing destinations are refused.
+
+The release builder packages the editor, bundled Microsoft desktop
+runtime, production plugin with checksum, and START HERE guide. It
+does not package the game, catalogs, test runner or loader. The loader
+is downloaded from its pinned official release during setup.
+
+    pwsh -NoProfile -File scripts/build-release.ps1
+
+The setup self-test rejected a synthetic unsupported Steam build,
+non-Steam source and invalid loader archive. It verified the actual
+pinned archive extraction, x86 launcher flag and non-overwrite behavior.
+The portable editor's full self-test passed. Complete preparation from
+an actual registered Steam installation and full campaign validation
+remain pending. No registered Underrail Steam app manifest was found
+on the development PC; the existing local installation has an
+unsupported distribution marker. It must not be used to validate the
+official Steam installation workflow.
+
+### Setup 0.17
+
+A manually selected legitimate standalone installation no longer
+requires Steam metadata. Steam library paths retain manifest
+validation. GOG registry discovery is best-effort; all sources
+must match the exact supported executable and pass the clean-source
+checks. This is not confirmation that another storefront's
+executable has the same fingerprint. Synthetic tests cover
+source validation, nested file copying, collision and overlap
+protection, and verified loader extraction. Full setup on a
+genuine supported installation remains pending.

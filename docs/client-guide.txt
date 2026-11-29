@@ -1,0 +1,35 @@
+UNDERRAIL BALANCE EDITOR - PREVIEW
+=================================
+
+1. Extract the entire ZIP to a local folder.
+2. Run UnderrailBalanceEditor.exe.
+3. Choose Prepare game copy and select your original Underrail
+   folder. Steam is detected automatically when available. You can also select a legitimate standalone installation of the exact supported build. Choose where to
+   create a new separate game copy. The original installation is not
+   modified. Internet access is needed for the verified loader.
+4. With no balance changes configured, click Play with changes, wait
+   for the game's main menu, then close the game and click Reload
+   settings. The editor's original catalogs are generated locally.
+5. Choose the settings you want to customize. Save changes, then
+   Play with changes. Restart the game after changing settings.
+6. Use Reset this page and Save changes to return to native rules.
+   Export preset saves your chosen settings; Restore backup recovers
+   a prior configuration. Neither action rewrites your game saves.
+
+Play original game launches the unmodified executable in the prepared
+copy. You can always launch your original installation normally.
+
+Back up your saves before testing. The prepared game can use the same
+save directory as the original game. Generated items, completed trades,
+character progression and other changes already stored in a save may
+remain after disabling balance rules. Use a new or disposable character
+until you are satisfied with your settings.
+
+To remove the editor, close it and the game. The separate prepared game
+copy can be removed independently; the original installation
+does not need repair or modification. Back up presets and saves first.
+
+This is a development preview, not a validated full-campaign release.
+The complete storefront installation flows and DOMINATING campaign testing
+are still pending. The editor contains no commercial game files, local
+game catalogs or test runner.

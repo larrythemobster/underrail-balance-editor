@@ -166,3 +166,18 @@ demand 150%, both repeated shipments returned 74/13/1 rather than
 remained one on read. Existing pricing and restock comparisons also
 passed with all five economy fields enabled. This tests the native
 generation methods, not complete world refreshes or actual trade UI.
+
+## Individual store rules
+
+The editor lists 105 native store definitions and 520 individual
+fields (four relative trade factors per store and 100 absolute
+ordinary restock intervals). Store-specific values replace global
+factors. Merchant labels derive from the installed asset names;
+shared definitions share their settings. Existing stock and
+restock deadlines are not rewritten. Five native merchant
+contexts passed baseline/custom/reset comparison, using controlled
+native generation and trade fixtures. Actual world trades, real
+restocks and item-specific inventories remain outstanding.
+
+    ./tests/engine-test.ps1 merchant-direct -ReportPath merchants.json
+    ./tests/verify-engine-merchant-direct.ps1 -Vanilla baseline.json -Modified custom.json -Restored restored.json
