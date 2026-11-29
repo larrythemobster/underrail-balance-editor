@@ -161,3 +161,13 @@ combat tests. See docs/firearm-rules.md for config semantics and limitations.
 - Next: audit maximum-range targeting/AI/movement reads, character
   stat panel, reload/burst/magazine mechanics and merchant economy.
   Full world-action and save/reload tests for new stats remain outstanding.
+
+### Follow-up assembly map
+
+- Identified burst precision, extra-round count, and reload multiplier
+  getters and reviewed consumers; documented tokens and serialized fields
+  in docs/firearm-rules.md.
+- Found detached cnm action context implementation eoj for engine tests.
+- Reload multiplier path must be distinguished from base action AP;
+  magazine capacity requires loaded-round and rollback validation.
+- No additional runtime settings enabled in this research checkpoint.
