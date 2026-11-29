@@ -112,3 +112,17 @@ combat tests. See docs/firearm-rules.md for config semantics and limitations.
 - Next: extend this runner to broader firearm combinations, critical
   damage/chance, accuracy and range; add actual action and persistence
   integration separately. See docs/engine-test-runner.md.
+
+### Phase 2 checkpoint: expanded engine regression matrix
+
+- Runner 0.2.0 adds matrix command: 33 compatible model/caliber pairs,
+  qualities 20/40/60, three deterministic damage rolls per case.
+- New comparator verifies all 99 keys, subtype, stored values, tooltips
+  and 594 damage/AP samples across vanilla and modified reports.
+- Runner build and existing no-game/exact-assembly smoke checks passed.
+  Comparator tested on synthetic good and deliberately corrupted reports.
+- Live matrix NOT run: Anode Windows session sign-in failed (2055).
+  New DLL staged in isolated copy. Production configuration unchanged.
+- Next: restore Anode seat, run matrix with vanilla and modified profiles
+  and investigate any discrepancy. Then extend tests to additional weapon
+  properties. See docs/engine-test-runner.md.

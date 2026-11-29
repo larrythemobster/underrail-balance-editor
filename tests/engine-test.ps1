@@ -1,5 +1,5 @@
-﻿param(
-    [Parameter(Mandatory=$true)][ValidateSet('ping','weapons','combat')][string]$Suite,
+param(
+    [Parameter(Mandatory=$true)][ValidateSet('ping','weapons','combat','matrix')][string]$Suite,
     [int]$GamePid,
     [string]$ReportPath
 )

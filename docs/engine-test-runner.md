@@ -102,3 +102,36 @@ suites. Investigate deterministic full action execution and serialization
 round trips separately. Fully headless asset loading and automatic
 vanilla/modified launch orchestration are not yet implemented. Continue
 running the existing no-game assembly smoke suite on each change.
+
+## Full firearm regression matrix (runner 0.2.0)
+
+The new matrix suite exercises the 33 known compatible frame/caliber
+combinations across quality 20, 40 and 60. Each of the 99 cases generates
+a detached weapon from actual game assets, captures the production
+tooltip and stored damage/AP, and invokes the engine combat calculation
+for fixed rolls 0, 0.5 and 1. No player or world state is involved.
+
+```powershell
+./tests/engine-test.ps1 matrix -ReportPath vanilla-matrix.json
+# Restart with the modified profile documented above, after the menu is ready.
+./tests/engine-test.ps1 matrix -ReportPath modified-matrix.json
+./tests/verify-engine-matrix.ps1 -Vanilla vanilla-matrix.json -Modified modified-matrix.json
+```
+
+The verifier requires exactly 99 distinct expected model/caliber/quality
+keys per report, identical stored damage and AP, correct subtype, correct
+tooltip ranges and AP, and three ordered single-mechanical-damage samples
+per case. It compares all 594 samples across both reports against the
+specific test profile above, with pistols as an unchanged control.
+The expected damage is the interpolated tooltip range with midpoint-to-even
+rounding; unexpected actor/weapon-specific modifiers must be investigated,
+not silently treated as passing.
+
+Validation status: runner built with zero warnings/errors; the existing
+synthetic and exact-game assembly regression suite passed. The matrix
+verifier accepted synthetic reports with all 594 correct samples and
+rejected an intentionally corrupted sample. Actual live matrix execution
+is pending: Anode seat startup failed with Windows disconnect reason 2055
+(seat host not ready), after the previous isolated launcher was closed.
+The new runner DLL is staged in the isolated copy, but no game was launched
+successfully for this revision. The production DLL/configuration is unchanged.
