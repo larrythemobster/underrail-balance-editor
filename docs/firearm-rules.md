@@ -176,3 +176,29 @@ showed 20-34 damage and 12 base AP; Q60 showed 26-42 and 12 base AP.
 Local screenshots: model-q20.png and model-q60.png. Actual attachment
 variants and unique-item identity behavior have not yet been exhaustively
 tested in gameplay. Non-pistol combat and special attacks remain pending.
+
+## Non-pistol live combat checkpoint
+
+The separate opt-in fixture now accepts marker value "combat". It creates
+Q40 Jaguar (5mm), Marauder (7.62mm) and Reaper (7.62mm) using actual recipes
+and inserts each with ten ordinary rounds into Modtest's disposable inventory.
+No production code or save data is changed by this fixture operation.
+Test profile: SMG 200% damage / 8 base AP; assault rifle 200% / 10 base AP;
+sniper 200% / 20 base AP.
+
+Live Jaguar combat against an ordinary Rathound:
+- Six single shots consumed seven AP each (50 -> 43 -> 36 -> 29 -> 22 ->
+  15 -> 8), and a later single shot consumed one round.
+- Burst attack cost was 21 AP (51 -> 30 in the observed sequence), and the
+  final three loaded rounds were discharged.
+- All observed Jaguar attacks missed. No actual hit damage is established.
+  The test character's displayed normal hit chance was 41%, burst 28%.
+- Marauder and Reaper were generated and loaded; their live shots remain
+  outstanding. Do not mark their combat behavior as verified.
+
+Screenshots are retained locally as smg-actual-shot*.png, smg-close-shot.png,
+smg-burst-aim.png and smg-burst-result.png. The four original save slots
+matched their backup hashes; no test save was written. Next, use a suitable
+disposable high-Guns character or a test-only skill setup to improve hit
+probability, then capture damage and AP for all three weapons. Keep test
+equipment and skills outside the production plugin.
