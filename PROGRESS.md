@@ -620,3 +620,18 @@ combat tests. See docs/firearm-rules.md for config semantics and limitations.
   Editor self-test and prepared-copy verification passed.
 - Crafted armor, two separate feat raw-penalty checks, actual incoming
   damage execution and ammunition effects remain pending.
+
+### Release preview 0.18
+
+- Rebuilt the portable distribution with the committed direct psionic
+  damage and predefined armor controls.
+- Portable editor self-test, plugin build (zero warnings/errors), and
+  synthetic setup self-test passed. Extracted the completed ZIP into
+  a new temporary directory, verified its plugin checksum, and reran
+  the portable self-test successfully. The archive contained no game
+  files, catalogs, loader or test runner.
+- Rechecked saved baseline/custom/reset armor, psi damage and individual
+  merchant engine reports with their committed comparison scripts. All
+  passed; this revalidates existing evidence, not a new gameplay run.
+- Full supported storefront installation and campaign checks are still
+  outstanding. No original game installation or saves were changed.

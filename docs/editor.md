@@ -1,10 +1,10 @@
 ﻿# Windows balance editor
 
-The standalone editor is a development preview for a previously prepared
-working copy of the exact supported Underrail executable. It does not
-install the mod loader or modify the original game executable. Run the
-editor, choose the prepared game folder, and use the pages on the
-left to adjust the balance.
+The standalone editor is a development preview for a separate working
+copy of the exact supported Underrail executable. Prepare game copy can
+stage the verified mod loader without modifying the original installation.
+Choose the prepared game folder and use the pages on the left to adjust
+the balance.
 
 Each control has a description, units, allowed range and original or
 inherited setting. Enable **Use custom value** to change only that
@@ -43,7 +43,7 @@ value; reset restores the game's rules for future awards.
 The [Items page](item-catalog.md) shows installed items and their original
 statistics. If the list is empty, launch once using **Play with changes**.
 Close the game and choose **Reload settings**. Search by name or category.
-Weight is editable; the remaining statistics are read-only.
+Weight, eligible base trade values and supported predefined armor properties are editable. Other statistics remain read-only.
 
 ## Named weapon reference and selection
 
@@ -64,8 +64,7 @@ BepInEx/config/underrailbalance.weapon-catalog.json. The editor checks
 the recorded executable hash, filters to supported families, and
 rejects duplicate identities. Without this local reference, crafted
 caliber rules still work but named choices are unavailable. The
-current test copy already has its reference. Automating catalog
-creation for a fresh installation remains a release task.
+current test copy already has its reference. The production plugin now generates these catalogs on first modded launch; manual generation is only a development diagnostic.
 
 The catalog is read-only metadata and is excluded from balance
 profile import/export and backups. The nine named/variant native

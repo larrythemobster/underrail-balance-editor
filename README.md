@@ -1,12 +1,12 @@
 # Underrail Balance Editor
 
-Underrail Balance Editor changes single-player rules without Cheat Engine or save editing. It supports one exact Underrail 1.3.1.2 build. The [Windows editor](docs/editor.md) works with a prepared game copy and has separate original and modded launch options. The installer and full DOMINATING gameplay checks are not complete.
+Underrail Balance Editor changes single-player rules without Cheat Engine or save editing. It supports one exact Underrail 1.3.1.2 build. The [Windows editor](docs/editor.md) works with a prepared game copy and has separate original and modded launch options. The editor can prepare a separate copy from a supported Steam or legitimate standalone installation. Complete storefront setup and full DOMINATING gameplay checks remain unverified.
 
 The [Character Progression page](docs/progression.md) shows original
 point awards and lets you customize starting points, future level-up
 rewards and allocation limits on the mapped build.
 
-The [Items page](docs/item-catalog.md) builds its searchable list from your installed game and lets you customize each predefined item's carried weight. Other item statistics are currently reference only.
+The [Items page](docs/item-catalog.md) builds its searchable list from your installed game and supports individual carried weight, eligible base trade values, and predefined armor resistance, threshold and penalty. Other item statistics are reference only.
 
 See the rules for [weapons](docs/firearm-rules.md), [crafting](docs/crafting-rules.md), [merchants](docs/merchant-economy.md), [loot](docs/loot-generation.md) and [feats](docs/feat-rules.md), plus the [roadmap](ROADMAP.md).
 
