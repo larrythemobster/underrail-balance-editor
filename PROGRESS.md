@@ -509,3 +509,21 @@ combat tests. See docs/firearm-rules.md for config semantics and limitations.
   restored profiles. Portable editor and profile verification passed.
 - Full-world fishing, caliber/armor interactions, expanded feat
   effects, individual merchant rules and installer remain outstanding.
+
+### Feat effects and eligibility
+
+- Added nine optional native effect settings across Aimed Shot,
+  Rapid Fire, Point Shot, Sharpshooter and Recklessness.
+- Sharpshooter can optionally include fully focused assault rifles;
+  original eligibility remains unchanged when reset. Numeric
+  descriptions update, but the localized weapon-class list remains
+  original; the editor explains the additional eligibility.
+- The Feats page presents effects and requirements first and moves
+  the full original description to optional details.
+- Native cooldown objects, AP factors, bonus objects and ten
+  focused/unfocused weapon cases passed. Reset matched baseline
+  byte for byte. Portable editor and all 283 feat field roundtrips
+  passed. In-world attack and cooldown execution remain untested.
+- Individual merchants, armor statistics, other feat effects,
+  caliber/ammo behavior, installation and full campaign testing
+  remain outstanding.

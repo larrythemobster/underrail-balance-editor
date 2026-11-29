@@ -232,7 +232,7 @@ internal sealed partial class EditorForm : Form
         limits.CheckedChanged+=(s,e)=>limitRows.Visible=showProgressionLimits=limits.Checked;
         scroll.Controls.Add(rows);outer.Controls.Add(scroll,0,2);page.Controls.Add(outer);page.Enabled=store!=null;
     }
-    private bool includeReference,recipeDetails;
+    private bool includeReference,recipeDetails,featDetails;
     private void ShowLibrary(PanelSpec spec)
     {
         bool feat=spec.Id=="feats";
@@ -282,11 +282,27 @@ internal sealed partial class EditorForm : Form
                 else if(feat)
                 {
                     var f=BalanceReferences.Feats.Single(x=>x.id==id);
-                    Note(f.name,(f.description??"No description available.")+"\r\n\r\nOriginal minimum level: "+f.level+" | "+(f.veteran?"Veteran feat":"Standard feat")+(string.IsNullOrEmpty(f.dlc)?"":" | "+f.dlc),210);
-                    Note("Original prerequisites",f.requirements.Length==0?"No listed prerequisites.":string.Join("\r\n",f.requirements.Select(r=>r.text)),Math.Min(240,75+f.requirements.Length*26));
                     var fields=BalanceReferences.Fields(f).ToArray();
-                    foreach(var field in fields)Add(DirectRow(spec,field),104);
-                    if(fields.Length==0)Note("Original game information","No changes can be made to this feat in the current build.",90);
+                    var effects=fields.Where(x=>!x.Field.Key.StartsWith("feat.",StringComparison.Ordinal)).ToArray();
+                    var prerequisites=fields.Where(x=>x.Field.Key.StartsWith("feat.",StringComparison.Ordinal)).ToArray();
+                    var heading=new TableLayoutPanel{Dock=DockStyle.Fill,BackColor=Color.White,ColumnCount=2,RowCount=2,Padding=new Padding(12,8,12,8),Margin=new Padding(0,0,0,8)};
+                    heading.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));heading.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+                    heading.RowStyles.Add(new RowStyle(SizeType.Absolute,32));heading.RowStyles.Add(new RowStyle(SizeType.Percent,100));
+                    heading.Controls.Add(new Label{Text=f.name,Font=new Font("Segoe UI Semibold",16),Dock=DockStyle.Fill,ForeColor=Ink,AutoEllipsis=true},0,0);
+                    var toggle=new CheckBox{Text="Feat details",Checked=featDetails,AutoSize=true,Dock=DockStyle.Fill};
+                    heading.Controls.Add(toggle,1,0);
+                    var original=new Label{Text="Minimum level: "+f.level+"  |  "+(f.veteran?"Veteran feat":"Standard feat")+(string.IsNullOrEmpty(f.dlc)?"":"  |  "+f.dlc),ForeColor=Muted,Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft};
+                    heading.Controls.Add(original,0,1);heading.SetColumnSpan(original,2);Add(heading,86);
+                    void Section(string title){Add(new Label{Text=title,Font=new Font("Segoe UI Semibold",12),ForeColor=Ink,Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft},34);}
+                    if(effects.Length>0){Section("Effects");foreach(var field in effects)Add(DirectRow(spec,field),86);}
+                    if(prerequisites.Length>0){Section("Requirements");foreach(var field in prerequisites)Add(DirectRow(spec,field),86);}
+                    if(fields.Length==0)Add(new Label{Text="This feat has no editable settings.",ForeColor=Muted,Dock=DockStyle.Fill},38);
+                    if(featDetails||fields.Length==0)
+                    {
+                        Note("Original description",f.description??"No description available.",145);
+                        Note("Original prerequisites",f.requirements.Length==0?"No listed prerequisites.":string.Join("\r\n",f.requirements.Select(r=>r.text)),Math.Min(240,75+f.requirements.Length*26));
+                    }
+                    toggle.CheckedChanged+=(s,e)=>{featDetails=toggle.Checked;Render();};
                 }
                 else
                 {
