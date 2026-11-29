@@ -232,3 +232,15 @@ combat tests. See docs/firearm-rules.md for config semantics and limitations.
   and exclusions in docs/loot-generation.md.
 - No loot setting installed yet. Next: scoped non-character container
   stack rules, actual insertion tests and disposable world integration.
+
+### Phase 3 checkpoint: scoped container loot
+
+- LootPlugin 0.1.0 adds currencyPercent, ammoPercent and
+  consumablePercent. Conservative 13-ID allowlist; no global RNG or
+  NPC equipment changes.
+- Exact ery.mx generation-call transpiler installed. Native opportunity
+  generation and insertion passed 10 cases in five detached contexts,
+  with unchanged templates, flags and character/no-container results.
+- Combined loot/economy/stock/restock and 594-sample firearm matrix
+  passed. Zero build warnings/errors. Actual world generation and
+  save/reload remain pending.

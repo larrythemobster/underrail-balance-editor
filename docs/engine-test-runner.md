@@ -230,3 +230,17 @@ merchantDemandPercent=150. Test uses actual item assets, actual native
 shipment and demand generation, two repeats and unchanged backing
 templates. Both stock and previous economy/restock comparators passed
 with all five economy settings. No saved world loaded.
+
+## Container loot regression
+
+```powershell
+./tests/engine-test.ps1 loot -ReportPath loot.json
+./tests/verify-engine-loot.ps1 -Vanilla vanilla-loot.json -Modified modified-loot.json
+```
+
+Use schema-only loot profile versus the three-property profile in
+loot-generation.md. Ten actual item generation cases, five contexts
+per case, native inventory insertion, flags and template preservation.
+The modified report must identify the installed production transpiler
+by its patch method declaring type (not an assumed Harmony owner ID).
+All ten cases passed, including combined economy and firearm checks.

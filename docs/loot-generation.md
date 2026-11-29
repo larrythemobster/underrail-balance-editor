@@ -51,3 +51,63 @@ nonlootable items, unique/quest items, auto-equipped items and repeated
 generation. Full ery.mx integration requires a disposable initialized
 world; a detached calculation alone cannot validate it. No changes to
 DOMINATING enemy counts or equipment have been made in this research.
+
+## Implemented: scoped container quantities (LootPlugin 0.1.0)
+
+The independent opt-in BepInEx/config/underrailbalance.loot.cfg supports:
+
+```ini
+schemaVersion=1
+currencyPercent=200
+ammoPercent=150
+consumablePercent=200
+```
+
+Each percentage accepts 25..300 and defaults to 100. These are test
+values, not recommended final balance. Only the exact ery.mx call to
+c9y.c is replaced by a typed wrapper; its IL fingerprint, one call
+and the character/container local types are checked before patching.
+The native generation runs once, with its original chance, RNG, rarity,
+equipment and uniqueness logic. The wrapper only adjusts the list if
+character local 8 is null and a native c7j or czz container is present.
+The underlying opportunities and templates are not changed.
+
+Initial exact technical-ID allowlist (type + ID, verified on actual
+assets): a54 currency.sc and currency.sgs; dgr standard 5/7.62/9/.44/
+8.6/12.7mm ammo and ordinary bolts; dgn health hypo, bandage, antidote;
+a3e canned meat. Other currencies, special ammunition, other food/
+medicine, grenades, gear and plot/unique items are outside this initial
+allowlist. Requires ordinary rarity value 1, lootable, non-auto-equipped,
+stackable and false I:QQ flag. Positive quantities rounded midpoint-to-
+even, minimum 1, capped to the native maximum stack size. A cloned
+item replaces the generated result only when a quantity changes.
+
+### Verified detached engine tests
+
+Native c9y.c and a64 item replicator generated actual asset-backed
+items; the installed production wrapper was called with a detached
+container, with a character also present, and without a container.
+Every result was inserted into the real dcw inventory type. Native
+and repeated generation preserved templates and flags.
+
+| Case | Vanilla | Modified container |
+|---|---:|---:|
+| Charons | 37 | 74 |
+| SGS credits | 13 | 26 |
+| Standard 5mm ammo | 20 | 30 |
+| Special 5mm ammo | 20 | 20 |
+| Health hypos | 5 | 10 |
+| Bandages (cap) | 800 | 999 |
+| Canned meat | 3 | 6 |
+| Nonlootable charons | 37 | 37 |
+| Auto-equip entry | 37 | 37 |
+| Balor's Eye | 1 | 1 |
+
+All ten cases passed. Character and no-container contexts and direct
+native generation retained vanilla values. All five economy settings
+plus loot settings passed their combined regression suites, as did
+the 594-sample firearm matrix. The actual world-level ery.mx path,
+alternate czz container instance and save/reload have not been
+exercised. Generated loot quantities persist naturally in saves;
+disabling the mod does not undo already generated loot. No enemy
+spawn, gear, difficulty or scripted reward paths are changed.

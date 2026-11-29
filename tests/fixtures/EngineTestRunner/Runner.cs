@@ -163,7 +163,8 @@ namespace UnderrailBalance.Testing
             if (command == "economy") return Economy();
             if (command == "restock") return Restock();
             if (command == "stock") return Stock();
-            if (command != "weapons" && command != "combat" && command != "stats" && command != "range" && command != "actions") return Error("Allowed commands: ping, weapons, combat, matrix, stats, range, actions, economy, restock, stock.");
+            if (command == "loot") return Loot();
+            if (command != "weapons" && command != "combat" && command != "stats" && command != "range" && command != "actions") return Error("Allowed commands: ping, weapons, combat, matrix, stats, range, actions, economy, restock, stock, loot.");
             var results = new List<object>();
             foreach (var spec in new[] {
                 new { Model = "Hawker", Recipe = "ezh", Frame = "PistolFrame1", Caliber = "5", Scope = false },
@@ -242,6 +243,80 @@ namespace UnderrailBalance.Testing
             return weapon;
         }
 
+        private static string Loot()
+        {
+            var create=Map(0x06008903,"2230a9bcf0a95e8c3a1240312e5e019e83a57463edc021f1adc7995493823f6b","ez2","a");
+            var generate=Map(0x06002f52,"f93f8af6cf7702fa95f60bbfe9cda8dff73194c0559c448cf15dec8dd52a0592","c9y","c");
+            var target=Map(0x06006da3,"72065723413cca6f81207f8f6c899eb3ca6bb674f258c1d01bbc54398b5eecd3","ery","mx");
+            var patch=Harmony.GetPatchInfo(target);
+            bool enabled=patch!=null && patch.Transpilers.Any(p=>p.PatchMethod.DeclaringType.FullName=="UnderrailBalance.Plugin.LootPlugin");
+            MethodInfo wrapper=null;
+            if(enabled)
+            {
+                var plugin=AppDomain.CurrentDomain.GetAssemblies().Select(a=>a.GetType("UnderrailBalance.Plugin.LootPlugin",false)).Single(t=>t!=null);
+                wrapper=plugin.GetMethod("Generate",BindingFlags.Static|BindingFlags.NonPublic).MakeGenericMethod(generate.ReturnType);
+            }
+            var entity=Activator.CreateInstance(T("c5x"));
+            var container=Activator.CreateInstance(T("c7j"),new[]{entity});
+            var character=Activator.CreateInstance(T("amc"),new[]{entity});
+            var stacks=T("coh").GetProperty("Stacks");
+            var definition=T("coh").GetProperty("Definition");
+            var lootable=T("coh").GetProperty("Lootable");
+            var itemProperty=T("bmd").GetProperty("Item");
+            var modeProperty=T("bmd").GetProperty("AutoEquipMode");
+            var random=T("zp").GetFields(BindingFlags.Public|BindingFlags.Static|BindingFlags.DeclaredOnly).Single(f=>f.FieldType==typeof(Random));
+            var previous=random.GetValue(null);
+            var rows=new List<object>();
+            try
+            {
+                foreach(var spec in new[]{
+                    new {Name="charons",Path="Currency\\StygianCoin",Count=37,Lootable=true,Equip=false},
+                    new {Name="credits",Path="Currency\\SGSCredits",Count=13,Lootable=true,Equip=false},
+                    new {Name="standardAmmo",Path="Ammo\\Caliber_5_Std",Count=20,Lootable=true,Equip=false},
+                    new {Name="specialAmmo",Path="Ammo\\Caliber_5_W2C",Count=20,Lootable=true,Equip=false},
+                    new {Name="hypo",Path="Consumables\\Medicine\\HealthHypo",Count=5,Lootable=true,Equip=false},
+                    new {Name="bandageCap",Path="Consumables\\Medicine\\Bandage",Count=800,Lootable=true,Equip=false},
+                    new {Name="food",Path="Consumables\\Food\\CannedMeat",Count=3,Lootable=true,Equip=false},
+                    new {Name="notLootable",Path="Currency\\StygianCoin",Count=37,Lootable=false,Equip=false},
+                    new {Name="autoEquip",Path="Currency\\StygianCoin",Count=37,Lootable=true,Equip=true},
+                    new {Name="plot",Path="Plot\\BalorsEye",Count=1,Lootable=true,Equip=false}})
+                {
+                    var value=create.Invoke(null,new object[]{spec.Path});
+                    if(value==null)throw new InvalidOperationException("Missing loot asset: "+spec.Path);
+                    stacks.SetValue(value,spec.Count,null);
+                    var pool=Activator.CreateInstance(T("c9y"));
+                    var opportunity=Activator.CreateInstance(T("xs"));
+                    var replicator=Activator.CreateInstance(T("a64"),new[]{value,(object)false,(object)false});
+                    T("xs").GetProperty("Generator").SetValue(opportunity,replicator,null);
+                    T("xs").GetProperty("Lootable").SetValue(opportunity,spec.Lootable,null);
+                    T("xs").GetProperty("AutoEquipMode").SetValue(opportunity,Enum.ToObject(modeProperty.PropertyType,spec.Equip?1:0),null);
+                    ((IList)M(T("c9y"),"g").Invoke(pool,null)).Add(opportunity);
+                    var counts=new List<int>();
+                    foreach(var scope in new[]{"native","container","repeat","character","noContainer"})
+                    {
+                        random.SetValue(null,new Random(12345));
+                        object result=scope=="native" || !enabled?generate.Invoke(pool,null):
+                            wrapper.Invoke(null,new[]{pool,scope=="character"?character:null,scope=="noContainer"?null:container,null});
+                        var entries=(IList)result;
+                        if(entries.Count!=1)throw new InvalidOperationException("Unexpected generation count: "+spec.Name);
+                        var item=itemProperty.GetValue(entries[0],null);
+                        int n=(int)stacks.GetValue(item,null);
+                        if((bool)lootable.GetValue(item,null)!=spec.Lootable || Convert.ToInt32(modeProperty.GetValue(entries[0],null))!=(spec.Equip?1:0))
+                            throw new InvalidOperationException("Generation flags changed: "+spec.Name);
+                        counts.Add(n);
+                        // Native insertion (same inventory type used by a generated container).
+                        var bag=Activator.CreateInstance(T("dcw"));
+                        M(T("dcw"),"z3",T("coh"),typeof(bool)).Invoke(bag,new[]{item,(object)true});
+                        var inserted=((IEnumerable)M(T("dcw"),"z2").Invoke(bag,null)).Cast<object>().Sum(x=>(int)stacks.GetValue(x,null));
+                        if(inserted!=n)throw new InvalidOperationException("Native insertion mismatch: "+spec.Name);
+                    }
+                    if((int)stacks.GetValue(value,null)!=spec.Count)throw new InvalidOperationException("Template modified: "+spec.Name);
+                    rows.Add(new {name=spec.Name,original=spec.Count,native=counts[0],container=counts[1],repeat=counts[2],character=counts[3],noContainer=counts[4]});
+                }
+            }
+            finally {random.SetValue(null,previous);}
+            return Json(new {ok=true,suite="loot",patchEnabled=enabled,results=rows});
+        }
         private static string Stock()
         {
             var entity=Activator.CreateInstance(T("c5x"));
