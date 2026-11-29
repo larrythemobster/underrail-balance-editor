@@ -25,7 +25,7 @@ namespace UnderrailBalance.Testing
             }
             var create=Map(0x06008903,"2230a9bcf0a95e8c3a1240312e5e019e83a57463edc021f1adc7995493823f6b","ez2","a");
             var rows=new List<object>();
-            foreach(var path in new[]{"Weapons\\beretta99","Weapons\\ak","Weapons\\mp5","Weapons\\dragunov","Weapons\\Jackknife"})
+            foreach(var path in new[]{"Weapons\\beretta99","Weapons\\ak","Weapons\\mp5","Weapons\\dragunov","Weapons\\needler","Weapons\\xpbl\\rancor","Weapons\\xphw\\gunslingerspistol","Weapons\\Jackknife"})
             foreach(bool focused in new[]{false,true})
             {
                 var weapon=create.Invoke(null,new object[]{path});if(weapon==null)throw new InvalidOperationException("Missing "+path);

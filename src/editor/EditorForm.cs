@@ -284,7 +284,7 @@ internal sealed partial class EditorForm : Form
                 {
                     var f=BalanceReferences.Feats.Single(x=>x.id==id);
                     var fields=BalanceReferences.Fields(f).ToArray();
-                    var effects=fields.Where(x=>!x.Field.Key.StartsWith("feat.",StringComparison.Ordinal)).ToArray();
+                    var effects=fields.Where(x=>!x.Field.Key.StartsWith("feat.",StringComparison.Ordinal)&&!FeatEffects.WeaponToggle(x.Field.Key)).ToArray();
                     var prerequisites=fields.Where(x=>x.Field.Key.StartsWith("feat.",StringComparison.Ordinal)).ToArray();
                     var heading=new TableLayoutPanel{Dock=DockStyle.Fill,BackColor=Color.White,ColumnCount=2,RowCount=2,Padding=new Padding(12,8,12,8),Margin=new Padding(0,0,0,8)};
                     heading.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));heading.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
@@ -296,6 +296,7 @@ internal sealed partial class EditorForm : Form
                     heading.Controls.Add(original,0,1);heading.SetColumnSpan(original,2);Add(heading,86);
                     void Section(string title){Add(new Label{Text=title,Font=new Font("Segoe UI Semibold",12),ForeColor=Ink,Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft},34);}
                     if(effects.Length>0){Section("Effects");foreach(var field in effects)Add(DirectRow(spec,field),86);}
+                    if(f.id=="b03"){Section("Weapon eligibility");Add(SharpshooterWeaponsRow(spec),148);}
                     if(prerequisites.Length>0){Section("Requirements");foreach(var field in prerequisites)Add(DirectRow(spec,field),86);}
                     if(fields.Length==0)Add(new Label{Text="This feat has no editable settings.",ForeColor=Muted,Dock=DockStyle.Fill},38);
                     if(featDetails||fields.Length==0)
@@ -623,6 +624,14 @@ internal sealed partial class EditorForm : Form
         advanced=true;ShowPage(spec);
         var controls=Children(page).ToArray();
         var toggle=controls.OfType<CheckBox>().Single(c=>Equals(c.Tag,key));
+        if(id=="feats"&&FeatEffects.WeaponToggle(key))
+        {
+            var rule=FeatEffects.Rules.Single(r=>r.Key==key);
+            toggle.Checked=value.HasValue?value.Value==1:rule.Original==1;
+            if(!value.HasValue)values[spec].Remove(("",key));
+            else values[spec][("",key)]=value.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            MarkDirty();return;
+        }
         var number=controls.OfType<NumericUpDown>().Single(c=>Equals(c.Tag,key));
         if(value.HasValue){toggle.Checked=true;number.Value=value.Value;}
         else toggle.Checked=false;

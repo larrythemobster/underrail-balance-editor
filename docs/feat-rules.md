@@ -117,3 +117,25 @@ Recklessness effect objects, ten weapon/focus combinations and
 unchanged original field values passed. Reset matched baseline
 byte for byte. These are detached engine calculations and effect
 construction, not completed attacks or campaign-level gameplay.
+
+## Sharpshooter weapon selection (0.4.0)
+
+Sharpshooter now has six independent weapon-type checkboxes.
+Pistols, sniper rifles and crossbows default to enabled;
+assault rifles, SMGs and shotguns default to disabled.
+Unchecking an original weapon category removes the feat's bonus
+for that category. Added categories use the existing fully focused
+ranged branch. The original conventional-pistol exception and
+other original focus rules remain unchanged when enabled.
+
+The previous sharpshooterRifles setting remains compatible.
+Only Sharpshooter's eligibility check is affected, not actual
+weapon classifications or other feats. Other feats require separate
+verification before enabling additional weapon types.
+
+The expanded feat-effects test compared sixteen weapon/focus
+cases with pistols/snipers disabled and assault rifles, SMGs,
+shotguns and crossbows enabled. Native effect objects, original
+categories, cooldowns, AP factors, and reset passed.
+Use -WeaponSelection with the expanded verifier for this profile.
+The localized in-game weapon-class description remains original.

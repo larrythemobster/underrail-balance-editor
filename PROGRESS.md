@@ -539,3 +539,16 @@ combat tests. See docs/firearm-rules.md for config semantics and limitations.
   require an actor, so only their base AP reads were tested.
 - Damage/effects, learning requirements, sustained resource
   rules and actual in-world cast validation remain pending.
+
+### Sharpshooter multi-weapon selection
+
+- Six independent weapon category checkboxes, original selections
+  marked and resettable. Legacy rifle setting remains compatible.
+- Tested sixteen weapon/focus combinations with multiple original
+  categories disabled and multiple new categories enabled.
+- Original category/focus checks remain in effect for enabled
+  original types. Added categories require full focus.
+- Native effect report restored byte for byte; editor tests passed
+  with 288 feat fields and 106 psionic controls.
+- Generalization to other compatible feats remains pending; no
+  arbitrary weapon eligibility is claimed.
