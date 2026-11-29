@@ -399,3 +399,25 @@ combat tests. See docs/firearm-rules.md for config semantics and limitations.
 - Remaining: individual merchant/item/loot settings, additional feat
   bonuses/cooldowns, multi-damage-type bounds, all crafting component
   combinations, special attacks and full-world/installer validation.
+
+### Recipe interface and equipment cost refinement
+
+- Recipe controls now come first: required skills, output, and a
+  compact ingredient list. Fixed components are marked as such;
+  optional attachment slots have distinct names. Detailed recipe
+  information and component examples are collapsed by default.
+- Removed repeated quality-40 labels from weapon cards. A single
+  reference note explains the quality-dependent statistics. Shorter
+  weapon descriptions and smaller settings cards reduce scrolling.
+- Crafting 0.5.0 exposes ten additional multi-unit equipment/device
+  costs, reduction-only, preserving the required component identity.
+  Includes minigun barrels, scraps, optical fiber, boot soles and TNT
+  charge ingredients. Single structural components stay required.
+- Boots and Tabi Boots have separate hard-coded sole-count checks.
+  Exact-build verified hooks replace only those two constants when
+  actor-based crafting is configured; characterless generation is
+  unchanged. All ten costs passed 100 recipe calls, including UI
+  insufficient-material checks, output count and leftover quantities.
+- 495 crafting controls; portable self-test and read-only actual
+  editor control tests passed. Installation, broader individual
+  item/economy/loot controls and full-world validation remain pending.

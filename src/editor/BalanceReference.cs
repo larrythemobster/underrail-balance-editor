@@ -45,22 +45,30 @@ internal static class BalanceReferences
             }
         if(f.id=="b6t")yield return new(new Field("expertiseDamageCap","Maximum bonus damage",0,40,"Additional damage on noncritical hits, still limited by character level."),20,"20 damage","damage");
     }
+    internal static string IngredientName(RecipeReference r,IngredientReference i)
+    {
+        if(i.key.StartsWith("enhancement",StringComparison.OrdinalIgnoreCase))return "Attachment"+(i.key.EndsWith("1")?" 1":i.key.EndsWith("2")?" 2":"");
+        if(i.key=="primaryScraps")return "Primary scraps";
+        if(i.key=="secondaryScraps")return "Additional scraps";
+        return i.label;
+    }
     private static bool Consumable(RecipeReference r)=>r.category is "Ammo" or "Medicine" or "Grenades" or "Traps";
     internal static IEnumerable<DirectField> Fields(RecipeReference r)
     {
         foreach(var ingredient in r.ingredients)
         {
-            if(!Consumable(r))continue;
+            bool consumable=Consumable(r);
+            if(!consumable&&(!DirectRules.EquipmentCost(r.id,ingredient.key)||ingredient.count<=1))continue;
             string key="recipe."+r.id+".ingredient."+ingredient.key;
             if(!DirectRules.Recipe(key,out int min,out int max)||ingredient.count<min||ingredient.count>max)continue;
-            yield return new(new Field(key,ingredient.label+" per batch",min,max,"Changes the number consumed for one batch. The recipe still requires this ingredient."),ingredient.count,ingredient.count+" "+(ingredient.optional?"(optional)":"(required)"),"items");
+            yield return new(new Field(key,IngredientName(r,ingredient),min,consumable?max:ingredient.count,"Number consumed per batch. The component is still needed."),ingredient.count,ingredient.count.ToString(),"items");
         }
         if(Consumable(r)&&r.samples.Length>0&&r.samples.All(s=>s.outputs?.Length==1))
         {
             var example=r.samples[0];
             string key="recipe."+r.id+".output.quantity";
             if(DirectRules.Recipe(key,out int min,out int max)&&example.output>=min&&example.output<=max)
-                yield return new(new Field(key,"Output per batch",min,max,"Sets the actual number of items produced by a successful batch. Ingredient costs stay separate."),example.output,example.output+" "+example.outputs[0].name+" (sample)","items");
+                yield return new(new Field(key,"Output per batch",min,max,"Sets the actual number of items produced by a successful batch. Ingredient costs stay separate."),example.output,example.output.ToString(),"items");
         }
         foreach(var skill in r.samples.SelectMany(s=>s.requirements.Keys).Distinct())
         {
@@ -70,8 +78,8 @@ internal static class BalanceReferences
             var basis=samples.FirstOrDefault(s=>s.quality==40)??samples[0];
             int original=basis.requirements[skill];
             if(original>max||original<min)continue;
-            var examples=string.Join("; ",samples.Select(s=>(s.quality==0?"Sample":"Frame Q"+s.quality)+": "+s.requirements[skill]));
-            yield return new(new Field(key,skill+" requirement",min,max,"Sets an absolute skill requirement for this recipe when the selected ingredients normally require this skill. This replaces the quality-based requirement."),original,examples,"points");
+            var examples=samples.Length>1?string.Join(" / ",samples.Select(s=>s.requirements[skill])):original.ToString();
+            yield return new(new Field(key,skill+" requirement",min,max,"Sets a fixed requirement when this skill is needed."),original,examples,"points");
         }
     }
 }

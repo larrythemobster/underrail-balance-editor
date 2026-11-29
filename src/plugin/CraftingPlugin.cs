@@ -8,7 +8,7 @@ using BepInEx.NET.Common;
 
 namespace UnderrailBalance.Plugin
 {
-    [BepInPlugin("underrailbalance.crafting","Underrail Balance: Crafting","0.4.0")]
+    [BepInPlugin("underrailbalance.crafting","Underrail Balance: Crafting","0.5.0")]
     public sealed class CraftingPlugin : BasePlugin
     {
         private static CraftingSettings settings;
