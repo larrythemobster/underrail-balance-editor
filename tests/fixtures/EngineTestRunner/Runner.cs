@@ -39,9 +39,11 @@ namespace UnderrailBalance.Testing
         {
             logger = Log;
             marker = Path.Combine(Paths.ConfigPath, "underrailbalance.testing.engine.enable");
-            if (!File.Exists(marker)) return;
+            var disposableSession = Environment.GetEnvironmentVariable(DisposableSession);
+            if (!File.Exists(marker) && disposableSession == null) return;
             try
             {
+                if (!File.Exists(marker)) throw new InvalidOperationException("Missing engine test marker.");
                 var root = Path.GetFullPath(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                     "UnderrailBalanceEditor")) + Path.DirectorySeparatorChar;
                 var executable = Path.GetFullPath(Paths.ExecutablePath);
@@ -56,6 +58,7 @@ namespace UnderrailBalance.Testing
                     string.Equals(a.Location, executable, StringComparison.OrdinalIgnoreCase)).ManifestModule;
                 if (game.ModuleVersionId != new Guid("36eb253f-6e79-4887-af36-33cd9f957ba4") || IntPtr.Size != 4)
                     throw new InvalidOperationException("Unsupported game module or host.");
+                if (disposableSession != null) IsolateGameData(executable, disposableSession);
                 var update = Map(0x060001b2, "6b0c360374598ac7e90fcc43850e7b763348943b3f12ca7179e08efbcbd47044", "tb", "Update");
                 if (update.GetParameters().Length != 1 || update.GetParameters()[0].ParameterType.FullName != "Microsoft.Xna.Framework.GameTime")
                     throw new InvalidOperationException("Unexpected update signature.");
@@ -65,7 +68,11 @@ namespace UnderrailBalance.Testing
                 thread.Start();
                 Log.LogInfo("TEST runner ready: " + pipeName);
             }
-            catch (Exception e) { Log.LogError(e); }
+            catch (Exception e)
+            {
+                Log.LogError(e);
+                if (disposableSession != null) Environment.Exit(2);
+            }
         }
 
         private static string Hex(byte[] data) { return BitConverter.ToString(data).Replace("-", "").ToLowerInvariant(); }
@@ -159,6 +166,7 @@ namespace UnderrailBalance.Testing
         private static string Execute(string command)
         {
             if (command == "ping") return Json(new { ok = true, suite = "ping", ticks = ticks, thread = Thread.CurrentThread.ManagedThreadId });
+            if (command == "save-root") return SaveRoot();
             if (command == "matrix") return Matrix();
             if (command == "economy") return Economy();
             if (command == "restock") return Restock();
@@ -169,6 +177,7 @@ namespace UnderrailBalance.Testing
             if (command == "equipment-costs") return EquipmentCosts();
             if (command == "progression") return Progression();
             if (command == "melee") return Melee();
+            if (command == "item-catalog") return ItemCatalog();
             if (command == "feats") return Feats();
             if (command == "catalog") return WeaponCatalog();
             if (command == "named") return NamedWeapons();

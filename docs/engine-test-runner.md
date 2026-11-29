@@ -38,12 +38,39 @@ Failed engine requests return ok=false and a nonzero CLI exit code.
 A successful ping only proves the update hook is alive: during startup,
 tooltip services may not yet exist. Retry after reaching the main menu.
 
+### Disposable save directory for gameplay tests
+
+Close Steam and the game. After installing the new test runner and
+its enable marker as above, start the isolated launcher with a new
+session ID. This requires PowerShell 7.4 or newer:
+
+```powershell
+$id = [guid]::NewGuid().ToString('N')
+$game = Start-Process "$p\BepInEx.NET.Framework.Launcher.exe" -WorkingDirectory $p `
+    -Environment @{ UBE_DISPOSABLE_SESSION = $id } -PassThru
+# Wait for the main menu.
+./tests/engine-test.ps1 save-root -GamePid $game.Id
+```
+
+Do not enter a campaign unless `save-root` confirms the game's save
+paths point to `BepInEx/test-game-data/<id>/Saves` inside this copy.
+Use the same ID to reload those saves in another test launch. Use a
+new ID to start with an empty folder. Launching without the variable
+leaves the game's original path in effect. This is a test-only mode,
+not an isolation guarantee for the standalone editor or production plugin.
+
+The validated runner checks the build and marker before overriding the
+game's Documents path. A malformed session ID, a running Steam process,
+or a failed setup exits before the game starts. The `save-root` check
+confirms the game resolves its save list, named slots and previous slots
+to the same disposable folder.
+
 ## Implementation
 
 Named pipe UnderrailBalanceTest-PID, current Windows user ACL, one connection
-at a time, bounded request and response waits. Only ping, weapons, combat
-are accepted; no arbitrary reflection, code execution or world commands
-are exposed. A background thread handles IPC; the verified tb.Update
+at a time, bounded request and response waits. Only the test commands
+listed by `engine-test.ps1` are accepted. A background thread handles
+IPC; the verified `tb.Update`
 postfix executes jobs on the game thread. Exact executable hash/MVID gate
 and method fingerprints protect mapped entry points. Removing the marker
 disables execution; close the test game and remove the DLL to uninstall.

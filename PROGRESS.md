@@ -441,3 +441,16 @@ combat tests. See docs/firearm-rules.md for config semantics and limitations.
 - Full-world character creation, feat allocation, save/reload and
   DOMINATING validation are not covered by the detached tests.
   See [the progression runbook](docs/progression.md).
+
+### Disposable gameplay and item catalog
+
+- The test runner can redirect the game's save directory to a named
+  local disposable session while Steam is closed. The native save list,
+  named slot and previous-slot paths all resolved to the test folder.
+  An invalid session ID stopped the launch. Real save hashes matched.
+- The native item catalog returned 954 installed definitions across
+  12 groups. Every accepted definition exposed a distinct library path,
+  including 49 without a technical ID. No item overrides or controls
+  have been added. See [the item catalog map](docs/item-catalog.md).
+- The disposable game reached its menu but could not take desktop
+  focus for input. No campaign, DOMINATING or save-slot test is claimed.
