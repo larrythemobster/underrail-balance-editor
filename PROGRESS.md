@@ -148,3 +148,16 @@ combat tests. See docs/firearm-rules.md for config semantics and limitations.
 - Full damage/AP regression matrix passed 594/594 again.
 - Character stat panel, special attack paths, real save/reload for extra
   stats and maximum/optimal range remain outstanding.
+
+### Phase 2 checkpoint: optimal range and combined regression
+
+- Added optimalRangePercent with category/subtype/model inheritance
+  and maximum-range clamping. Plugin 0.5.0.
+- Live range comparison passed four representative cases. The engine
+  applies actual changed range penalties where not masked by its caps.
+- Combined six-property profile passed full 594-sample damage/AP
+  matrix plus direct and cached critical damage on all four models.
+- Zero build warnings/errors; existing exact-assembly smoke suite passed.
+- Next: audit maximum-range targeting/AI/movement reads, character
+  stat panel, reload/burst/magazine mechanics and merchant economy.
+  Full world-action and save/reload tests for new stats remain outstanding.

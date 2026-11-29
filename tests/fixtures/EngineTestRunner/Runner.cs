@@ -160,7 +160,7 @@ namespace UnderrailBalance.Testing
         {
             if (command == "ping") return Json(new { ok = true, suite = "ping", ticks = ticks, thread = Thread.CurrentThread.ManagedThreadId });
             if (command == "matrix") return Matrix();
-            if (command != "weapons" && command != "combat" && command != "stats") return Error("Allowed commands: ping, weapons, combat, matrix, stats.");
+            if (command != "weapons" && command != "combat" && command != "stats" && command != "range") return Error("Allowed commands: ping, weapons, combat, matrix, stats, range.");
             var results = new List<object>();
             foreach (var spec in new[] {
                 new { Model = "Hawker", Recipe = "ezh", Frame = "PistolFrame1", Caliber = "5", Scope = false },
@@ -177,7 +177,7 @@ namespace UnderrailBalance.Testing
                 Map(0x0600bef2, "be029b6012a5dd66323e7d15c8a04001554976be4cbf4089e09c6890138abc01", "cq4", "g")
                     .Invoke(null, new[] { text, weapon, null });
                 var tooltip = (string)M(T("ecs"), "a").Invoke(text, null);
-                object combat = command == "combat" ? Combat(weapon, spec.Caliber) : command == "stats" ? Stats(weapon, spec.Caliber) : null;
+                object combat = command == "combat" ? Combat(weapon, spec.Caliber) : command == "stats" ? Stats(weapon, spec.Caliber) : command == "range" ? RangeStats(weapon,spec.Caliber) : null;
                 if (raw[0].ToString() != stored || (int)game.ResolveMethod(0x0600898f).Invoke(def, null) != ap)
                     throw new InvalidOperationException("Stored definition changed: " + spec.Model);
                 results.Add(new { model = spec.Model, storedDamage = stored, storedAp = ap,
@@ -239,6 +239,27 @@ namespace UnderrailBalance.Testing
             return weapon;
         }
 
+        private static object RangeStats(object weapon,string caliber)
+        {
+            var def=T("coh").GetProperty("Definition").GetValue(weapon,null);
+            var raw=(float)game.ResolveMethod(0x0600897a).Invoke(def,null);
+            var max=(float)game.ResolveMethod(0x06008978).Invoke(def,null);
+            var actor=Activator.CreateInstance(T("efk"));
+            var target=Activator.CreateInstance(T("efk"));
+            var ammo=Enum.Parse(T("TimelapseVertigo.Rules.Items.AmmoType"),"Caliber_"+caliber+"_Std");
+            var acc=Map(0x06009d28,"5d717be9650693a53cb13181a9dd04fe34e09b24963cd974eefe9d9a3dc812b8","euf","a");
+            var flags=BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Instance;
+            var samples=new List<object>();
+            foreach(double distance in new[]{3.0, (double)raw, (double)max})
+            {
+                var value=acc.Invoke(null,new object[]{actor,target,distance,1.0,false,ammo,false,1.0,Activator.CreateInstance(T("cmn")),weapon,50});
+                samples.Add(new {distance=distance,rangeFactor=value.GetType().GetField("f",flags).GetValue(value),
+                    hitChance=value.GetType().GetField("a",flags).GetValue(value)});
+            }
+            if((float)game.ResolveMethod(0x0600897a).Invoke(def,null)!=raw || (float)game.ResolveMethod(0x06008978).Invoke(def,null)!=max)
+                throw new InvalidOperationException("Stored range changed.");
+            return new {rawOptimal=raw,rawMaximum=max,samples=samples};
+        }
         private static object Stats(object weapon,string caliber)
         {
             var def=T("coh").GetProperty("Definition").GetValue(weapon,null);

@@ -162,3 +162,21 @@ direct/cached critical damage, natural critical outcomes at 0/100 base
 chance, raw fields, cached values and precision/accuracy breakdowns.
 All four comparison cases passed. The full original 594-sample matrix
 also passed with the previous damage/AP-only profile on plugin 0.4.0.
+
+## Optimal-range regression suite
+
+Run the schema-only vanilla profile, then the range-only profile described
+in firearm-rules.md:
+
+```powershell
+./tests/engine-test.ps1 range -ReportPath range.json
+./tests/verify-engine-range.ps1 -Vanilla vanilla-range.json -Modified modified-range.json
+```
+
+The suite measures the real engine's accuracy and range factors at
+distance 3, original optimal range, and original maximum range, for
+four representative firearms. Raw optimal and maximum range remain
+unchanged. The comparator checks the documented test profile, including
+maximum-range clamping, the original range-factor floor, and tooltip
+consistency. All four cases passed. The full damage/AP matrix and
+critical calculations also passed with all six fields combined.
