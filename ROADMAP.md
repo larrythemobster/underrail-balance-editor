@@ -4,6 +4,7 @@ The goal is to reduce midgame tedium without removing DOMINATING encounters, red
 
 | Order | Work | Acceptance |
 | --- | --- | --- |
+| Current priority | Character progression awards, allocation caps and specialization. | Verify native creation and level-up amounts, UI allocation, confirmation, cancel/retry, and disposable save/reload with and without a profile. |
 | 1 | Predefined weapon damage, AP, criticals, range and accuracy; individual and category rules. Then burst, special attacks, reload and switching. | Compare tooltips, combat rolls and actual AP charged. Verify shared NPC paths, especially for burst and reload. |
 | 2 | Crafted and generated equipment, component effectiveness and quality scaling, skill requirements and bonuses. | Compare preview to the crafted item, including two component qualities. Document what happens to existing items when rules change or are disabled. |
 | 3 | Merchant prices, currency, restock interval, buying restrictions and quantities. | Test both trade directions and compare the quoted price with the amount actually transferred. Check stock and money across refresh and reload. |

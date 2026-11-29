@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using UnderrailBalance.Plugin;
 
 namespace UnderrailBalance.Editor;
 
@@ -16,7 +17,7 @@ internal sealed class EditorForm : Form
     private readonly Label summary=new(){Dock=DockStyle.Fill,ForeColor=Color.FromArgb(200,216,221),TextAlign=ContentAlignment.MiddleLeft};
     private ProfileStore store;
     private Dictionary<string,byte[]> loaded;
-    private PanelSpec current=Catalog.Panels[0];
+    private PanelSpec current=Catalog.Panels.Single(p=>p.Id=="progression");
     private bool loading,dirty,rendering;
     private bool advanced;
     private readonly Dictionary<string,string> librarySelection=new();
@@ -29,24 +30,25 @@ internal sealed class EditorForm : Form
         BackColor=Paper;ForeColor=Ink;
         var root=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=2,RowCount=1,Margin=new Padding(0),Padding=new Padding(0)};
         root.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,228));root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
-        var side=new TableLayoutPanel{Dock=DockStyle.Fill,BackColor=Navy,Padding=new Padding(16,18,16,16),ColumnCount=1,RowCount=9,Margin=new Padding(0)};
+        var side=new TableLayoutPanel{Dock=DockStyle.Fill,BackColor=Navy,Padding=new Padding(16,18,16,16),ColumnCount=1,RowCount=10,Margin=new Padding(0)};
         side.RowStyles.Add(new RowStyle(SizeType.Absolute,82));
         var brand=new Label{Text="UNDERRAIL\nBalance Editor",Font=new Font("Segoe UI Semibold",17),ForeColor=Color.White,Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft};
         side.Controls.Add(brand,0,0);
-        var navTitles=new[]{"Weapons","Weapons","Merchants and trading","Container loot","Crafting","Feats"};
-        for(int i=0;i<Catalog.Panels.Length;i++)
+        var pages=new[]{"progression","firearms","crafting","economy","loot","feats"};
+        for(int i=0;i<pages.Length;i++)
         {
-            var spec=Catalog.Panels[i];
-            if(i==1){nav.Add(spec,nav[Catalog.Panels[0]]);selections[spec]=spec.Selectors[0];continue;}
+            var spec=Catalog.Panels.Single(p=>p.Id==pages[i]);
             side.RowStyles.Add(new RowStyle(SizeType.Absolute,49));
-            var b=new Button{Text=navTitles[i],FlatStyle=FlatStyle.Flat,Dock=DockStyle.Fill,ForeColor=Color.White,BackColor=Navy,TextAlign=ContentAlignment.MiddleLeft,Padding=new Padding(12,0,0,0),Margin=new Padding(0,3,0,3),Cursor=Cursors.Hand};
+            var b=new Button{Text=spec.Id switch{"firearms"=>"Weapons","loot"=>"Loot",_=>spec.Title},FlatStyle=FlatStyle.Flat,Dock=DockStyle.Fill,ForeColor=Color.White,BackColor=Navy,TextAlign=ContentAlignment.MiddleLeft,Padding=new Padding(12,0,0,0),Margin=new Padding(0,3,0,3),Cursor=Cursors.Hand};
             b.FlatAppearance.BorderSize=0;b.FlatAppearance.MouseOverBackColor=Color.FromArgb(46,62,76);
-            b.Click+=(s,e)=>ShowPage(spec.Sectioned&&current.Sectioned?current:spec);nav.Add(spec,b);side.Controls.Add(b,0,i==0?1:i);
-            if(spec.Sectioned)selections[spec]=spec.Selectors[0];
+            b.Click+=(s,e)=>ShowPage(spec.Sectioned&&current.Sectioned?current:spec);nav.Add(spec,b);side.Controls.Add(b,0,i+1);
         }
+        var melee=Catalog.Panels.Single(p=>p.Id=="melee");
+        nav.Add(melee,nav[Catalog.Panels.Single(p=>p.Id=="firearms")]);
+        foreach(var weapon in Catalog.Panels.Where(p=>p.Sectioned))selections[weapon]=weapon.Selectors[0];
         side.RowStyles.Add(new RowStyle(SizeType.Percent,100));side.RowStyles.Add(new RowStyle(SizeType.Absolute,60));side.RowStyles.Add(new RowStyle(SizeType.Absolute,40));
-        side.Controls.Add(summary,0,7);
-        side.Controls.Add(new Label{Text="Balance editor | 0.12",ForeColor=Color.FromArgb(165,183,193),Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft},0,8);
+        side.Controls.Add(summary,0,8);
+        side.Controls.Add(new Label{Text="Balance editor | 0.12",ForeColor=Color.FromArgb(165,183,193),Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft},0,9);
         var main=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=1,RowCount=4,Padding=new Padding(22,14,22,12),Margin=new Padding(0)};
         main.RowStyles.Add(new RowStyle(SizeType.Absolute,82));main.RowStyles.Add(new RowStyle(SizeType.Absolute,36));main.RowStyles.Add(new RowStyle(SizeType.Percent,100));main.RowStyles.Add(new RowStyle(SizeType.Absolute,64));
         var toolbar=new FlowLayoutPanel{Dock=DockStyle.Fill,WrapContents=true,AutoScroll=true,Margin=new Padding(0)};
@@ -89,6 +91,7 @@ internal sealed class EditorForm : Form
         {
             foreach(var b in nav)b.Value.BackColor=b.Key==spec||(spec.Sectioned&&b.Key.Sectioned)?Accent:Navy;
             foreach(Control child in page.Controls.Cast<Control>().ToArray()){page.Controls.Remove(child);child.Dispose();}
+            if(spec.Id=="progression"){ShowProgression(spec);return;}
             if(spec.Id=="crafting"||spec.Id=="feats"){ShowLibrary(spec);return;}
             var outer=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=1,RowCount=spec.Sectioned?4:3,Margin=new Padding(0)};
             outer.RowStyles.Add(new RowStyle(SizeType.Absolute,46));outer.RowStyles.Add(new RowStyle(SizeType.Absolute,64));
@@ -185,6 +188,46 @@ internal sealed class EditorForm : Form
             outer.Controls.Add(scroll,0,outer.RowCount-1);page.Controls.Add(outer);page.Enabled=store!=null;
         }
         finally{page.ResumeLayout();rendering=false;UpdateSummary();}
+    }
+    private bool showProgressionLimits;
+
+    private void ShowProgression(PanelSpec spec)
+    {
+        var outer=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=1,RowCount=3,Margin=new Padding(0)};
+        outer.RowStyles.Add(new RowStyle(SizeType.Absolute,46));
+        outer.RowStyles.Add(new RowStyle(SizeType.Absolute,60));
+        outer.RowStyles.Add(new RowStyle(SizeType.Percent,100));
+        outer.Controls.Add(new Label{Text=spec.Title,Font=new Font("Segoe UI Semibold",22),Dock=DockStyle.Fill},0,0);
+        outer.Controls.Add(new Label{Text="Changes apply at character creation or your next level-up. Resetting restores future awards, not points you already spent.",ForeColor=Muted,Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft},0,1);
+        var scroll=new Panel{Dock=DockStyle.Fill,AutoScroll=true,Margin=new Padding(0)};
+        var rows=new TableLayoutPanel{Dock=DockStyle.Top,AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,ColumnCount=1,Margin=new Padding(0),Padding=new Padding(0,0,16,0)};
+        rows.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
+        void Add(TableLayoutPanel target,Control control,int height)
+        {
+            target.RowStyles.Add(new RowStyle(SizeType.Absolute,height));
+            target.Controls.Add(control,0,target.RowCount++);
+        }
+        void Group(TableLayoutPanel target,string heading,ProgressionSettings.Rule[] rules)
+        {
+            Add(target,new Label{Text=heading,Font=new Font("Segoe UI Semibold",12),Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft},32);
+            foreach(var rule in rules)
+            {
+                var field=spec.Fields.Single(f=>f.Key==rule.Key);
+                Add(target,DirectRow(spec,new DirectField(field,rule.Original,rule.Original.ToString(),"")),86);
+            }
+        }
+        Group(rows,"New character",ProgressionSettings.Creation);
+        Group(rows,"Level-up rewards",ProgressionSettings.Leveling);
+        var limits=new CheckBox{Text="Show allocation limits",Checked=showProgressionLimits,Dock=DockStyle.Fill};
+        Add(rows,limits,38);
+        var limitRows=new TableLayoutPanel{ColumnCount=1,Dock=DockStyle.Top,AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,Visible=showProgressionLimits,Margin=new Padding(0)};
+        limitRows.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
+        Group(limitRows,"Allocation limits",ProgressionSettings.Limits);
+        Add(limitRows,new Label{Text="After character creation, the game keeps its original attribute limit.",Dock=DockStyle.Fill,ForeColor=Muted},34);
+        rows.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        rows.Controls.Add(limitRows,0,rows.RowCount++);
+        limits.CheckedChanged+=(s,e)=>limitRows.Visible=showProgressionLimits=limits.Checked;
+        scroll.Controls.Add(rows);outer.Controls.Add(scroll,0,2);page.Controls.Add(outer);page.Enabled=store!=null;
     }
     private bool includeReference,recipeDetails;
     private void ShowLibrary(PanelSpec spec)
@@ -324,11 +367,14 @@ internal sealed class EditorForm : Form
         var explanation=new Label{Text=f.Detail,ForeColor=Muted,Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft};
         row.Controls.Add(explanation,0,1);row.SetColumnSpan(explanation,2);
         var input=new FlowLayoutPanel{Dock=DockStyle.Fill,WrapContents=false,Margin=new Padding(0)};
-        var number=new NumericUpDown{Tag=f.Key,Minimum=f.Min,Maximum=f.Max,Value=has?decimal.Parse(raw,System.Globalization.CultureInfo.InvariantCulture):Math.Clamp(direct.Original,f.Min,f.Max),Width=76,Enabled=has,Font=new Font("Segoe UI",11)};
-        var reset=new Button{Text="Reset",AutoSize=true,Height=29,Enabled=has,Margin=new Padding(4,0,0,0),FlatStyle=FlatStyle.Flat};
+        var number=new NumericUpDown{Tag=f.Key,Minimum=f.Min,Maximum=f.Max,Value=has?decimal.Parse(raw,System.Globalization.CultureInfo.InvariantCulture):Math.Clamp(direct.Original,f.Min,f.Max),Width=76,Enabled=has,Font=new Font("Segoe UI",11),Margin=new Padding(0,2,0,0)};
+        var reset=new Button{Text="Reset",Width=70,Height=26,Enabled=has,Margin=new Padding(4,2,0,0),FlatStyle=FlatStyle.Flat};
         input.Controls.Add(number);input.Controls.Add(reset);row.Controls.Add(input,2,1);
+        void PaintState() => row.BackColor=custom.Checked?Color.FromArgb(232,243,243):Color.White;
+        PaintState();
         custom.CheckedChanged+=(s,e)=>{
             number.Enabled=reset.Enabled=custom.Checked;
+            PaintState();
             if(custom.Checked)values[spec][key]=number.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
             else {values[spec].Remove(key);number.Value=Math.Clamp(direct.Original,f.Min,f.Max);}
             MarkDirty();
@@ -508,7 +554,7 @@ internal sealed class EditorForm : Form
         var confirm=new Button{Text="Restore selected backup",Dock=DockStyle.Bottom,Height=40,DialogResult=DialogResult.OK};
         picker.Controls.Add(list);picker.Controls.Add(confirm);picker.AcceptButton=confirm;
         if(picker.ShowDialog(this)!=DialogResult.OK||list.SelectedIndex<0)return;
-        if(MessageBox.Show(this,"Restore all eight profile files to this snapshot? Current profiles will be backed up first. Saved game items and transactions are not reverted.","Restore profiles",MessageBoxButtons.YesNo,MessageBoxIcon.Warning)!=DialogResult.Yes)return;
+        if(MessageBox.Show(this,"Restore these settings? Your current settings will be backed up first. This does not undo changes already saved in the game.","Restore profiles",MessageBoxButtons.YesNo,MessageBoxIcon.Warning)!=DialogResult.Yes)return;
         var backup=store.Apply(loaded,store.ReadBackup(backups[list.SelectedIndex]));
         LoadStore(store);status.Text=backup==null?"Snapshot already matches.":"Restored. Previous state backed up.";
     }
@@ -551,6 +597,19 @@ internal sealed class EditorForm : Form
         var number=controls.OfType<NumericUpDown>().Single(c=>Equals(c.Tag,key));
         if(value.HasValue){toggle.Checked=true;number.Value=value.Value;}
         else toggle.Checked=false;
+    }
+    internal void TestProgressionPreview(string prefix)
+    {
+        ShowPage(Catalog.Panels.Single(p=>p.Id=="progression"));
+        Show();
+        foreach(var size in new[]{MinimumSize,new Size(1210,850)})
+        {
+            Size=size;PerformLayout();Application.DoEvents();
+            using var bitmap=new Bitmap(Width,Height);
+            DrawToBitmap(bitmap,new Rectangle(0,0,Width,Height));
+            bitmap.Save(prefix+"-"+Width+".png",System.Drawing.Imaging.ImageFormat.Png);
+        }
+        Hide();
     }
     internal void TestPreview(string path)
     {

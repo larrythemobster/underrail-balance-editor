@@ -50,7 +50,12 @@ internal static class ProfileBundle
             }
             result.Add(spec.FileName,value);
         }
-        if(result.Count!=Catalog.Panels.Length)throw new InvalidDataException("Bundle must contain all six modern profiles.");
+        foreach(var panel in Catalog.Panels)
+        {
+            if(result.ContainsKey(panel.FileName))continue;
+            if(panel.Id!="progression")throw new InvalidDataException("Preset is missing "+panel.Title+" settings.");
+            result.Add(panel.FileName,null);
+        }
         return result;
     }
 }

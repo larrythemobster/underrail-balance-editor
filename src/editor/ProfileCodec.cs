@@ -40,7 +40,10 @@ internal static class Catalog
         new("crafting","Crafting","Character-driven recipes. Crafted output stats persist; existing components are not modified.",
             [],[F("skillRequirementPercent","Skill requirements %",25,200,"Mechanics, Electronics, Chemistry, Biology and Tailoring."),F("firearmQualityEffectPercent","Firearm quality effect %",25,200,"Component contribution, not final damage."),F("consumableMaterialPercent","Consumable material %",25,200,"Multi-unit ammunition and medicine ingredients.")],s=>CraftingSettings.Read(s)),
         new("feats","Feats","Only mapped feats. Blank = vanilla. Does not grant or remove learned feats.",
-            [],[F("ripperDexterity","Ripper: Dexterity",3,18,"Vanilla 10."),F("ripperWill","Ripper: Will",3,18,"Vanilla 5."),F("ripperSkill","Ripper: Melee or Throwing",0,160,"Vanilla 50."),F("shieldArmStrength","Shield Arm: Strength",3,18,"Vanilla 8."),F("expertiseDamageCap","Expertise: damage cap",0,40,"Vanilla 20; level cap and specialization remain.")],s=>FeatSettings.Read(s))
+            [],[F("ripperDexterity","Ripper: Dexterity",3,18,"Vanilla 10."),F("ripperWill","Ripper: Will",3,18,"Vanilla 5."),F("ripperSkill","Ripper: Melee or Throwing",0,160,"Vanilla 50."),F("shieldArmStrength","Shield Arm: Strength",3,18,"Vanilla 8."),F("expertiseDamageCap","Expertise: damage cap",0,40,"Vanilla 20; level cap and specialization remain.")],s=>FeatSettings.Read(s)),
+        new("progression","Character Progression","",[],
+            ProgressionSettings.Creation.Concat(ProgressionSettings.Leveling).Concat(ProgressionSettings.Limits)
+                .Select(r=>F(r.Key,r.Label,r.Min,r.Max,r.Detail)).ToArray(),s=>ProgressionSettings.Read(s))
     ];
 }
 internal static class ProfileCodec

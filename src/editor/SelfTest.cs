@@ -27,8 +27,13 @@ internal static class SelfTest
                 bool rejected=false;try{ProfileCodec.Encode(panel,values);}catch(InvalidDataException){rejected=true;}
                 Check(rejected,"Range rejected "+panel.Id);
             }
-            var bundle=ProfileBundle.Decode(ProfileBundle.Encode(changed));
+            var exported=ProfileBundle.Encode(changed);
+            var bundle=ProfileBundle.Decode(exported);
             foreach(var pair in changed)Check(ProfileStore.Equal(bundle[pair.Key],pair.Value),"Preset roundtrip "+pair.Key);
+            var progression=Catalog.Panels.Single(p=>p.Id=="progression");
+            var previousPreset=System.Text.Json.Nodes.JsonNode.Parse(exported);
+            previousPreset["profiles"].AsObject().Remove(progression.Id);
+            Check(ProfileBundle.Decode(System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(previousPreset))[progression.FileName]==null,"Older preset keeps original progression");
             foreach(var invalid in new[]{"{}","{\"schemaVersion\":2,\"profiles\":{}}","{\"schemaVersion\":1,\"schemaVersion\":1,\"profiles\":{}}","{\"schemaVersion\":1,\"profiles\":{\"unknown\":null}}"})
             {
                 bool rejected=false;try{ProfileBundle.Decode(System.Text.Encoding.UTF8.GetBytes(invalid));}catch(InvalidDataException){rejected=true;}
@@ -47,6 +52,10 @@ internal static class SelfTest
                 var edited=form.TestCollect();
                 var economy=Catalog.Panels.Single(p=>p.Id=="economy");
                 Check(ProfileCodec.Decode(economy,edited[economy.FileName])[("","buyPricePercent")]=="75","Edited control serialized");
+                form.TestControl("progression","","startingSkills",144);
+                form.TestControl("progression","","featInterval",null);
+                var awards=ProfileCodec.Decode(progression,form.TestCollect()[progression.FileName]);
+                Check(awards[("","startingSkills")]=="144"&&!awards.ContainsKey(("","featInterval")),"Progression edit and reset");
                 form.TestControl("firearms","category:pistol","damagePercent",125);
                 form.TestControl("firearms","subtype:Pistol_5","damagePercent",null);
                 form.TestControl("firearms","model:Hawker","baseAttackAp",7);
