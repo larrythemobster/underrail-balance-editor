@@ -166,6 +166,32 @@ namespace UnderrailBalance.Testing
 
         private static string Execute(string command)
         {
+            if (!command.StartsWith("dominating-", StringComparison.Ordinal)) return ExecuteSuite(command);
+            if (testGameData == null) return Error("DOMINATING checks require a disposable session.");
+            var getter = Map(0x06009D04, "bcf39f876ed06084029f4a0f6124800fe145a194ba4228d236fbc3dab2ec1913", "euf", "b");
+            var presets = (Array)T("aiy").GetField("cp", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).GetValue(null);
+            if (presets == null || presets.Length != 4 || getter.ReturnType.FullName != "TimelapseVertigo.Rules.GameDifficultySettings")
+                throw new InvalidOperationException("Unexpected difficulty map.");
+            object normal = presets.GetValue(1), dominating = presets.GetValue(3);
+            var field = getter.ReturnType.GetField("EncounterDifficulty");
+            if (field.GetValue(dominating).ToString() != "Dominating" || !ReferenceEquals(getter.Invoke(null, null), normal))
+                throw new InvalidOperationException("Expected native DOMINATING preset and main-menu Normal fallback.");
+            // Test-only substitution of the native preset. No saved campaign is changed.
+            presets.SetValue(dominating, 1);
+            try
+            {
+                if (!ReferenceEquals(getter.Invoke(null, null), dominating))
+                    throw new InvalidOperationException("Native difficulty getter did not return DOMINATING.");
+                string suite = command.Substring("dominating-".Length);
+                var report = new JavaScriptSerializer().Deserialize<Dictionary<string,object>>(ExecuteSuite(suite));
+                report["difficulty"] = "Dominating";
+                return Json(report);
+            }
+            finally { presets.SetValue(normal, 1); }
+        }
+
+        private static string ExecuteSuite(string command)
+        {
             if (command == "ping") return Json(new { ok = true, suite = "ping", ticks = ticks, thread = Thread.CurrentThread.ManagedThreadId });
             if (command == "save-root") return SaveRoot();
             if (command == "matrix") return Matrix();

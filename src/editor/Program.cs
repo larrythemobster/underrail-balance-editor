@@ -188,7 +188,7 @@ internal static class Program
             using var preview=new EditorForm();
             preview.OpenCopy(args[1]);preview.TestPreview(args[2]);return 0;
         }
-        if(args.Length==3&&args[0] is "--preview-progression" or "--preview-items" or "--preview-loot" or "--preview-feats" or "--preview-psi" or "--preview-economy")
+        if(args.Length==3&&args[0] is "--preview-progression" or "--preview-items" or "--preview-loot" or "--preview-feats" or "--preview-psi" or "--preview-economy" or "--preview-gameplay" or "--preview-firearms" or "--preview-crafting")
         {
             using var preview=new EditorForm();
             preview.OpenCopy(args[1]);preview.TestPagePreview(args[0][10..],args[2]);return 0;
