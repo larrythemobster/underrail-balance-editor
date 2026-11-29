@@ -167,7 +167,8 @@ namespace UnderrailBalance.Testing
             if (command == "crafting") return Crafting();
             if (command == "materials") return Materials();
             if (command == "melee") return Melee();
-            if (command != "weapons" && command != "combat" && command != "stats" && command != "range" && command != "actions") return Error("Allowed commands: ping, weapons, combat, matrix, stats, range, actions, economy, restock, stock, loot, crafting, materials, melee.");
+            if (command == "feats") return Feats();
+            if (command != "weapons" && command != "combat" && command != "stats" && command != "range" && command != "actions") return Error("Allowed commands: ping, weapons, combat, matrix, stats, range, actions, economy, restock, stock, loot, crafting, materials, melee, feats.");
             var results = new List<object>();
             foreach (var spec in new[] {
                 new { Model = "Hawker", Recipe = "ezh", Frame = "PistolFrame1", Caliber = "5", Scope = false },
@@ -246,6 +247,84 @@ namespace UnderrailBalance.Testing
             return weapon;
         }
 
+        private static string Feats()
+        {
+            var ripper=Activator.CreateInstance(T("cln"));
+            var shield=Activator.CreateInstance(T("e2c"));
+            var expertise=Activator.CreateInstance(T("b6t"));
+            var check=Map(0x06009de7,"6e9af32cdd29203509535f415e3823c1d8c90bd0eb78442e04e13737638ffe06","ai8","d");
+            var cases=new List<object>();
+            foreach(var spec in new[]{
+                new {Name="vanilla",Dex=10,Will=5,Str=8,Melee=50,Throwing=0},
+                new {Name="reduced",Dex=7,Will=4,Str=6,Melee=30,Throwing=0},
+                new {Name="throwingAlternative",Dex=7,Will=4,Str=6,Melee=0,Throwing=30},
+                new {Name="dexBelow",Dex=6,Will=4,Str=6,Melee=30,Throwing=0},
+                new {Name="willBelow",Dex=7,Will=3,Str=6,Melee=30,Throwing=0},
+                new {Name="skillBelow",Dex=7,Will=4,Str=6,Melee=29,Throwing=29},
+                new {Name="strengthBelow",Dex=7,Will=4,Str=5,Melee=30,Throwing=0}})
+            {
+                var actor=Activator.CreateInstance(T("efk"));
+                var abilities=T("efk").GetProperty("BaseAbilities").GetValue(actor,null);
+                foreach(var v in new[]{new {Type="cwu",Value=spec.Dex},new {Type="axr",Value=spec.Will},new {Type="d3m",Value=spec.Str}})
+                {
+                    var stat=M(T("bn2"),"a",typeof(Type)).Invoke(abilities,new object[]{T(v.Type)});
+                    M(T("TimelapseVertigo.Rules.Characters.Stat`1").MakeGenericType(typeof(int)),"a",typeof(int)).Invoke(stat,new object[]{v.Value});
+                    if((int)M(stat.GetType(),"f").Invoke(stat,null)!=v.Value)throw new InvalidOperationException("Ability setup failed.");
+                }
+                var skills=T("efk").GetProperty("Skills").GetValue(actor,null);
+                foreach(var v in new[]{new {Type="jk",Value=spec.Melee},new {Type="dei",Value=spec.Throwing}})
+                {
+                    var stat=M(T("ech"),"b",typeof(Type)).Invoke(skills,new object[]{T(v.Type)});
+                    M(T("TimelapseVertigo.Rules.Characters.Stat`1").MakeGenericType(typeof(int)),"a",typeof(int)).Invoke(stat,new object[]{v.Value});
+                    if((int)M(stat.GetType(),"f").Invoke(stat,null)!=v.Value)throw new InvalidOperationException("Skill setup failed.");
+                }
+                cases.Add(new {name=spec.Name,ripper=check.Invoke(ripper,new[]{actor}),shieldArm=check.Invoke(shield,new[]{actor})});
+            }
+            var melee=Map(0x06008903,"2230a9bcf0a95e8c3a1240312e5e019e83a57463edc021f1adc7995493823f6b","ez2","a").Invoke(null,new object[]{"Weapons\\Jackknife"});
+            var ranged=MakeWeapon("ezh","PistolFrame1","5",false);
+            var meleeCalc=Map(0x06009d27,"512e991ba69c5480b4db40da4df4c250de58abb740730e9bea782c271fd19f68","euf","a");
+            var rangedCalc=Map(0x06009d2b,"443c6e14d06abc683f8ea39fd508fc34133acb8704963688d482685c5f834029","euf","a");
+            var rng=T("euf").GetFields(BindingFlags.Static|BindingFlags.NonPublic|BindingFlags.DeclaredOnly).Single(f=>f.FieldType==typeof(Random));
+            var previous=rng.GetValue(null);
+            var bonuses=new List<object>();
+            try
+            {
+                foreach(int level in new[]{1,5,15,30})
+                foreach(bool isRanged in new[]{false,true})
+                {
+                    var samples=new List<int>();
+                    foreach(bool hasFeat in new[]{false,true})
+                    {
+                        var actor=Activator.CreateInstance(T("efk"));var target=Activator.CreateInstance(T("efk"));
+                        T("efk").GetProperty("Level").SetValue(actor,level,null);
+                        var feats=T("efk").GetProperty("Feats").GetValue(actor,null);
+                        if(hasFeat && !(bool)M(T("an2"),"d",typeof(Type)).Invoke(feats,new object[]{T("b6t")}))
+                            throw new InvalidOperationException("Detached Expertise grant failed.");
+                        if((bool)M(T("an2"),"c",typeof(Type)).Invoke(feats,new object[]{T("b6t")})!=hasFeat)throw new InvalidOperationException("Feat ownership mismatch.");
+                        var weapon=isRanged?ranged:melee;
+                        var defaults=(IDictionary)T("efk").GetProperty("DefaultWeapons").GetValue(actor,null);
+                        foreach(var key in Enum.GetValues(defaults.GetType().GetGenericArguments()[0]))defaults[key]=weapon;
+                        M(T("dcu"),"o").Invoke(T("efk").GetProperty("Offense").GetValue(actor,null),null);
+                        rng.SetValue(null,new Random(333));
+                        var mods=Activator.CreateInstance(T("cmn"));
+                        object attack=isRanged?rangedCalc.Invoke(null,new object[]{actor,target,3.0,mods,-10.0,1.0,false,
+                            Enum.Parse(T("TimelapseVertigo.Rules.Items.AmmoType"),"Caliber_5_Std"),false,1.0,true,weapon,null,false,0.5}):
+                            meleeCalc.Invoke(null,new object[]{actor,target,mods,-10.0,true,1.0,weapon,false});
+                        if(!(bool)T("cwt").GetField("b").GetValue(attack) || (bool)T("cwt").GetField("e").GetValue(attack))
+                            throw new InvalidOperationException("Expected normal hit.");
+                        var damage=((IEnumerable)T("cwt").GetField("f").GetValue(attack)).Cast<object>();
+                        samples.Add(damage.Where(x=>x.GetType().GetProperty("DamageType").GetValue(x,null).ToString()=="Mechanical").Sum(x=>(int)x.GetType().GetProperty("Amount").GetValue(x,null)));
+                    }
+                    bonuses.Add(new {level=level,ranged=isRanged,withoutFeat=samples[0],withFeat=samples[1],bonus=samples[1]-samples[0]});
+                }
+            }
+            finally {rng.SetValue(null,previous);}
+            return Json(new {ok=true,suite="feats",ripperRequirements=((IEnumerable)M(T("cln"),"j0").Invoke(ripper,null)).Cast<object>().Select(x=>x.ToString()).ToArray(),
+                shieldRequirements=((IEnumerable)M(T("e2c"),"j0").Invoke(shield,null)).Cast<object>().Select(x=>x.ToString()).ToArray(),
+                ripperMinLevel=T("ai8").GetProperty("MinimalLevel").GetValue(ripper,null),
+                shieldMinLevel=T("ai8").GetProperty("MinimalLevel").GetValue(shield,null),
+                expertiseDescription=M(T("b6t"),"at").Invoke(expertise,null),storedCap=T("b6t").GetField("a",BindingFlags.Static|BindingFlags.Public|BindingFlags.DeclaredOnly).GetValue(null),cases=cases,bonuses=bonuses});
+        }
         private static string Melee()
         {
             var create=Map(0x06008903,"2230a9bcf0a95e8c3a1240312e5e019e83a57463edc021f1adc7995493823f6b","ez2","a");

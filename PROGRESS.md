@@ -280,3 +280,15 @@ combat tests. See docs/firearm-rules.md for config semantics and limitations.
   controls passed. Combined firearm 594-sample matrix passed.
 - Build zero warnings/errors, original saves unchanged.
 - Pending NPC/world and special attack coverage, feats and editor GUI.
+
+### Phase 6 checkpoint: individual feats
+
+- FeatPlugin 0.1.0, five settings for Ripper prerequisites,
+  Shield Arm Strength and Expertise damage cap.
+- Native requirement text and eligibility, derived minimum level,
+  normal melee/ranged damage and description verified.
+- Seven actor cases per profile; 16 level/attack comparisons
+  (32 attack calculations); prior melee and firearm regressions passed.
+- Existing feat ownership is not modified by production.
+- Remaining: specialization and critical cases, actual level-up UI,
+  more feat mappings, standalone editor GUI, release integration.

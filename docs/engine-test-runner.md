@@ -286,3 +286,16 @@ melee-rules.md. All twelve subtypes represented, 15 instances and
 stored fields, tooltip damage/AP, calculated AP, actual damage
 calculation, dagger damage override and unarmed isolation.
 All cases and the combined firearm matrix passed.
+
+## Feat regression
+
+```powershell
+./tests/engine-test.ps1 feats -ReportPath feats.json
+./tests/verify-engine-feats.ps1 -Vanilla vanilla-feats.json -Modified modified-feats.json
+```
+
+Schema-only baseline versus five-setting profile in feat-rules.md.
+Seven detached eligibility cases per profile; native requirement text
+and minimum-level calculation. Expertise with/without feat across
+four levels and both attack types (32 attack calculations total).
+Combined melee and firearm regression passed. No loaded world used.

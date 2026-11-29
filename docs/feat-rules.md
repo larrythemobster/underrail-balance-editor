@@ -1,0 +1,71 @@
+﻿# Individual feat rules (FeatPlugin 0.1.0)
+
+Independent opt-in BepInEx/config/underrailbalance.feats.cfg:
+
+```ini
+schemaVersion=1
+ripperDexterity=7
+ripperWill=4
+ripperSkill=30
+shieldArmStrength=6
+expertiseDamageCap=8
+```
+
+These are deliberately varied test values, not final balance.
+Unspecified fields retain native behavior; invalid profiles are rejected.
+
+| Setting | Native | Range |
+|---|---:|---:|
+| ripperDexterity | 10 | 3..18 |
+| ripperWill | 5 | 3..18 |
+| ripperSkill | 50 | 0..160 |
+| shieldArmStrength | 8 | 3..18 |
+| expertiseDamageCap | 20 | 0..40 |
+
+Ripper retains the Melee OR Throwing requirement, base-stat checks and
+native DLC/purchase eligibility. Shield Arm retains the native Strength
+check. Only selected requirements in newly returned native lists are
+replaced. Minimum level metadata follows the original derived-level
+formula; the game's cached level is initialized normally after startup.
+Existing feats are neither removed nor granted. This does not alter
+Ripper or Shield Arm's combat effects.
+
+Expertise changes the cap in the native noncritical melee and ranged
+calculations and description. Character level limit and specialization
+contribution are preserved. Original static field remains 20. This is
+the base cap before specialization, not a cap on total attack damage.
+No direct character or save mutations are performed by production code.
+
+## Exact mapped hooks
+
+- cln.j0 0600A049 IL
+  1a91f8885d2043e348aa8aa3f11609b72e7f01c6bea92833d6b33fe01476f280.
+- e2c.j0 0600A20F IL
+  c25a3cddec323c3ec93df79895c25bb55c0eb5faa62bdd50696775b3172bfeac.
+- b6t.at 0600A039 IL
+  55e04e5267fa7cbeaab4971c72302350ca21ac877ded4214e36ea958edc34568.
+- euf.a 06009D27 and 06009D2B, existing verified normal melee/ranged
+  attack mappings. One exact Expertise static-field read in each
+  consumer and description is replaced; no global field write.
+- ai8.a 06009DE6, ai8.a 06009DEF, awr.oh 0600AB32, bap.oh
+  0600AB42 also verified. Requirement constructors and exact types
+  are resolved from the pinned assembly.
+
+## Verified detached engine tests
+
+Native requirement text, minimum level metadata and seven actor
+cases per profile. Ripper minimum level changed 8 -> 4. At the new
+threshold, both Melee and Throwing alternatives pass independently;
+one point below each requirement fails. Shield Arm threshold 8 -> 6,
+one below fails.
+
+Expertise native normal attack calculations, with and without feat
+on detached actors, for melee and ranged at levels 1, 5, 15 and 30.
+Vanilla bonus 1/5/15/20, test cap bonus 1/5/8/8. Description changes
+20 -> 8; original field remains 20. Test character grant is detached
+only. All 16 level/attack comparisons passed, along with combined
+15-instance melee and 594-sample firearm regressions.
+
+Outstanding: actual level-up UI, save/load, critical-hit and
+specialization test cases, broader feat list and activation/cooldown
+rules. No claim of full feat coverage or live purchase validation.
