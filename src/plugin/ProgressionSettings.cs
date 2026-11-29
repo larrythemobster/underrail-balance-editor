@@ -1,0 +1,88 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+
+namespace UnderrailBalance.Plugin
+{
+    internal static class ProgressionSettings
+    {
+        internal sealed class Rule
+        {
+            internal readonly string Key, Label, Detail;
+            internal readonly int Original, Min, Max;
+
+            internal Rule(string key, string label, int original, int min, int max, string detail)
+            {
+                Key = key; Label = label; Original = original; Min = min; Max = max; Detail = detail;
+            }
+        }
+
+        internal static readonly Rule[] Creation =
+        {
+            new Rule("startingAttributes", "Starting attribute points", 5, 0, 12, "Extra points above your starting attributes."),
+            new Rule("startingSkills", "Starting skill points", 120, 0, 200, "Skilled still adds 15 points if you select it."),
+            new Rule("startingFeats", "Starting feat selections", 2, 0, 3, "You must qualify for every feat you choose.")
+        };
+
+        internal static readonly Rule[] Leveling =
+        {
+            new Rule("levelAttributes", "Attribute points per award", 1, 0, 2, "Originally awarded at levels 4, 8, 12, 16, 20 and 24."),
+            new Rule("attributeInterval", "Levels between attribute awards", 4, 2, 24, "Awards stop before level 25, even with a custom interval."),
+            new Rule("levelSkills", "Skill points per level", 40, 0, 80, "Awarded from level 2. Skilled still adds 5 points."),
+            new Rule("levelFeats", "Feat selections per award", 1, 0, 2, "Originally awarded at even levels. Prerequisites still apply."),
+            new Rule("featInterval", "Levels between feat awards", 2, 2, 30, "The first award is at the interval you set."),
+            new Rule("levelSpecializations", "Specialization points per award", 1, 0, 2, "Requires Expedition. The first award is at level 16."),
+            new Rule("specializationInterval", "Levels between specialization awards", 1, 1, 15, "Count from level 16. Bonus points from feats are unchanged.")
+        };
+
+        internal static readonly Rule[] Limits =
+        {
+            new Rule("startingAttributeCap", "Starting attribute limit", 10, 10, 12, "Only for new characters. The minimum stays at 3."),
+            new Rule("startingSkillCap", "Starting limit per skill", 15, 15, 20, "Applies to points you allocate, not bonuses from other skills or gear."),
+            new Rule("skillCapGrowth", "Increase in skill limit per level", 5, 5, 8, "Added to the starting limit for each level after level 1.")
+        };
+
+        internal static Dictionary<string, int> Read(Stream stream)
+        {
+            if (stream.Length > 2048) throw new InvalidDataException("Character progression settings are too large.");
+            var values = new Dictionary<string, int>(StringComparer.Ordinal);
+            using (var reader = new StreamReader(stream))
+            {
+                bool schema = false;
+                string line;
+                while ((line = reader.ReadLine()) != null)
+                {
+                    line = line.Trim();
+                    if (line.Length == 0 || line[0] == '#') continue;
+                    if (!schema)
+                    {
+                        if (line != "schemaVersion=1") throw new InvalidDataException("Unrecognized character progression settings format.");
+                        schema = true;
+                        continue;
+                    }
+                    int split = line.IndexOf('=');
+                    if (split < 1) throw new InvalidDataException("Invalid character progression setting.");
+                    string key = line.Substring(0, split).Trim();
+                    Rule rule = Find(key);
+                    if (rule == null) throw new InvalidDataException("Unknown character progression setting: " + key);
+                    int value;
+                    if (!int.TryParse(line.Substring(split + 1).Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out value) || value < rule.Min || value > rule.Max)
+                        throw new InvalidDataException(rule.Label + " must be between " + rule.Min + " and " + rule.Max + ".");
+                    if (values.ContainsKey(key)) throw new InvalidDataException(rule.Label + " appears more than once.");
+                    values.Add(key, value);
+                }
+                if (!schema) throw new InvalidDataException("Missing character progression settings version.");
+            }
+            return values;
+        }
+
+        private static Rule Find(string key)
+        {
+            foreach (Rule rule in Creation) if (rule.Key == key) return rule;
+            foreach (Rule rule in Leveling) if (rule.Key == key) return rule;
+            foreach (Rule rule in Limits) if (rule.Key == key) return rule;
+            return null;
+        }
+    }
+}

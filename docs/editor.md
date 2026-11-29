@@ -19,9 +19,9 @@ Select **Save changes** to apply the edited profile, or **Play with
 changes** to save and launch. Close the game before saving. Use
 **Play original game** to bypass the modded launcher. Backups preserve
 the previous configuration files; they do not roll back saved game
-items or past economic transactions. Import/export presets to share
-the six modern profiles. Old weapon settings are retained on disk
-but superseded when a corresponding new profile is saved.
+items, allocated character points, or past economic transactions.
+Import and export presets to share your settings. Old weapon settings
+are retained on disk but superseded when a corresponding new profile is saved.
 
 Build the portable editor with PowerShell 7:
 
@@ -35,6 +35,10 @@ preset import/export, backups and stale-write checks. A read-only
 verification against the prepared test copy passed. The editor is
 not a complete installer, and full-world gameplay and DOMINATING
 validation remain outstanding.
+
+The [Character Progression page](progression.md) changes starting points,
+future level-up rewards and allocation limits. Each row shows the original
+value; reset restores the game's rules for future awards.
 
 ## Named weapon reference and selection
 

@@ -421,3 +421,23 @@ combat tests. See docs/firearm-rules.md for config semantics and limitations.
 - 495 crafting controls; portable self-test and read-only actual
   editor control tests passed. Installation, broader individual
   item/economy/loot controls and full-world validation remain pending.
+
+### Character progression
+
+- Added a dedicated page with 13 optional settings for starting points,
+  level-up amounts and schedules, Expedition specialization rewards,
+  and starting attribute and per-skill allocation limits.
+- The exact-build plugin changes only native awards and the two
+  allocation checks. Existing saves are not modified on load. Reset
+  restores future rewards; allocated points remain on the character.
+- Isolated native baseline, custom and reset runs matched expected
+  results across all 30 Expedition levels. Attribute and skill
+  increment/undo, level-up cancel/retry, confirmation after settling
+  the pools, unchanged XP and in-memory native save/load at levels 1
+  and 16 passed. The real save directory hashes stayed unchanged.
+- Portable editor self-test passed, including edited/reset progression
+  controls, older preset import, export and restore. Inspected the
+  editor at 960×650 and 1210×850.
+- Full-world character creation, feat allocation, save/reload and
+  DOMINATING validation are not covered by the detached tests.
+  See [the progression runbook](docs/progression.md).

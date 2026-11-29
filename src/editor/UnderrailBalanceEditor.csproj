@@ -9,5 +9,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../plugin/DirectRules.cs;../plugin/CraftedSelector.cs;../plugin/NamedSelector.cs;../plugin/FirearmRules.cs;../plugin/PistolSettings.cs;../plugin/MeleeRules.cs;../plugin/EconomySettings.cs;../plugin/LootSettings.cs;../plugin/CraftingSettings.cs;../plugin/FeatSettings.cs" Link="Rules/%(Filename)%(Extension)" />
+    <Compile Include="../plugin/ProgressionSettings.cs" Link="Rules/ProgressionSettings.cs" />
   </ItemGroup>
 </Project>

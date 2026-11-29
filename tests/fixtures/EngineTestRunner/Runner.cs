@@ -20,7 +20,7 @@ using HarmonyLib;
 namespace UnderrailBalance.Testing
 {
     [BepInPlugin("underrailbalance.testing.engine", "Underrail Engine Test Runner (TEST ONLY)", "0.2.0")]
-    public sealed class Runner : BasePlugin
+    public sealed partial class Runner : BasePlugin
     {
         private static Module game;
         private static BepInEx.Logging.ManualLogSource logger;
@@ -167,6 +167,7 @@ namespace UnderrailBalance.Testing
             if (command == "crafting") return Crafting();
             if (command == "materials") return Materials();
             if (command == "equipment-costs") return EquipmentCosts();
+            if (command == "progression") return Progression();
             if (command == "melee") return Melee();
             if (command == "feats") return Feats();
             if (command == "catalog") return WeaponCatalog();
