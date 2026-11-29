@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -17,6 +17,21 @@ namespace UnderrailBalance.Plugin
                 { "assaultRifle", new[] { "AssaultRifle_762", "AssaultRifle_86", "AssaultRifle_9" } },
                 { "sniper", new[] { "Sniper_762", "Sniper_86", "Sniper_127" } }
             };
+        // Verified frame/caliber combinations from the live catalog. Model names are stable profile aliases.
+        private static readonly Dictionary<string, string> Models = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            {"pistol.1", "Hawker"}, {"pistol.2", "Hammerer"}, {"pistol.3", "Neo Luger"}, {"pistol.4", "Falchion"},
+            {"smg.1", "Jaguar"}, {"smg.2", "Steel Cat"}, {"smg.3", "Jackrabbit"}, {"smg.4", "Impala"},
+            {"rifle.1", "Marauder"}, {"rifle.2", "Huszar"}, {"rifle.3", "Hornet"}, {"rifle.4", "Chimera"},
+            {"sniper.1", "Corsair"}, {"sniper.2", "Harbinger"}, {"sniper.3", "Reaper"}, {"sniper.4", "Spearhead"}
+        };
+        private static readonly Dictionary<string, string> Compatible = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            {"pistol.1","12"}, {"pistol.2","234"}, {"pistol.3","13"}, {"pistol.4","23"},
+            {"smg.1","12"}, {"smg.2","23"}, {"smg.3","1"}, {"smg.4","12"},
+            {"rifle.1","12"}, {"rifle.2","23"}, {"rifle.3","123"}, {"rifle.4","23"},
+            {"sniper.1","123"}, {"sniper.2","23"}, {"sniper.3","12"}, {"sniper.4","1"}
+        };
         private readonly Dictionary<string, PistolSettings> sections =
             new Dictionary<string, PistolSettings>(StringComparer.Ordinal);
 
@@ -30,6 +45,8 @@ namespace UnderrailBalance.Plugin
                 allowed.Add("category:" + family.Key);
                 foreach (var subtype in family.Value) allowed.Add("subtype:" + subtype);
             }
+
+            foreach (var model in Models.Values) allowed.Add("model:" + model);
 
             bool schema = false;
             string section = null;
@@ -100,5 +117,55 @@ namespace UnderrailBalance.Plugin
             }
             return bound;
         }
-    }
+
+        internal bool HasModels
+        {
+            get
+            {
+                foreach (var key in sections.Keys)
+                    if (key.StartsWith("model:", StringComparison.Ordinal)) return true;
+                return false;
+            }
+        }
+
+        internal PistolSettings ResolveModel(object subtype, string visualKey, string technicalId, PistolSettings fallback)
+        {
+            // Predefined items have a technical ID; model rules target recipe definitions only.
+            if (subtype == null || !string.IsNullOrEmpty(technicalId) || string.IsNullOrEmpty(visualKey) || visualKey.Length > 64)
+                return fallback;
+            var parts = visualKey.Split('.');
+            if (parts.Length < 3) return fallback;
+            var family = parts[0] + "." + parts[1];
+            if (!Models.TryGetValue(family, out var name) || parts[2].Length != 1 ||
+                Compatible[family].IndexOf(parts[2][0]) < 0) return fallback;
+            int caliber = parts[2][0] - '1';
+            string expected;
+            int required = 3;
+            switch (parts[0])
+            {
+                case "pistol": expected = Families["pistol"][caliber]; break;
+                case "smg": expected = Families["smg"][caliber]; break;
+                case "rifle": expected = Families["assaultRifle"][caliber]; break;
+                case "sniper":
+                    expected = Families["sniper"][caliber];
+                    required = 4;
+                    if (parts.Length < required || parts[3].Length != 1 || "123".IndexOf(parts[3][0]) < 0) return fallback;
+                    break;
+                default: return fallback;
+            }
+            if (!string.Equals(expected, subtype.ToString(), StringComparison.Ordinal)) return fallback;
+            if (parts.Length != required)
+            {
+                if (parts.Length != required + 1 || parts[required].Length < 1 || parts[required].Length > 2) return fallback;
+                char previous = '\0';
+                foreach (char c in parts[required])
+                {
+                    if ("abegilmrst".IndexOf(c) < 0 || c <= previous) return fallback;
+                    previous = c;
+                }
+            }
+            if (!sections.TryGetValue("model:" + name, out var specific)) return fallback;
+            return new PistolSettings(specific.DamagePercent ?? fallback?.DamagePercent,
+                specific.BaseAttackAp ?? fallback?.BaseAttackAp);
+        }    }
 }

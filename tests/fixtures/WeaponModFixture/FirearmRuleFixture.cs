@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Text;
 using UnderrailBalance.Plugin;
@@ -52,6 +52,21 @@ namespace WeaponModFixture
             Invalid(header + "[category:pistol]\nbaseAttackAp=0");
             Invalid(header + "[category:pistol]\nunknown=12");
             Invalid(header + new string('#', 8192));
+            var profile = Parse(header + "[category:pistol]\nbaseAttackAp=14\n[subtype:Pistol_5]\ndamagePercent=125\n[model:Hawker]\ndamagePercent=150\n[model:Reaper]\nbaseAttackAp=27\n");
+            var inherited = profile.Bind(typeof(FirearmSubtype))[FirearmSubtype.Pistol_5];
+            Check(profile.HasModels, "Model profile");
+            foreach (var key in new[] { "pistol.1.1", "pistol.1.1.el", "pistol.1.1.t" })
+            {
+                var r = profile.ResolveModel(FirearmSubtype.Pistol_5, key, null, inherited);
+                Check(r.DamagePercent == 150 && r.BaseAttackAp == 14, "Model inheritance " + key);
+            }
+            foreach (var key in new[] { "pistol.3.1", "pistol.1.2", "pistol.1.11", "pistol.1.1.bad", "pistol.1.1.le", "pistol.1.1.", null })
+                Check(ReferenceEquals(inherited, profile.ResolveModel(FirearmSubtype.Pistol_5, key, null, inherited)), "Unexpected match " + key);
+            Check(ReferenceEquals(inherited, profile.ResolveModel(FirearmSubtype.Pistol_5, "pistol.1.1", "unique", inherited)), "Predefined item matched");
+            Check(profile.ResolveModel(FirearmSubtype.Sniper_86, "sniper.3.2.3.im", null, null).BaseAttackAp == 27, "Model-only sniper");
+            Check(profile.ResolveModel(FirearmSubtype.Sniper_86, "sniper.3.2.4", null, null) == null, "Unknown scope");
+            Invalid(header + "[model:Unknown]\nbaseAttackAp=12");
+            Invalid(header + "[model:Hawker]\nbaseAttackAp=12\n[model:Hawker]\ndamagePercent=120");
             Console.WriteLine("FirearmRuleFixture passed");
         }
     }

@@ -33,7 +33,7 @@ namespace WeaponModFixture
                 "schemaVersion=1\ndamagePercent=150\nbaseAttackAp=12\n");
             if (modern)
                 File.WriteAllText(Path.Combine(Paths.ConfigPath, "underrailbalance.firearms.cfg"),
-                    "schemaVersion=1\n[category:pistol]\ndamagePercent=125\nbaseAttackAp=14\n[subtype:Pistol_5]\ndamagePercent=150\nbaseAttackAp=12\n[category:smg]\ndamagePercent=200\n[subtype:Smg_762]\nbaseAttackAp=9\n[category:assaultRifle]\nbaseAttackAp=18\n[subtype:Sniper_86]\ndamagePercent=50\n");
+                    "schemaVersion=1\n[category:pistol]\ndamagePercent=125\nbaseAttackAp=14\n[subtype:Pistol_5]\ndamagePercent=150\nbaseAttackAp=12\n[category:smg]\ndamagePercent=200\n[subtype:Smg_762]\nbaseAttackAp=9\n[category:assaultRifle]\nbaseAttackAp=18\n[subtype:Sniper_86]\ndamagePercent=50\n[model:Hawker]\ndamagePercent=175\n[model:Reaper]\nbaseAttackAp=27\n");
             var plugin = new PistolPlugin();
             plugin.Load();
 
@@ -68,6 +68,28 @@ namespace WeaponModFixture
                     "Real backing values changed.");
                 var repeated = (IList)readDamage.Invoke(null, new[] { definition });
                 Check(expected.Equals(repeated[0]), "Real damage read compounded.");
+                if (modern)
+                {
+                    var setVisual = module.ResolveMethod(0x060089df);
+                    var setTechnical = type.GetMethod("k", new[] { typeof(string) });
+                    Check(setTechnical != null, "Technical setter missing");
+                    foreach (var model in new[] { "pistol.1.1", "pistol.1.1.el" })
+                    {
+                        setVisual.Invoke(definition, new object[] { model });
+                        var want = build.RangeConstructor.Invoke(new[] { build.Mechanical,
+                            (object)PistolReadPatch.Scale(values[0], 175), PistolReadPatch.Scale(values[1], 175) });
+                        Check(want.Equals(((IList)readDamage.Invoke(null, new[] { definition }))[0]), "Model override " + model);
+                        Check((int)readAp.Invoke(null, new[] { definition }) == 12, "Inherited AP");
+                    }
+                    setTechnical.Invoke(definition, new object[] { "unique" });
+                    Check(expected.Equals(((IList)readDamage.Invoke(null, new[] { definition }))[0]), "Predefined model exclusion");
+                    setTechnical.Invoke(definition, new object[] { null });
+                    setVisual.Invoke(definition, new object[] { "sniper.3.2.2" });
+                    setSubtype.Invoke(definition, new[] { Enum.Parse(enumType, "Sniper_86") });
+                    Check((int)readAp.Invoke(null, new[] { definition }) == 27, "Model-only AP");
+                    setVisual.Invoke(definition, new object[] { null });
+                    Check(originalRange.Equals(original[0]) && (int)build.GetAttackAp.Invoke(definition, null) == 16, "Model changed backing values");
+                }
                 setSubtype.Invoke(definition, new[] { other });
                 if (!modern)
                     Check(ReferenceEquals(original, readDamage.Invoke(null, new[] { definition })) &&

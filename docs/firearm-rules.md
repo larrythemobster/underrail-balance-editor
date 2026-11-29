@@ -130,3 +130,49 @@ and whether unique/predefined weapons share keys before enabling such rules.
 
 Fixture removed after the test; all four original save slots were verified
 unchanged against their backup. Full raw catalog evidence is local only.
+
+## Individual model rules (plugin 0.3.0)
+
+Schema 1 now accepts a model selector for any of the 16 named families in
+the catalog table above. Rules resolve per field, in order: category,
+subtype, model. For example:
+
+```ini
+schemaVersion=1
+[category:pistol]
+damagePercent=125
+baseAttackAp=14
+[subtype:Pistol_5]
+damagePercent=150
+baseAttackAp=12
+[model:Hawker]
+damagePercent=200
+[model:Reaper]
+baseAttackAp=27
+```
+
+This profile doubles Hawker mechanical damage, retains 12 base AP for 5mm
+Hawkers and 14 for 7.62mm Hawkers, and sets Reaper base AP to 27. Other
+pistols inherit their category or subtype. Model rules apply to supported
+calibers of that model; they are not exact model/caliber pair selectors.
+Model aliases are case-sensitive, including spaces in Neo Luger and Steel Cat.
+
+Matching uses verified bk3.a3 and bk3.a5 getters, the known compatible
+frame/caliber pairs, the exact subtype, and a recognized optional sorted
+enhancement suffix. A populated technical ID excludes the item from the
+model rule (existing category and subtype rules still apply). Unknown or
+malformed visual keys fall back to the broader rule. No definition is
+modified. Suffix matching is conservative; unrecognized combinations
+fall back to broader rules rather than guessing.
+
+Synthetic tests cover precedence, model-only profiles, valid suffixes,
+malformed keys, incompatible subtypes and predefined exclusion. The
+exact-game probe verifies model matching through real definition getters,
+mechanical damage and inherited AP, plus a Reaper AP override.
+
+Live validation: production plugin 0.3.0, without the fixture, loaded the
+existing ubetest slot via Anode with the example profile above. Q20 Hawker
+showed 20-34 damage and 12 base AP; Q60 showed 26-42 and 12 base AP.
+Local screenshots: model-q20.png and model-q60.png. Actual attachment
+variants and unique-item identity behavior have not yet been exhaustively
+tested in gameplay. Non-pistol combat and special attacks remain pending.

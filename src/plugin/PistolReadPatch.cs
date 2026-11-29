@@ -26,14 +26,15 @@ namespace UnderrailBalance.Plugin
         private readonly ConstructorInfo range;
         private readonly object mechanical;
         private readonly Dictionary<object, PistolSettings> rules;
+        private readonly Func<object, object, PistolSettings, PistolSettings> modelResolver;
         private readonly Dictionary<MethodBase, Site> sites = new Dictionary<MethodBase, Site>();
 
         private PistolReadPatch(MethodInfo damage, MethodInfo ap, MethodInfo subtype, MethodInfo kind,
-            MethodInfo lower, MethodInfo upper, ConstructorInfo range, object mechanical, Dictionary<object, PistolSettings> rules, Site[] targets)
+            MethodInfo lower, MethodInfo upper, ConstructorInfo range, object mechanical, Dictionary<object, PistolSettings> rules, Func<object, object, PistolSettings, PistolSettings> modelResolver, Site[] targets)
         {
             this.damage = damage; this.ap = ap; this.subtype = subtype; this.kind = kind;
             this.lower = lower; this.upper = upper; this.range = range;
-            this.mechanical = mechanical; this.rules = new Dictionary<object, PistolSettings>(rules);
+            this.mechanical = mechanical; this.rules = new Dictionary<object, PistolSettings>(rules); this.modelResolver = modelResolver;
             replacementDamage = typeof(PistolReadPatch).GetMethod(nameof(ReadDamage), BindingFlags.Static | BindingFlags.NonPublic)
                 .MakeGenericMethod(range.DeclaringType);
             replacementAp = typeof(PistolReadPatch).GetMethod(nameof(ReadAp), BindingFlags.Static | BindingFlags.NonPublic);
@@ -57,8 +58,16 @@ namespace UnderrailBalance.Plugin
             MethodInfo kind, MethodInfo lower, MethodInfo upper, ConstructorInfo range,
             object mechanical, Dictionary<object, PistolSettings> rules, params Site[] targets)
         {
+            Install(harmony, damage, ap, subtype, kind, lower, upper, range, mechanical, rules, null, targets);
+        }
+
+        internal static void Install(Harmony harmony, MethodInfo damage, MethodInfo ap, MethodInfo subtype,
+            MethodInfo kind, MethodInfo lower, MethodInfo upper, ConstructorInfo range,
+            object mechanical, Dictionary<object, PistolSettings> rules,
+            Func<object, object, PistolSettings, PistolSettings> modelResolver, params Site[] targets)
+        {
             if (active != null) throw new InvalidOperationException("Weapon read patch already installed.");
-            active = new PistolReadPatch(damage, ap, subtype, kind, lower, upper, range, mechanical, rules, targets);
+            active = new PistolReadPatch(damage, ap, subtype, kind, lower, upper, range, mechanical, rules, modelResolver, targets);
             var transpiler = typeof(PistolReadPatch).GetMethod(nameof(Rewrite), BindingFlags.Static | BindingFlags.NonPublic);
             try
             {
@@ -100,7 +109,9 @@ namespace UnderrailBalance.Plugin
         private PistolSettings Resolve(object definition)
         {
             var key = definition == null ? null : subtype.Invoke(definition, null);
-            return key != null && rules.TryGetValue(key, out var rule) ? rule : null;
+            if (key == null) return null;
+            rules.TryGetValue(key, out var rule);
+            return modelResolver == null ? rule : modelResolver(definition, key, rule);
         }
 
         private static List<T> ReadDamage<T>(object definition)
