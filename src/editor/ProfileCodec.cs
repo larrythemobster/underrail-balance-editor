@@ -45,13 +45,15 @@ internal static class Catalog
             ProgressionSettings.Creation.Concat(ProgressionSettings.Leveling).Concat(ProgressionSettings.Limits)
                 .Select(r=>F(r.Key,r.Label,r.Min,r.Max,r.Detail)).ToArray(),s=>ProgressionSettings.Read(s)),
         new("items","Items","",[],[],s=>ItemSettings.Read(s)),
-        new("gameplay","Gameplay","",[],FishingSettings.Rules.Select(r=>F(r.Key,r.Label,r.Min,r.Max,r.Detail)).ToArray(),s=>FishingSettings.Read(s))
+        new("gameplay","Gameplay","",[],FishingSettings.Rules.Select(r=>F(r.Key,r.Label,r.Min,r.Max,r.Detail)).ToArray(),s=>FishingSettings.Read(s)),
+        new("psi","Psionics","",[],[],s=>PsiRules.Read(s))
     ];
 }
 internal static class ProfileCodec
 {
     private static bool Direct(PanelSpec spec,string key,out int min,out int max)
     {
+        if(spec.Id=="psi")return PsiRules.Field(key,out _,out _,out min,out max);
         if(spec.Id=="crafting")return DirectRules.Recipe(key,out min,out max);
         if(spec.Id=="feats")return DirectRules.Feat(key,out min,out max);
         if(spec.Id=="loot"){min=1;max=LootSettings.Limit;return LootSettings.IsBound(key);}

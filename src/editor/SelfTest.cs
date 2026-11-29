@@ -32,6 +32,18 @@ internal static class SelfTest
                     }
                     continue;
                 }
+                if(panel.Id=="psi")
+                {
+                    var psiValues=new Dictionary<(string,string),string>{[("","psi.dzs.ap")]="12",[("","psi.dzs.cost")]="22",[("","psi.dxh.cooldown")]="3"};
+                    var psiBytes=ProfileCodec.Encode(panel,psiValues);Check(ProfileCodec.Decode(panel,psiBytes).Count==3,"Psi profile roundtrip");
+                    changed.Add(panel.FileName,psiBytes);
+                    foreach(var bad in new[]{"psi.unknown.ap=10","psi.e5o.cost=5","psi.dzs.cost=201","psi.dxh.cooldown=31"})
+                    {
+                        bool refusedPsi=false;try{ProfileCodec.Decode(panel,System.Text.Encoding.UTF8.GetBytes("schemaVersion=1\n"+bad));}catch(InvalidDataException){refusedPsi=true;}
+                        Check(refusedPsi,"Invalid psi profile accepted");
+                    }
+                    continue;
+                }
                 var values=new Dictionary<(string,string),string>();
                 foreach(var section in panel.Sectioned?panel.Selectors:new[]{""})
                     foreach(var f in panel.Fields.Where(f=>f.Key is not ("damageMin" or "damageMax") || UnderrailBalance.Plugin.FirearmRules.Individual(section)))
@@ -52,6 +64,7 @@ internal static class SelfTest
             previousPreset["profiles"].AsObject().Remove(progression.Id);
             previousPreset["profiles"].AsObject().Remove(items.Id);
             previousPreset["profiles"].AsObject().Remove("gameplay");
+            previousPreset["profiles"].AsObject().Remove("psi");
             Check(ProfileBundle.Decode(System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(previousPreset))[progression.FileName]==null,"Older preset keeps original progression");
             foreach(var invalid in new[]{"{}","{\"schemaVersion\":2,\"profiles\":{}}","{\"schemaVersion\":1,\"schemaVersion\":1,\"profiles\":{}}","{\"schemaVersion\":1,\"profiles\":{\"unknown\":null}}"})
             {

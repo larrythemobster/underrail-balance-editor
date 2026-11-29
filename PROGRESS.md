@@ -527,3 +527,15 @@ combat tests. See docs/firearm-rules.md for config semantics and limitations.
 - Individual merchants, armor statistics, other feat effects,
   caliber/ammo behavior, installation and full campaign testing
   remain outstanding.
+
+### Psionics
+
+- Added separate Psionics page: 39 abilities, 106 direct controls,
+  four school filters and automatic local catalog generation.
+- Exact-build native overrides for 37 base AP values, 37 base
+  psi costs and 32 independent cooldowns; retain other modifiers.
+- Native baseline/custom/reset comparisons and editor profile/control
+  tests passed. Reset byte-identical. Nine effective AP calculations
+  require an actor, so only their base AP reads were tested.
+- Damage/effects, learning requirements, sustained resource
+  rules and actual in-world cast validation remain pending.

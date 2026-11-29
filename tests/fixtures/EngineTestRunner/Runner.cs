@@ -184,6 +184,7 @@ namespace UnderrailBalance.Testing
             if (command == "fishing") return Fishing();
             if (command == "feats") return Feats();
             if (command == "feat-effects") return FeatEffectsCheck();
+            if (command == "psi-catalog") return PsiCatalog();
             if (command == "catalog") return WeaponCatalog();
             if (command == "named") return NamedWeapons();
             if (command == "expanded") return ExpandedWeapons();

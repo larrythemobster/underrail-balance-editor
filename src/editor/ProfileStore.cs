@@ -63,6 +63,13 @@ internal sealed class ProfileStore
         if(new FileInfo(path).Length>524288)throw new InvalidDataException("Weapon reference is too large.");
         return File.ReadAllBytes(path);
     }
+    internal byte[] ReadPsiReference()
+    {
+        var path=Safe(Path.Combine(Config,"underrailbalance.psi-catalog.json"));
+        if(!File.Exists(path))return null;
+        if(new FileInfo(path).Length>65536)throw new InvalidDataException("The psionics list is too large.");
+        return File.ReadAllBytes(path);
+    }
     internal byte[] ReadItemReference()
     {
         var path=Safe(Path.Combine(Config,ItemReferences.FileName));
