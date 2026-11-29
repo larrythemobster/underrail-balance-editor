@@ -69,6 +69,12 @@ namespace UnderrailBalance.Testing
                 return;
             }
             attempted = true;
+            if (File.ReadAllText(Path.Combine(Paths.ConfigPath, "underrailbalance.testing.pistol.enable")).Trim() == "combat")
+            {
+                try { PrepareCombat(__2); }
+                catch (Exception e) { logger.LogError("COMBAT fixture failed: " + e); }
+                return;
+            }
             if (File.ReadAllText(Path.Combine(Paths.ConfigPath, "underrailbalance.testing.pistol.enable")).Trim() == "catalog")
             {
                 try { ProbeCatalog(__2); }
@@ -191,5 +197,44 @@ namespace UnderrailBalance.Testing
                 logger.LogInfo("CATALOG family " + family.Frame + " outputs=" + familyCount);
             }
             logger.LogInfo("CATALOG complete: " + count + " actual recipe outputs; no items inserted.");
-        }    }
+        }
+
+        private static void PrepareCombat(object actor)
+        {
+            var load = M(T("zp"), "a", typeof(string));
+            var dictType = typeof(Dictionary<,>).MakeGenericType(typeof(string), T("coh"));
+            var build = M(T("cwp"), "a", T("efk"), dictType);
+            var bag = T("efk").GetProperty("Bag").GetValue(actor, null);
+            var insert = M(T("dcw"), "z3", T("coh"), typeof(bool));
+            var weapons = new List<object>();
+            foreach (var family in new[]
+            {
+                new { Type = "d81", Frame = "SmgFrame1", Caliber = "5", Scope = false },
+                new { Type = "dp", Frame = "AssaultRifleFrame1", Caliber = "762", Scope = false },
+                new { Type = "coo", Frame = "SniperFrame3", Caliber = "762", Scope = true }
+            })
+            {
+                var frame = load.Invoke(null, new object[] { "Weapons\\" + family.Frame });
+                var barrel = load.Invoke(null, new object[] { "Weapons\\Barrel" + family.Caliber });
+                T("fv").GetProperty("QualityLevel").SetValue(frame, 40, null);
+                var components = (IDictionary)Activator.CreateInstance(dictType);
+                components.Add("frame", frame);
+                components.Add("barrel", barrel);
+                components.Add("enhancement1", null);
+                components.Add("enhancement2", null);
+                if (family.Scope) components.Add("scope", load.Invoke(null, new object[] { "Weapons\\Scope" }));
+                var output = build.Invoke(Activator.CreateInstance(T(family.Type)), new[] { null, components });
+                var weapon = M(T("cfe"), "a").Invoke(output, null);
+                var loaded = (IList)T("cd1").GetProperty("LoadedAmmo").GetValue(weapon, null);
+                var standard = Enum.Parse(T("TimelapseVertigo.Rules.Items.AmmoType"), "Caliber_" + family.Caliber + "_Std");
+                loaded.Clear();
+                for (int round = 0; round < 10; round++) loaded.Add(standard);
+                weapons.Add(weapon);
+                var def = T("coh").GetProperty("Definition").GetValue(weapon, null);
+                logger.LogInfo("COMBAT prepared " + M(T("bk3"), "az").Invoke(def, null) + " with 10 rounds.");
+            }
+            foreach (var item in weapons) insert.Invoke(bag, new[] { item, (object)false });
+            logger.LogInfo("COMBAT fixture complete; disposable inventory only.");
+        }
+    }
 }

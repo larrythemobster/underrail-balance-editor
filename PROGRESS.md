@@ -82,3 +82,15 @@ combat tests. See docs/firearm-rules.md for config semantics and limitations.
 - Next: extend test fixture to supply loaded representative SMG, assault
   rifle and sniper items in disposable session. Verify actual shot/AP and
   burst behavior, then trace critical chance/damage and range/accuracy.
+
+### Phase 2 checkpoint: non-pistol live combat
+
+- Separate combat fixture built successfully with zero warnings/errors;
+  generated loaded Q40 Jaguar, Marauder and Reaper in Modtest.
+- Actual Jaguar single shots: 7 AP each with configured 8 base AP.
+- Actual Jaguar burst: 21 AP and three remaining rounds consumed.
+- All observed shots missed; damage remains unverified. Marauder/Reaper
+  actual attacks remain pending.
+- Four original save slots hash-verified unchanged. No save written.
+- Next: use a disposable competent firearm test character or test-only
+  skill setup. Complete Jaguar hit damage and rifle/sniper shot/AP checks.
