@@ -56,7 +56,7 @@ namespace UnderrailBalance.Plugin
             try
             {
                 var json=new System.Web.Script.Serialization.JavaScriptSerializer().DeserializeObject(File.ReadAllText(destination)) as System.Collections.Generic.Dictionary<string,object>;
-                return json!=null&&json.TryGetValue("catalogVersion",out object version)&&version is int&&(int)version==3&&
+                return json!=null&&json.TryGetValue("catalogVersion",out object version)&&version is int&&(int)version==4&&
                     json.TryGetValue("build",out object build)&&Equals(build,"c76248ff1082ce852fbcec25349cd2e15a80696bcee3f1b7e1d74bb19daa8a7c")&&
                     json.TryGetValue("ok",out object ok)&&Equals(ok,true);
             }

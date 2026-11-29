@@ -63,6 +63,7 @@ namespace UnderrailBalance.Plugin
             var currency = T("a54");
             var keys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var trade=new ItemTradeEligibility(module);
+            var armor=new NativeArmorStats(module);
             var results = new List<object>();
             var skipped = new List<string>();
             var errors = new List<object>();
@@ -94,14 +95,14 @@ namespace UnderrailBalance.Plugin
                         results.Add(new {
                             path, key, group, name = display, type = def.GetType().Name, id = technicalId.Invoke(def, null), model = visual.Invoke(def, null),
                             weight = weight.GetValue(instance, null), value = value.GetValue(instance, null), baseValue = baseValue.Invoke(def, null), tradeEditable=trade.Editable(def),
-                            stackLimit = maxStack.Invoke(def, null), durability = !(bool)indestructible.Invoke(def, null) ? maxDurability.GetValue(instance, null) : null, energy = maxEnergy.GetValue(instance, null)
+                            armor=armor.Catalog(def), stackLimit = maxStack.Invoke(def, null), durability = !(bool)indestructible.Invoke(def, null) ? maxDurability.GetValue(instance, null) : null, energy = maxEnergy.GetValue(instance, null)
                         });
                     }
                     catch (Exception e) { errors.Add(new { path, error = e.GetBaseException().Message }); }
                 }
             }
             complete = results.Count != 0 && errors.Count == 0;
-            return new JavaScriptSerializer().Serialize(new { ok = complete, suite = "item-catalog", catalogVersion=3, build = "c76248ff1082ce852fbcec25349cd2e15a80696bcee3f1b7e1d74bb19daa8a7c", results, skipped, errors });
+            return new JavaScriptSerializer().Serialize(new { ok = complete, suite = "item-catalog", catalogVersion=4, build = "c76248ff1082ce852fbcec25349cd2e15a80696bcee3f1b7e1d74bb19daa8a7c", results, skipped, errors });
         }
     }
 }

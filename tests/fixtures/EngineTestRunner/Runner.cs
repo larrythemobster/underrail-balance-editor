@@ -186,6 +186,7 @@ namespace UnderrailBalance.Testing
             if (command == "feat-effects") return FeatEffectsCheck();
             if (command == "psi-catalog") return PsiCatalog();
             if (command == "psi-damage") return PsiDamage();
+            if (command == "armor") return Armor();
             if (command == "merchant-direct") return MerchantDirect();
             if (command == "catalog") return WeaponCatalog();
             if (command == "named") return NamedWeapons();
