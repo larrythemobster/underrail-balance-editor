@@ -126,3 +126,14 @@ combat tests. See docs/firearm-rules.md for config semantics and limitations.
 - Next: restore Anode seat, run matrix with vanilla and modified profiles
   and investigate any discrepancy. Then extend tests to additional weapon
   properties. See docs/engine-test-runner.md.
+
+### Phase 2 checkpoint: live matrix passed
+
+- User approved running tests in the main desktop session without Anode.
+- Isolated test copy launched directly in Windows session 1.
+- Real vanilla and modified matrix reports: 99 configurations each.
+- Comparator passed all 594 deterministic damage/AP samples, including
+  tooltip and unchanged stored-definition checks.
+- Original four save slots hash-verified unchanged; game closed and prior
+  modified test profile restored.
+- Next: critical chance/damage, accuracy and range mapping and tests.

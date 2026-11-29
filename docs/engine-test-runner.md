@@ -135,3 +135,16 @@ is pending: Anode seat startup failed with Windows disconnect reason 2055
 (seat host not ready), after the previous isolated launcher was closed.
 The new runner DLL is staged in the isolated copy, but no game was launched
 successfully for this revision. The production DLL/configuration is unchanged.
+
+### Live matrix verification (main desktop session)
+
+With the user's approval, the isolated gameplay-test copy was launched
+directly in Windows session 1 with Start-Process, using the isolated
+launcher and working directory. Anode is no longer required. Both
+production profile runs completed at the main menu without loading a save.
+The real engine returned 99 rows per run, and the matrix verifier passed
+all 594 deterministic damage/AP samples, tooltip and stored-value checks.
+The original four save slots matched their backup hashes. The test game
+was closed and the previous modified test profile restored. A pre-existing
+SteamHelper_IsOnSteamDeck entry point warning appeared during initialization
+but did not prevent the tests. Local JSON reports are not committed.
