@@ -1,5 +1,5 @@
 param(
-    [Parameter(Mandatory=$true)][ValidateSet('ping','save-root','weapons','combat','matrix','stats','range','actions','economy','restock','stock','loot','crafting','materials','melee','feats','catalog','item-catalog','item-weight','named','expanded','crafted-check','balance-catalog','recipe-actor-catalog','equipment-costs','progression')][string]$Suite,
+    [Parameter(Mandatory=$true)][ValidateSet('ping','save-root','weapons','combat','matrix','stats','range','actions','economy','restock','stock','loot','crafting','materials','melee','feats','catalog','item-catalog','item-weight','item-value','named','expanded','crafted-check','balance-catalog','recipe-actor-catalog','equipment-costs','progression')][string]$Suite,
     [int]$GamePid,
     [string]$ReportPath
 )

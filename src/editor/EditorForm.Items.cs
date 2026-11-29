@@ -12,7 +12,7 @@ internal sealed partial class EditorForm
         outer.RowStyles.Add(new RowStyle(SizeType.Absolute,42));
         outer.RowStyles.Add(new RowStyle(SizeType.Percent,100));
         outer.Controls.Add(new Label{Text=spec.Title,Font=new Font("Segoe UI Semibold",22),ForeColor=Ink,Dock=DockStyle.Fill},0,0);
-        outer.Controls.Add(new Label{Text="Choose an item to change its carried weight. The other statistics are for reference.",ForeColor=Muted,Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft},0,1);
+        outer.Controls.Add(new Label{Text="Choose an item to change its weight and base trade value.",ForeColor=Muted,Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft},0,1);
         var controls=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=3,RowCount=1,Margin=new Padding(0)};
         controls.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,98));
         controls.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,42));
@@ -50,8 +50,9 @@ internal sealed partial class EditorForm
             Text(item.name,37,true);
             Text(item.Category,28);
             Add(DirectRow(spec,item.WeightField),86);
+            if(item.PriceEditable)Add(DirectRow(spec,item.PriceField),86);
             Text("Original game statistics",38,true);
-            if(item.baseValue is double basePrice)Text("Base item value: "+basePrice.ToString("0.##",CultureInfo.CurrentCulture),27);
+            if(!item.PriceEditable&&item.baseValue is double basePrice)Text("Base item value: "+basePrice.ToString("0.##",CultureInfo.CurrentCulture),27);
             if(item.baseValue!=item.value)Text("Value per item: "+item.value.ToString("N0",CultureInfo.CurrentCulture),27);
             if(item.stackLimit>1)Text("Maximum stack: "+item.stackLimit.ToString("N0",CultureInfo.CurrentCulture),30);
             if(item.durability is >0)Text("Maximum durability: "+item.durability.Value.ToString("N0",CultureInfo.CurrentCulture),30);

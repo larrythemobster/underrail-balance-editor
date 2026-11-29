@@ -19,7 +19,7 @@ namespace UnderrailBalance.Plugin
         public override void Load()
         {
             destination = Path.Combine(Paths.ConfigPath, NativeItemCatalog.FileName);
-            if (File.Exists(destination)) return;
+            if (CurrentCatalog()) return;
             try
             {
                 game = SteamBuild.Resolve(Paths.ExecutablePath).GetDamage.Module;
@@ -50,16 +50,28 @@ namespace UnderrailBalance.Plugin
             finally { plugin.HarmonyInstance.Unpatch(plugin.update, HarmonyPatchType.Postfix, plugin.HarmonyInstance.Id); }
         }
 
+        private bool CurrentCatalog()
+        {
+            if(!File.Exists(destination))return false;
+            try
+            {
+                var json=new System.Web.Script.Serialization.JavaScriptSerializer().DeserializeObject(File.ReadAllText(destination)) as System.Collections.Generic.Dictionary<string,object>;
+                return json!=null&&json.TryGetValue("catalogVersion",out object version)&&version is int&&(int)version==3&&
+                    json.TryGetValue("build",out object build)&&Equals(build,"c76248ff1082ce852fbcec25349cd2e15a80696bcee3f1b7e1d74bb19daa8a7c")&&
+                    json.TryGetValue("ok",out object ok)&&Equals(ok,true);
+            }
+            catch{return false;}
+        }
         private void WriteCatalog()
         {
-            if (File.Exists(destination)) return;
+            if (CurrentCatalog()) return;
             var catalog = NativeItemCatalog.Generate(game, Paths.ExecutablePath, out bool complete);
             if (!complete) throw new InvalidDataException("The installed item definitions did not produce a complete catalog.");
             var temporary = destination + "." + Guid.NewGuid().ToString("N") + ".tmp";
             try
             {
                 File.WriteAllText(temporary, catalog, new UTF8Encoding(false));
-                File.Move(temporary, destination);
+                if(File.Exists(destination))File.Replace(temporary,destination,null);else File.Move(temporary,destination);
                 Log.LogInfo("Created the local item catalog.");
             }
             finally { if (File.Exists(temporary)) File.Delete(temporary); }

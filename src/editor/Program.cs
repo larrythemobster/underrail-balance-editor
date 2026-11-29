@@ -114,7 +114,11 @@ internal static class Program
                     var reset=form.TestCollect()[items.FileName];
                     if(reset!=null&&ProfileCodec.Decode(items,reset).ContainsKey(("",ammo.WeightKey)))
                         throw new InvalidDataException("Item weight did not reset.");
-                    File.AppendAllText(args[2]+".counts","Native item definitions: "+ItemReferences.Items.Length+Environment.NewLine);
+                    var priced=ItemReferences.Items.First(i=>i.PriceEditable);
+                    form.TestControl(items.Id,priced.key,priced.PriceKey,250);
+                    if(ProfileCodec.Decode(items,form.TestCollect()[items.FileName])[("",priced.PriceKey)]!="250")throw new InvalidDataException("Item value did not serialize.");
+                    form.TestControl(items.Id,priced.key,priced.PriceKey,null);
+                    File.AppendAllText(args[2]+".counts","Native item definitions: "+ItemReferences.Items.Length+"; explicit base values: "+ItemReferences.Items.Count(i=>i.PriceEditable)+Environment.NewLine);
                 }
                 store.CheckCurrent(before);
                 File.WriteAllText(args[2],"PASS: supported executable, staged loader, unchanged profiles and controls exercised against the available local libraries.");

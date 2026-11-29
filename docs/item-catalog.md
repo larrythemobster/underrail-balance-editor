@@ -41,3 +41,33 @@ item.weapons\jackknife.weight=600
 ```
 
 Run `./tests/verify-engine-item-weight.ps1 -Vanilla <path> -Modified <path> -Restored <path>`. This exercises the native calculations on detached characters. It does not open an inventory window in a campaign, measure movement penalties, or use a saved character.
+
+## Individual trade value (0.1.0)
+
+The Items page now supports direct base trade values for predefined
+items with an explicit native base price. The version-3 native catalog
+excludes the FixedValue item from price editing and correctly labels
+durability only for destructible items. The generated catalog is
+automatically refreshed when its version changes. 763 items have
+editable base values in the tested install.
+
+Prices use schema 1 item.<library path>.value (whole numbers 0 to
+1000000). The exact-build patch replaces ordinary trade-basket reads
+and matching tooltip reads. Native condition adjustments, buy/sell
+factors, accepted currencies, fixed prices, independently crafted
+definitions and underlying values remain unchanged. Custom stack
+values are capped at 100000000 to avoid overflowing an individual
+native stack calculation. This is a trade-value adjustment, not a
+change to the recipe/component cost system or raw item definition.
+
+Baseline, custom and restored detached engine reports passed:
+20 standard rounds valued at 500 (buy 625, sell 250); 3 health hypos
+valued at 180; a Jackknife valued at 500 when intact and 287 at half
+durability. Fixed-price merchandise, ordinary unselected items,
+currency and a crafted pistol remained unchanged. The original
+report was restored byte for byte. The item-weight patch remained
+active in the combined test. Actual world trade confirmation and
+transferred currency are still untested.
+
+    ./tests/engine-test.ps1 item-value -ReportPath value.json
+    ./tests/verify-engine-item-value.ps1 -Vanilla baseline.json -Modified custom.json -Restored restored.json
