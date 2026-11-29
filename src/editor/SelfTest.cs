@@ -37,7 +37,7 @@ internal static class SelfTest
                     var psiValues=new Dictionary<(string,string),string>{[("","psi.dzs.ap")]="12",[("","psi.dzs.cost")]="22",[("","psi.dxh.cooldown")]="3"};
                     var psiBytes=ProfileCodec.Encode(panel,psiValues);Check(ProfileCodec.Decode(panel,psiBytes).Count==3,"Psi profile roundtrip");
                     changed.Add(panel.FileName,psiBytes);
-                    foreach(var bad in new[]{"psi.unknown.ap=10","psi.e5o.cost=5","psi.dzs.cost=201","psi.dxh.cooldown=31"})
+                    foreach(var bad in new[]{"psi.unknown.ap=10","psi.e5o.cost=5","psi.dzs.cost=201","psi.dxh.cooldown=31","psi.h7.coldMin=20","psi.h7.coldMax=501","psi.a9y.damageMin=1"})
                     {
                         bool refusedPsi=false;try{ProfileCodec.Decode(panel,System.Text.Encoding.UTF8.GetBytes("schemaVersion=1\n"+bad));}catch(InvalidDataException){refusedPsi=true;}
                         Check(refusedPsi,"Invalid psi profile accepted");

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -12,7 +12,7 @@ namespace UnderrailBalance.Plugin
             internal readonly string Id,CooldownKey;
             internal readonly int? AP,Psi,Cooldown;
             internal Rule(string id,int? ap,int? psi,int? cooldown,string cooldownKey){Id=id;AP=ap;Psi=psi;Cooldown=cooldown;CooldownKey=cooldownKey;}
-            internal int? Original(string field)=>field=="ap"?AP:field=="cost"?Psi:field=="cooldown"?Cooldown:null;
+            internal int? Original(string field)=>field=="ap"?AP:field=="cost"?Psi:field=="cooldown"?Cooldown:DamageOriginal(Id,field);
         }
         internal static readonly Rule[] Rules={
             new Rule("e7j",15,30,8,"Psi.CryogenicBarrier"),
@@ -55,12 +55,41 @@ namespace UnderrailBalance.Plugin
             new Rule("h7",25,15,null,null),
             new Rule("c67",35,40,3,"Psi.Pyrokinesis"),
         };
+        internal sealed class DamageRange
+        {
+            internal readonly string Id,Prefix,Label;
+            internal readonly int Low,High;
+            internal readonly double LowScale,HighScale;
+            internal DamageRange(string id,string prefix,string label,int low,int high,double ls,double hs)
+            {Id=id;Prefix=prefix;Label=label;Low=low;High=high;LowScale=ls;HighScale=hs;}
+        }
+        internal static readonly DamageRange[] DamageRanges={
+            new DamageRange("dzs","damage","Damage",10,11,.2,.4),
+            new DamageRange("dxh","damage","Mechanical damage",9,10,.4,.65),
+            new DamageRange("h7","cold","Cold damage",8,9,.2,.38),
+            new DamageRange("h7","mechanical","Mechanical damage",6,7,.15,.25),
+            new DamageRange("c67","damage","Heat damage",20,21,.4,.85),
+            new DamageRange("c5y","damage","Heat damage per pulse",5,6,.1,.2)
+        };
+        internal static int? DamageOriginal(string id,string field)
+        {
+            foreach(var r in DamageRanges)if(r.Id==id)
+            {
+                if(field==r.Prefix+"Min")return r.Low;
+                if(field==r.Prefix+"Max")return r.High;
+            }
+            return null;
+        }
+        internal static int Value(Dictionary<string,int> values,DamageRange r,bool upper)
+        {
+            return values.TryGetValue("psi."+r.Id+"."+r.Prefix+(upper?"Max":"Min"),out int value)?value:upper?r.High:r.Low;
+        }
         internal static bool Field(string key,out Rule rule,out string field,out int min,out int max)
         {
             var parts=key.Split('.');
             rule=parts.Length==3&&parts[0]=="psi"?Array.Find(Rules,r=>r.Id==parts[1]):null;
             field=parts.Length==3?parts[2]:"";
-            min=0;max=field=="ap"?100:field=="cost"?200:30;
+            min=0;max=field=="ap"?100:field=="cost"?200:field=="cooldown"?30:500;
             return rule!=null&&rule.Original(field).HasValue;
         }
         internal static Dictionary<string,int> Read(Stream stream)
@@ -82,6 +111,7 @@ namespace UnderrailBalance.Plugin
                 }
             }
             if(!schema)throw new InvalidDataException("Missing psi settings version.");
+            foreach(var r in DamageRanges)if(Value(result,r,false)>Value(result,r,true))throw new InvalidDataException("Minimum psi damage cannot exceed maximum damage. Adjust both bounds if necessary.");
             return result;
         }
     }

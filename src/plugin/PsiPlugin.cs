@@ -11,7 +11,7 @@ using BepInEx.NET.Common;
 using HarmonyLib;
 namespace UnderrailBalance.Plugin
 {
-    [BepInPlugin("underrailbalance.psi","Underrail Balance: Psionics","0.1.0")]
+    [BepInPlugin("underrailbalance.psi","Underrail Balance: Psionics","0.2.0")]
     public sealed class PsiPlugin:BasePlugin
     {
         private static readonly Dictionary<Type,Dictionary<string,int>> Custom=new Dictionary<Type,Dictionary<string,int>>();
@@ -42,9 +42,11 @@ namespace UnderrailBalance.Plugin
                 var path=Path.Combine(Paths.ConfigPath,"underrailbalance.psi.cfg");
                 Dictionary<string,int> rules=new Dictionary<string,int>();
                 if(File.Exists(path))using(var stream=File.OpenRead(path))rules=PsiRules.Read(stream);
+                PsiDamagePatch.Install(HarmonyInstance,module,rules,patched);
                 foreach(var p in rules)
                 {
                     PsiRules.Field(p.Key,out var r,out var field,out _,out _);
+                    if(PsiRules.DamageOriginal(r.Id,field).HasValue)continue;
                     var t=a.GetType(r.Id,true);
                     if(!Custom.TryGetValue(t,out var fields)){fields=new Dictionary<string,int>();Custom.Add(t,fields);}
                     fields.Add(field,p.Value);
