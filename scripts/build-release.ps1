@@ -32,6 +32,8 @@ if($proc.ExitCode -ne 0){throw 'Setup self-test failed.'}
 $forbidden=@(Get-ChildItem -LiteralPath $artifact -File -Recurse|Where-Object {$_.Name -match '^(underrail\.exe|EngineTestRunner\.dll|BepInEx\.NET\.Framework\.Launcher\.exe|underrailbalance\..*catalog\.json)$' -or $_.Extension -in '.item','.store'})
 if($forbidden.Count){throw 'Release contains game data or test infrastructure.'}
 $release=Join-Path $artifacts ('UnderrailBalanceEditor-0.19-preview-'+[guid]::NewGuid().ToString('N').Substring(0,8)+'.zip')
+# Keep diagnostic reports in the local build directory, not the customer ZIP.
+Move-Item -LiteralPath (Join-Path $artifact 'self-test.txt'),$report -Destination $build
 [IO.Compression.ZipFile]::CreateFromDirectory($artifact,$release,[IO.Compression.CompressionLevel]::Fastest,$false)
 Write-Host "Package: $release"
 Write-Host "SHA-256: $((Get-FileHash -LiteralPath $release -Algorithm SHA256).Hash)"

@@ -1,35 +1,122 @@
-UNDERRAIL BALANCE EDITOR - PREVIEW
-=================================
+UNDERRAIL BALANCE EDITOR - 0.19 PREVIEW
+=======================================
 
-1. Extract the entire ZIP to a local folder.
-2. Run UnderrailBalanceEditor.exe.
-3. Choose Prepare game copy and select your original Underrail
-   folder. Steam is detected automatically when available. You can also select a legitimate standalone installation of the exact supported build. Choose where to
-   create a new separate game copy. The original installation is not
-   modified. Internet access is needed for the verified loader.
-4. With no balance changes configured, click Play with changes, wait
-   for the game's main menu, then close the game and click Reload
-   settings. The editor's original catalogs are generated locally.
-5. Choose the settings you want to customize. Save changes, then
-   Play with changes. Restart the game after changing settings.
-6. Use Reset this page and Save changes to return to native rules.
-   Export preset saves your chosen settings; Restore backup recovers
-   a prior configuration. Neither action rewrites your game saves.
+GETTING STARTED
 
-Play unmodded launches the unmodified executable in the prepared
-copy. You can always launch your original installation normally.
+You need:
+- Underrail installed through Steam (supported game version: 1.3.1.2).
+- A Windows PC and an internet connection for the initial setup.
+- Enough free disk space for a second copy of the game.
 
-Back up your saves before testing. The prepared game can use the same
-save directory as the original game. Generated items, completed trades,
-character progression and other changes already stored in a save may
-remain after disabling balance rules. Use a new or disposable character
-until you are satisfied with your settings.
+No separate mod manager or manual runtime installation is required.
 
-To remove the editor, close it and the game. The separate prepared game
-copy can be removed independently; the original installation
-does not need repair or modification. Back up presets and saves first.
+INSTALLATION
 
-This is a development preview, not a validated full-campaign release.
-The complete storefront installation flows and DOMINATING campaign testing
-are still pending. The editor contains no commercial game files, local
-game catalogs or test runner.
+1. Install Underrail through Steam and launch it normally at least once.
+   Close the game before continuing. Back up your existing saves.
+
+2. Extract the entire ZIP into a folder on your PC. Do not run the
+   editor from inside the ZIP or move the EXE away from its other files.
+
+3. Open UnderrailBalanceEditor.exe and click Prepare game copy.
+
+4. Select your original Steam installation of Underrail. If it is not
+   automatically selected, open Steam, right-click Underrail in your
+   Library, then choose Manage > Browse local files. Select that folder
+   in the editor.
+
+5. Choose a parent folder for the new game copy, such as a folder named
+   Games on a drive with sufficient free space. The editor creates an
+   Underrail Balance Game folder, copies the game and automatically
+   downloads and installs the required mod loader. Your original Steam
+   installation is left untouched.
+
+6. Once setup finishes, click Play with changes WITHOUT changing any
+   settings yet. Wait until the main menu appears, then close the game.
+   Back in the editor, click Reload settings to populate all the lists.
+
+7. Select a page on the left, choose what you want to customize, enable
+   the custom value and enter your preferred setting. Click Save changes
+   and then Play with changes. Close and restart the game whenever you
+   want to apply another change.
+
+On future visits, use Open prepared copy and select the Underrail
+Balance Game folder created in step 5. You do not need to prepare the
+game again.
+
+WHAT YOU CAN CHANGE
+
+Character Progression
+  Starting attribute, skill and feat points; level-up rewards; how
+  often attributes, feats and specialization points are awarded; and
+  supported skill and starting attribute allocation limits.
+
+Weapons
+  Balance weapon groups or select an individual weapon or crafted model.
+  Change supported damage ranges, action point costs, critical chance,
+  critical damage, accuracy, effective range, burst and reload settings.
+  Weapon rules apply to both you and enemies using matching weapons.
+
+Items
+  Search individual items and adjust weight and eligible base trade
+  values. Supported predefined armor also has damage resistance,
+  damage threshold and armor penalty controls.
+
+Crafting
+  Change supported recipe ingredient quantities, crafting skill
+  requirements, output quantities and firearm component effectiveness.
+  Original item and recipe information is shown where available.
+
+Merchants
+  Change buy and sell prices, restock intervals, currency reserves and
+  how many items merchants will purchase. Use individual merchant
+  settings or global settings.
+
+Loot
+  Change quantities of money, ammunition and ordinary consumables in
+  newly generated containers, including supported individual item stack
+  limits. Existing containers and enemy drop chances are not changed.
+
+Feats
+  Change supported attribute and skill requirements, selected
+  feat effects, cooldowns, AP modifiers and Sharpshooter weapon types.
+  The editor does not automatically grant or remove learned feats.
+
+Psionics
+  Change supported abilities' action point costs, psi costs and
+  cooldowns, plus base damage ranges for selected abilities.
+
+Gameplay
+  Adjust the fishing bite-check delay and the time allowed to reel in
+  a catch.
+
+USING THE EDITOR
+
+- Original values are shown beside supported settings.
+- Leave a custom value disabled to retain the original game behavior
+  or inherit a broader rule where applicable.
+- Reset restores a setting; Reset this page restores that page.
+  Click Save changes afterward to apply the reset.
+- For multiplier controls, 100% means unchanged. For example, 75%
+  means three quarters of the original value.
+- Export preset saves your settings to a shareable file. Import preset
+  loads one. Save changes to apply the imported settings.
+- Restore backup recovers a previous configuration.
+- Play unmodded launches the prepared copy without the mod loader.
+  You can also launch your original installation normally in Steam.
+
+IMPORTANT
+
+The editor works with the exact supported Underrail build. If Steam
+updates the game and setup reports an unsupported version, contact me
+rather than trying to force it.
+
+The prepared copy may use the same save directory as the original game.
+Use a new character or a separate manual save for testing. Resetting
+settings does not undo points already spent, completed trades or items
+already crafted.
+
+This preview has been tested against the game's native DOMINATING
+difficulty calculations. A full campaign playthrough has not been
+completed. If you encounter a crash or a setting that does not work,
+let me know which setting you changed and what happened.
