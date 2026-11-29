@@ -192,3 +192,20 @@ combat tests. See docs/firearm-rules.md for config semantics and limitations.
   fingerprints and next tests in docs/merchant-economy.md.
 - Located stock refresh, stored deadlines, purchase eligibility and
   demand accounting. No economy runtime changes enabled yet.
+
+### Phase 3 checkpoint: merchant pricing and interval rules
+
+- Separate EconomyPlugin 0.2.0, opt-in schema 1 with buyPricePercent,
+  sellPricePercent and restockIntervalPercent.
+- Actual engine buy/sell factors, accepted currency and mixed baskets,
+  Mercantile 50, and raw item values verified with vanilla/modified
+  comparison. Native rounding and difficulty path left intact.
+- Six restock getter cases and Big Bret/Blaine/Derica store assets
+  passed; underlying interval unchanged. Existing saved deadlines
+  intentionally not rewritten.
+- Parser/scale synthetic tests and previous assembly smoke checks
+  passed. Build zero warnings/errors. Game closed, previous economy
+  configuration restored, original four save slots unchanged.
+- Next: actual trade UI/transfer and timed refresh tests with a
+  disposable world; merchant currency quantities and demand restrictions;
+  loot generation. No completed-world-transaction claims yet.

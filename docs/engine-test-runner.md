@@ -196,3 +196,24 @@ and stored-field comparison. The combined profile also passed the
 matrix and critical calculations. The action suite requires the main
 menu to be fully initialized (early requests can fail in the tooltip
 font subsystem; retry once UI initialization is complete).
+
+## Economy and restock commands
+
+With the game at its initialized main menu, use the schema-only economy
+profile for vanilla and the three-property profile in merchant-economy.md
+for modified, restarting between profiles:
+
+```powershell
+./tests/engine-test.ps1 economy -ReportPath economy.json
+./tests/engine-test.ps1 restock -ReportPath restock.json
+./tests/verify-engine-economy.ps1 -Vanilla vanilla-economy.json -Modified modified-economy.json
+./tests/verify-engine-restock.ps1 -Vanilla vanilla-restock.json -Modified modified-restock.json
+```
+
+Economy tests call real merchant and player trade factor methods and
+native basket valuation on detached Q40 Hawker and actual currency
+objects. Mercantile 50 is set on a disposable detached character.
+The player factor method uses a detached uninitialized window object
+because its verified body does not read instance fields. No world,
+trade UI or save is loaded. Restock tests exercise six controlled
+store objects and three actual store assets. All comparisons passed.

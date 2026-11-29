@@ -160,7 +160,9 @@ namespace UnderrailBalance.Testing
         {
             if (command == "ping") return Json(new { ok = true, suite = "ping", ticks = ticks, thread = Thread.CurrentThread.ManagedThreadId });
             if (command == "matrix") return Matrix();
-            if (command != "weapons" && command != "combat" && command != "stats" && command != "range" && command != "actions") return Error("Allowed commands: ping, weapons, combat, matrix, stats, range, actions.");
+            if (command == "economy") return Economy();
+            if (command == "restock") return Restock();
+            if (command != "weapons" && command != "combat" && command != "stats" && command != "range" && command != "actions") return Error("Allowed commands: ping, weapons, combat, matrix, stats, range, actions, economy, restock.");
             var results = new List<object>();
             foreach (var spec in new[] {
                 new { Model = "Hawker", Recipe = "ezh", Frame = "PistolFrame1", Caliber = "5", Scope = false },
@@ -237,6 +239,80 @@ namespace UnderrailBalance.Testing
             var weapon = Map(0x060097b1, "16704c78fb7936cc54949e05af1117efd9abd8f3ac69b1cae646186478f197da", "cfe", "a").Invoke(output, null);
             if (weapon == null) throw new InvalidOperationException("Recipe did not create weapon.");
             return weapon;
+        }
+
+        private static string Restock()
+        {
+            var getter=Map(0x060029ca,"64401ea56b49b4e354c5d758c19bf39115d0049ac2e8de86442f67539b621c55","p9","c");
+            var field=T("p9").GetFields(BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.DeclaredOnly).Single(f=>f.FieldType==typeof(int?));
+            var results=new List<object>();
+            foreach(int? interval in new int?[]{null,0,1,90,91,180})
+            {
+                var store=Activator.CreateInstance(T("p9"));
+                M(T("p9"),"a",typeof(int?)).Invoke(store,new object[]{interval});
+                var effective=getter.Invoke(store,null);
+                var raw=field.GetValue(store);
+                if(!Equals(raw,interval))throw new InvalidOperationException("Stored restock interval changed.");
+                results.Add(new {stored=raw,effective=effective});
+            }
+            var stores=new List<object>();
+            var load=Map(0x060029dc,"8ae6cee5278f8b43fa731f3d4fba9c913781cce02249b1a8061f71805b6b0b28","c8j","a");
+            foreach(var name in new[]{"bigbret","blaine","cc_derica"})
+            {
+                var store=load.Invoke(null,new object[]{name});
+                if(store==null)throw new InvalidOperationException("Missing store "+name);
+                stores.Add(new {name=name,stored=field.GetValue(store),effective=getter.Invoke(store,null)});
+            }
+            return Json(new {ok=true,suite="restock",results=results,stores=stores});
+        }
+
+        private static string Economy()
+        {
+            var entity=Activator.CreateInstance(T("c5x"));
+            var merchant=Activator.CreateInstance(T("dvp"),new[]{entity});
+            var store=Activator.CreateInstance(T("p9"));
+            M(T("dvp"),"b",typeof(string)).Invoke(merchant,new object[]{"test-detached"});
+            T("dvp").GetFields(BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.DeclaredOnly).Single(field=>field.FieldType==T("p9")).SetValue(merchant,store);
+            var actor=Activator.CreateInstance(T("efk"));
+            var buy=Map(0x06006d52,"71e13c36c1d22b521410df1cd63c7ec57013c48f7527e45d117db08574edbbc9","dvp","aqd");
+            var sell=Map(0x0600244c,"8b39774270577daac157957bae4080f0aed788dd3108926e5c0860df1f91dc91","b6o","d");
+            // This exact method has no instance field reads; avoid constructing a trade window.
+            var window=System.Runtime.Serialization.FormatterServices.GetUninitializedObject(T("b6o"));
+            float buyFactor=(float)buy.Invoke(merchant,new[]{actor});
+            float sellFactor=(float)sell.Invoke(window,null);
+            var skills=T("efk").GetProperty("Skills").GetValue(actor,null);
+            var skill=M(T("ech"),"b",typeof(Type)).Invoke(skills,new object[]{T("e70")});
+            if(skill==null) throw new InvalidOperationException("Detached Mercantile skill missing.");
+            M(T("e70"),"b",typeof(int)).Invoke(skill,new object[]{50});
+            int effectiveSkill=(int)M(T("e70"),"g").Invoke(skill,null);
+            float skilledBuyFactor=(float)buy.Invoke(merchant,new[]{actor});
+            var weapon=MakeWeapon("ezh","PistolFrame1","5",false,40);
+            var load=Map(0x06002f06,"f52076103604d3449ee9a0063df407c930b7d00594ebd01c32ed349ebeb593b4","zp","a");
+            var currency=Map(0x06008903,"2230a9bcf0a95e8c3a1240312e5e019e83a57463edc021f1adc7995493823f6b","ez2","a").Invoke(null,new object[]{"Currency\\StygianCoin"});
+            if(currency==null) throw new InvalidOperationException("Currency asset missing.");
+            T("coh").GetProperty("Stacks").SetValue(currency,37,null);
+            var def=T("coh").GetProperty("Definition").GetValue(currency,null);
+            string currencyId=(string)M(T("bk3"),"a5").Invoke(def,null);
+            if(string.IsNullOrEmpty(currencyId)) throw new InvalidOperationException("Missing currency ID.");
+            var ids=new HashSet<string>{currencyId};
+            var basket=Map(0x06008890,"1bafd1b1ee20eb0558821346fc6a22c1bd0c00fed9019e77eb5a719bea148d57","e7a","a");
+            var price=T("coh").GetProperty("ItemValue");
+            int rawWeapon=(int)price.GetValue(weapon,null),rawCurrency=(int)price.GetValue(currency,null);
+            var results=new List<object>();
+            foreach(var side in new[]{new {name="buy",factor=buyFactor},new {name="sell",factor=sellFactor}})
+            {
+                var prices=new List<int>();
+                foreach(var items in new[]{new[]{weapon},new[]{currency},new[]{weapon,currency}})
+                {
+                    var typed=Array.CreateInstance(T("coh"),items.Length);
+                    for(int i=0;i<items.Length;i++)typed.SetValue(items[i],i);
+                    prices.Add((int)basket.Invoke(null,new object[]{typed,ids,side.factor}));
+                }
+                results.Add(new {side=side.name,factor=side.factor,weapon=prices[0],currency=prices[1],mixed=prices[2]});
+            }
+            if((int)price.GetValue(weapon,null)!=rawWeapon || (int)price.GetValue(currency,null)!=rawCurrency)
+                throw new InvalidOperationException("Raw item values changed.");
+            return Json(new {ok=true,suite="economy",rawWeapon=rawWeapon,rawCurrency=rawCurrency,currencyId=currencyId,mercantile=effectiveSkill,skilledBuyFactor=skilledBuyFactor,results=results});
         }
 
         private static object ActionStats(object weapon, string model)
