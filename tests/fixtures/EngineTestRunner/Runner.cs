@@ -166,6 +166,7 @@ namespace UnderrailBalance.Testing
             if (command == "loot") return Loot();
             if (command == "crafting") return Crafting();
             if (command == "materials") return Materials();
+            if (command == "equipment-costs") return EquipmentCosts();
             if (command == "melee") return Melee();
             if (command == "feats") return Feats();
             if (command == "catalog") return WeaponCatalog();
@@ -741,6 +742,67 @@ namespace UnderrailBalance.Testing
             finally {rng.SetValue(null,previous);}
             return Json(new {ok=true,suite="melee",results=rows});
         }
+        private static string EquipmentCosts()
+        {
+            var load=Map(0x06002f06,"f52076103604d3449ee9a0063df407c930b7d00594ebd01c32ed349ebeb593b4","zp","a");
+            var craft=Map(0x060097d2,"0232b5bdb256d2366484995aa3803ceb4452f85a26c0813065a98b2e588d6164","cwp","a");
+            var factory=Map(0x0600c465,"1f3ccc0100e578aae4414ae2fcf651ab80145c9d2862d1a023ac12c19be7407d","ahu","a");
+            var flags=BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.DeclaredOnly;
+            var count=T("cgo").GetField("d");
+            var stacks=T("coh").GetProperty("Stacks");
+            var actor=Activator.CreateInstance(T("efk"));
+            var rows=new List<object>();
+            foreach(var spec in new[]{
+                new {Recipe="bew",Key="barrel",Raw=6,Reduced=3,Keys=new[]{"frame","motor","barrel","magazine"},Paths=new[]{"Weapons\\xphw\\MinigunFrame1","Weapons\\xphw\\MinigunMotorJumpstarter1","Weapons\\Barrel44","Weapons\\xphw\\LMGBeltMagazine50"}},
+                new {Recipe="cl",Key="scraps",Raw=50,Reduced=25,Keys=new[]{"scraps"},Paths=new[]{"Scraps\\FabricScraps"}},
+                new {Recipe="asn",Key="mech_scraps",Raw=150,Reduced=75,Keys=new[]{"mech_scraps","electronic_scraps"},Paths=new[]{"Scraps\\MetalScraps","Scraps\\ElectronicScraps"}},
+                new {Recipe="asn",Key="electronic_scraps",Raw=75,Reduced=35,Keys=new[]{"mech_scraps","electronic_scraps"},Paths=new[]{"Scraps\\MetalScraps","Scraps\\ElectronicScraps"}},
+                new {Recipe="aol",Key="opticalFiber",Raw=10,Reduced=5,Keys=new[]{"lens","opticalFiber","eyepiece"},Paths=new[]{"Armors\\AdaptiveLens","Devices\\xpbl\\OpticalFiber","Devices\\xpbl\\EndoscopeEyepiece"}},
+                new {Recipe="d46",Key="soles",Raw=2,Reduced=1,Keys=new[]{"material","soles"},Paths=new[]{"Fabric\\AluminizedCloth","Armors\\RubberSole"}},
+                new {Recipe="aw7",Key="soles",Raw=2,Reduced=1,Keys=new[]{"material","padding","soles"},Paths=new[]{"Leather\\AncientRathoundLeather","Padding\\GalvanicFoamPadding","Armors\\RubberSole"}},
+                new {Recipe="dfq",Key="primaryScraps",Raw=40,Reduced=20,Keys=new[]{"primaryScraps"},Paths=new[]{"Scraps\\ElectronicScraps"}},
+                new {Recipe="dfq",Key="secondaryScraps",Raw=40,Reduced=20,Keys=new[]{"primaryScraps","secondaryScraps"},Paths=new[]{"Scraps\\ElectronicScraps","Scraps\\ElectronicScraps"}},
+                new {Recipe="eez",Key="tnt",Raw=5,Reduced=3,Keys=new[]{"container","tnt","timer"},Paths=new[]{"Containers\\CardboardContainer","Explosives\\RawTNT","Devices\\DigitalTimer"}}
+            })
+            {
+                var recipe=Activator.CreateInstance(T(spec.Recipe));
+                var slots=(IDictionary)T("cwp").GetProperty("Slots").GetValue(recipe,null);
+                var slot=slots[spec.Key];if((int)count.GetValue(slot)!=spec.Raw)throw new InvalidOperationException("Unexpected cost "+spec.Recipe);
+                var ui=System.Runtime.Serialization.FormatterServices.GetUninitializedObject(T("ahu"));
+                T("ahu").GetFields(flags).Single(f=>f.FieldType==T("efk")).SetValue(ui,actor);
+                T("ahu").GetFields(flags).Single(f=>f.FieldType==T("cwp")).SetValue(ui,recipe);
+                var patch=Harmony.GetPatchInfo(factory);
+                var prefix=patch==null?null:patch.Prefixes.SingleOrDefault(p=>p.PatchMethod.DeclaringType.FullName=="UnderrailBalance.Plugin.CraftingMaterialPatch");
+                object uiSlot=slot;
+                if(prefix!=null){var args=new[]{ui,slot};prefix.PatchMethod.Invoke(null,args);uiSlot=args[1];}
+                var control=System.Runtime.Serialization.FormatterServices.GetUninitializedObject(T("emy"));
+                T("emy").GetFields(flags).Single(f=>f.FieldType==T("cgo")).SetValue(control,uiSlot);
+                var samples=new List<object>();
+                foreach(var test in new[]{new {Name="native",Actor=(object)null,Qty=spec.Raw},new {Name="full",Actor=actor,Qty=spec.Raw},new {Name="reduced",Actor=actor,Qty=spec.Reduced},new {Name="insufficient",Actor=actor,Qty=spec.Reduced-1},new {Name="nativeRepeat",Actor=(object)null,Qty=spec.Raw}})
+                {
+                    var parts=(IDictionary)Activator.CreateInstance(typeof(Dictionary<,>).MakeGenericType(typeof(string),T("coh")));
+                    foreach(DictionaryEntry e in slots)parts.Add(e.Key,null);
+                    for(int i=0;i<spec.Keys.Length;i++)
+                    {
+                        var part=load.Invoke(null,new object[]{spec.Paths[i]});
+                        if(part==null)throw new InvalidOperationException("Missing "+spec.Paths[i]);
+                        stacks.SetValue(part,spec.Keys[i]==spec.Key?test.Qty:(int)count.GetValue(slots[spec.Keys[i]]),null);
+                        parts[spec.Keys[i]]=part;
+                    }
+                    var result=craft.Invoke(recipe,new[]{test.Actor,parts});
+                    var valid=(bool)T("cfe").GetField("d").GetValue(result);
+                    var output=M(T("cfe"),"a").Invoke(result,null);
+                    var remainder=(IDictionary)T("cfe").GetField("c").GetValue(result);
+                    int? left=valid?(remainder.Contains(spec.Key)?(int)stacks.GetValue(remainder[spec.Key],null):0):(int?)null;
+                    if((int)count.GetValue(slot)!=spec.Raw||(int)stacks.GetValue(parts[spec.Key],null)!=test.Qty)throw new InvalidOperationException("Native state mutated");
+                    T("emy").GetFields(flags).Single(f=>f.FieldType==T("coh")).SetValue(control,parts[spec.Key]);
+                    samples.Add(new {name=test.Name,quantity=test.Qty,valid=valid,leftover=left,output=output==null?0:(int)stacks.GetValue(output,null),uiInsufficient=(bool)M(T("emy"),"ath").Invoke(control,null)});
+                }
+                rows.Add(new {recipe=spec.Recipe,key=spec.Key,stored=spec.Raw,displayed=(int)count.GetValue(uiSlot),reduced=spec.Reduced,samples=samples});
+            }
+            return Json(new {ok=true,suite="equipment-costs",results=rows});
+        }
+
         private static string Materials()
         {
             var load=Map(0x06002f06,"f52076103604d3449ee9a0063df407c930b7d00594ebd01c32ed349ebeb593b4","zp","a");

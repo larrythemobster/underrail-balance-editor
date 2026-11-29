@@ -79,7 +79,10 @@ internal static class Program
                         (Panel:crafting,Item:"drk",Key:"recipe.drk.ingredient.blood",Value:2),
                         (Panel:crafting,Item:"c8n",Key:"recipe.c8n.ingredient.vial",Value:5),
                         (Panel:crafting,Item:"ezh",Key:"recipe.ezh.skill.Mechanics",Value:25),
-                        (Panel:crafting,Item:"c8n",Key:"recipe.c8n.output.quantity",Value:20)})
+                        (Panel:crafting,Item:"c8n",Key:"recipe.c8n.output.quantity",Value:20),
+                        (Panel:crafting,Item:"bew",Key:"recipe.bew.ingredient.barrel",Value:3),
+                        (Panel:crafting,Item:"asn",Key:"recipe.asn.ingredient.mech_scraps",Value:75),
+                        (Panel:crafting,Item:"d46",Key:"recipe.d46.ingredient.soles",Value:1)})
                     {
                         form.TestControl(test.Panel.Id,test.Item,test.Key,test.Value);
                         var decoded=ProfileCodec.Decode(test.Panel,form.TestCollect()[test.Panel.FileName]);

@@ -134,3 +134,24 @@ material and output test produced 3 Advanced Health Hypos with 2
 blood, and 20 Chemical Ammo with 5 vials; native repeats and
 insufficient-material checks behaved correctly. These are isolated
 engine calculations, not full-world crafting UI integration.
+
+## Equipment and device material costs (0.5.0)
+
+Ten selected multi-unit costs can be reduced to at least one:
+Minigun barrels, Throwing Net fabric scraps, Vehicle Repair Kit
+metal/electronic scraps, Spying Endoscope optical fiber, Boots
+and Tabi Boots soles, Repair Kit primary/additional scraps,
+and TNT Charge ingredients. Reductions preserve the original
+component filter and required/optional status. Single-piece
+equipment slots remain fixed. Boots have additional exact-build
+native generator checks that use the configured sole count for
+a crafting actor only. The native UI slot and consumption
+paths use the same quantity. No null-actor changes.
+
+    ./tests/engine-test.ps1 equipment-costs -ReportPath equipment.json
+    ./tests/verify-engine-equipment-costs.ps1 -Vanilla vanilla.json -Modified modified.json
+
+All ten cases passed, comparing 100 calls across baseline and
+modified profiles, including insufficient input and original
+definition checks. These are detached native calculations, not
+full-world gameplay.
