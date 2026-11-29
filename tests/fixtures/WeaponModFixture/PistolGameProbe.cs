@@ -33,7 +33,7 @@ namespace WeaponModFixture
                 "schemaVersion=1\ndamagePercent=150\nbaseAttackAp=12\n");
             if (modern)
                 File.WriteAllText(Path.Combine(Paths.ConfigPath, "underrailbalance.firearms.cfg"),
-                    "schemaVersion=1\n[category:pistol]\ndamagePercent=125\nbaseAttackAp=14\n[subtype:Pistol_5]\ndamagePercent=150\nbaseAttackAp=12\n[category:smg]\ndamagePercent=200\n[subtype:Smg_762]\nbaseAttackAp=9\n[category:assaultRifle]\nbaseAttackAp=18\n[subtype:Sniper_86]\ndamagePercent=50\n[model:Hawker]\ndamagePercent=175\n[model:Reaper]\nbaseAttackAp=27\n");
+                    "schemaVersion=1\n[category:pistol]\ndamagePercent=125\nbaseAttackAp=14\ncriticalChance=25\ncriticalDamageBonus=150\nprecisionBonus=-20\n[subtype:Pistol_5]\ndamagePercent=150\nbaseAttackAp=12\n[category:smg]\ndamagePercent=200\n[subtype:Smg_762]\nbaseAttackAp=9\n[category:assaultRifle]\nbaseAttackAp=18\n[subtype:Sniper_86]\ndamagePercent=50\n[model:Hawker]\ndamagePercent=175\n[model:Reaper]\nbaseAttackAp=27\n");
             var plugin = new PistolPlugin();
             plugin.Load();
 
@@ -44,6 +44,8 @@ namespace WeaponModFixture
                     "Production transpiler not installed: " + token.ToString("x8"));
             }
 
+            if (modern)
+                Check(Harmony.GetPatchInfo(module.ResolveMethod(0x06009d28))?.Owners.Contains(plugin.HarmonyInstance.Id)==true,"Extra accuracy transpiler missing");
             var flags = BindingFlags.NonPublic | BindingFlags.Static;
             var readDamage = typeof(PistolReadPatch).GetMethod("ReadDamage", flags)
                 .MakeGenericMethod(build.RangeConstructor.DeclaringType);

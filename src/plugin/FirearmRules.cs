@@ -50,13 +50,13 @@ namespace UnderrailBalance.Plugin
 
             bool schema = false;
             string section = null;
-            int? damage = null, ap = null;
+            int? damage = null, ap = null, chance = null, bonus = null, precision = null;
             Action finish = () =>
             {
                 if (section == null) return;
-                if (!damage.HasValue && !ap.HasValue) throw new InvalidDataException("Empty firearm section: " + section);
+                if (!new PistolSettings(damage, ap, chance, bonus, precision).Any) throw new InvalidDataException("Empty firearm section: " + section);
                 if (result.sections.ContainsKey(section)) throw new InvalidDataException("Duplicate firearm section: " + section);
-                result.sections.Add(section, new PistolSettings(damage, ap));
+                result.sections.Add(section, new PistolSettings(damage, ap, chance, bonus, precision));
             };
 
             using (var reader = new StreamReader(stream))
@@ -77,18 +77,21 @@ namespace UnderrailBalance.Plugin
                         finish();
                         section = line.Substring(1, line.Length - 2);
                         if (!allowed.Contains(section)) throw new InvalidDataException("Unsupported firearm selector: " + section);
-                        damage = ap = null;
+                        damage = ap = chance = bonus = precision = null;
                         continue;
                     }
                     int pos = line.IndexOf('=');
                     int value;
                     if (section == null || pos < 1 || !int.TryParse(line.Substring(pos + 1).Trim(),
-                        NumberStyles.None, CultureInfo.InvariantCulture, out value))
+                        NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out value))
                         throw new InvalidDataException("Expected key=integer within a firearm section.");
                     switch (line.Substring(0, pos).Trim())
                     {
                         case "damagePercent" when !damage.HasValue && value >= 25 && value <= 300: damage = value; break;
                         case "baseAttackAp" when !ap.HasValue && value >= 1 && value <= 50: ap = value; break;
+                        case "criticalChance" when !chance.HasValue && value >= 0 && value <= 100: chance = value; break;
+                        case "criticalDamageBonus" when !bonus.HasValue && value >= 0 && value <= 500: bonus = value; break;
+                        case "precisionBonus" when !precision.HasValue && value >= -100 && value <= 100: precision = value; break;
                         default: throw new InvalidDataException("Unknown, duplicate or out-of-range firearm setting: " + line);
                     }
                 }
@@ -107,16 +110,17 @@ namespace UnderrailBalance.Plugin
                 foreach (var subtype in family.Value)
                 {
                     sections.TryGetValue("subtype:" + subtype, out var specific);
-                    var damage = specific?.DamagePercent ?? common?.DamagePercent;
-                    var ap = specific?.BaseAttackAp ?? common?.BaseAttackAp;
-                    if (!damage.HasValue && !ap.HasValue) continue;
+                    var merged = PistolSettings.Merge(specific, common);
+                    if (!merged.Any) continue;
                     if (!Enum.IsDefined(enumType, subtype))
                         throw new InvalidDataException("Missing mapped firearm subtype: " + subtype);
-                    bound.Add(Enum.Parse(enumType, subtype), new PistolSettings(damage, ap));
+                    bound.Add(Enum.Parse(enumType, subtype), merged);
                 }
             }
             return bound;
         }
+
+        internal bool HasExtra { get { foreach (var rule in sections.Values) if (rule.CriticalChance.HasValue || rule.CriticalBonus.HasValue || rule.PrecisionBonus.HasValue) return true; return false; } }
 
         internal bool HasModels
         {
@@ -165,7 +169,7 @@ namespace UnderrailBalance.Plugin
                 }
             }
             if (!sections.TryGetValue("model:" + name, out var specific)) return fallback;
-            return new PistolSettings(specific.DamagePercent ?? fallback?.DamagePercent,
-                specific.BaseAttackAp ?? fallback?.BaseAttackAp);
-        }    }
+            return PistolSettings.Merge(specific, fallback);
+        }
+    }
 }

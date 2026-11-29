@@ -160,7 +160,7 @@ namespace UnderrailBalance.Testing
         {
             if (command == "ping") return Json(new { ok = true, suite = "ping", ticks = ticks, thread = Thread.CurrentThread.ManagedThreadId });
             if (command == "matrix") return Matrix();
-            if (command != "weapons" && command != "combat") return Error("Allowed commands: ping, weapons, combat, matrix.");
+            if (command != "weapons" && command != "combat" && command != "stats") return Error("Allowed commands: ping, weapons, combat, matrix, stats.");
             var results = new List<object>();
             foreach (var spec in new[] {
                 new { Model = "Hawker", Recipe = "ezh", Frame = "PistolFrame1", Caliber = "5", Scope = false },
@@ -177,12 +177,12 @@ namespace UnderrailBalance.Testing
                 Map(0x0600bef2, "be029b6012a5dd66323e7d15c8a04001554976be4cbf4089e09c6890138abc01", "cq4", "g")
                     .Invoke(null, new[] { text, weapon, null });
                 var tooltip = (string)M(T("ecs"), "a").Invoke(text, null);
-                object combat = command == "combat" ? Combat(weapon, spec.Caliber) : null;
+                object combat = command == "combat" ? Combat(weapon, spec.Caliber) : command == "stats" ? Stats(weapon, spec.Caliber) : null;
                 if (raw[0].ToString() != stored || (int)game.ResolveMethod(0x0600898f).Invoke(def, null) != ap)
                     throw new InvalidOperationException("Stored definition changed: " + spec.Model);
                 results.Add(new { model = spec.Model, storedDamage = stored, storedAp = ap,
                     tooltip = string.Join(" | ", tooltip.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
-                        .Where(line => line.Contains("Damage:") || line.Contains("Base action points:"))), combat = combat });
+                        .Where(line => line.Contains("Damage:") || line.Contains("Base action points:") || line.Contains("Critical") || line.Contains("Precision"))), combat = combat });
             }
             return Json(new { ok = true, suite = command, results = results });
         }
@@ -239,7 +239,26 @@ namespace UnderrailBalance.Testing
             return weapon;
         }
 
-        private static object Combat(object weapon, string caliber, double roll = 0.5)
+        private static object Stats(object weapon,string caliber)
+        {
+            var def=T("coh").GetProperty("Definition").GetValue(weapon,null);
+            double chance=(double)game.ResolveMethod(0x06008980).Invoke(def,null);
+            double bonus=(double)game.ResolveMethod(0x06008982).Invoke(def,null);
+            double precision=(double)game.ResolveMethod(0x06008993).Invoke(def,null);
+            var actor=Activator.CreateInstance(T("efk"));
+            var target=Activator.CreateInstance(T("efk"));
+            var ammo=Enum.Parse(T("TimelapseVertigo.Rules.Items.AmmoType"),"Caliber_"+caliber+"_Std");
+            var acc=Map(0x06009d28,"5d717be9650693a53cb13181a9dd04fe34e09b24963cd974eefe9d9a3dc812b8","euf","a");
+            var value=acc.Invoke(null,new object[]{actor,target,3.0,1.0,false,ammo,false,1.0,Activator.CreateInstance(T("cmn")),weapon,50});
+            var flags=BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Instance;
+            var field=value.GetType().GetField("j",flags);
+            return new {rawChance=chance,rawBonus=bonus,rawPrecision=precision,
+                enginePrecision=field.GetValue(value), hitChance=value.GetType().GetField("a",flags).GetValue(value), movementPenalty=value.GetType().GetField("c",flags).GetValue(value), skillPenalty=value.GetType().GetField("d",flags).GetValue(value), closePenalty=value.GetType().GetField("b",flags).GetValue(value), direct=Combat(weapon,caliber,0.5,10,false,true),
+                cached=Combat(weapon,caliber,0.5,10,true,true),
+                naturalDirect=Combat(weapon,caliber,0.5,0,false,null),
+                naturalCached=Combat(weapon,caliber,0.5,0,true,null)};
+        }
+        private static object Combat(object weapon, string caliber, double roll = 0.5, double critOffset = -10.0, bool cached = false, bool? expectedCritical = false)
         {
             // Detached actors only; never use or mutate the loaded player or world.
             var actor = Activator.CreateInstance(T("efk"));
@@ -252,19 +271,26 @@ namespace UnderrailBalance.Testing
             var ap = Map(0x06009cb1, "eba0a4450e4fc07dd013c97560170509b89da1bde7ff52674f3045577686149d", "dcu", "av").Invoke(offense, null);
             var ammo = Enum.Parse(T("TimelapseVertigo.Rules.Items.AmmoType"), "Caliber_" + caliber + "_Std");
             var modifiers = Activator.CreateInstance(T("cmn"));
+            var def = T("coh").GetProperty("Definition").GetValue(weapon, null);
+            double rawChance = (double)game.ResolveMethod(0x06008980).Invoke(def,null);
+            double rawBonus = (double)game.ResolveMethod(0x06008982).Invoke(def,null);
+            M(T("dcu"),"c",typeof(double)).Invoke(offense,new object[]{rawChance});
+            M(T("dcu"),"g",typeof(double)).Invoke(offense,new object[]{rawBonus});
             var calculate = Map(0x06009d2b, "443c6e14d06abc683f8ea39fd508fc34133acb8704963688d482685c5f834029", "euf", "a");
-            var result = calculate.Invoke(null, new object[] { actor, target, 3.0, modifiers, -10.0, 1.0, false,
-                ammo, false, 1.0, true, weapon, null, false, roll });
+            var result = calculate.Invoke(null, new object[] { actor, target, 3.0, modifiers, critOffset, 1.0, false,
+                ammo, false, 1.0, true, weapon, null, cached, roll });
             var fields = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
             var damage = (IEnumerable)T("cwt").GetField("f", fields).GetValue(result);
             var amounts = new List<object>();
             foreach (var entry in damage)
                 amounts.Add(new { type = entry.GetType().GetProperty("DamageType").GetValue(entry, null).ToString(),
                     amount = entry.GetType().GetProperty("Amount").GetValue(entry, null) });
+            if ((double)game.ResolveMethod(0x06008980).Invoke(def,null)!=rawChance || (double)game.ResolveMethod(0x06008982).Invoke(def,null)!=rawBonus ||
+                (double)M(T("dcu"),"a0").Invoke(offense,null)!=rawChance || (double)M(T("dcu"),"am").Invoke(offense,null)!=rawBonus) throw new InvalidOperationException("Critical backing values changed.");
             if (!(bool)T("cwt").GetField("b", fields).GetValue(result) ||
-                (bool)T("cwt").GetField("e", fields).GetValue(result) || amounts.Count == 0)
+                (expectedCritical.HasValue && (bool)T("cwt").GetField("e", fields).GetValue(result) != expectedCritical.Value) || amounts.Count == 0)
                 throw new InvalidOperationException("Expected forced non-critical hit with damage.");
-            return new { calculatedAp = ap, fixedRoll = roll, damage = amounts };
+            return new { calculatedAp = ap, fixedRoll = roll, damage = amounts, critical = (bool)T("cwt").GetField("e",fields).GetValue(result), cachedChance = M(T("dcu"),"a0").Invoke(offense,null), cachedBonus = M(T("dcu"),"am").Invoke(offense,null) };
         }
     }
 }

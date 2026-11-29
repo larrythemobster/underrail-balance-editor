@@ -106,6 +106,16 @@ namespace UnderrailBalance.Plugin
             return rewritten;
         }
 
+        internal static void Uninstall(Harmony harmony)
+        {
+            if (active == null) return;
+            foreach (var site in active.sites.Keys)
+                harmony.Unpatch(site, HarmonyPatchType.Transpiler, harmony.Id);
+            active = null;
+        }
+
+        internal static PistolSettings RuleFor(object definition) => active.Resolve(definition);
+
         private PistolSettings Resolve(object definition)
         {
             var key = definition == null ? null : subtype.Invoke(definition, null);
