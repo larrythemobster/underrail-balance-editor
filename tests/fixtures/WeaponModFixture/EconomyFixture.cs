@@ -21,6 +21,9 @@ namespace WeaponModFixture
             {
                 bool failed=false;try{Parse(bad);}catch(InvalidDataException){failed=true;}Check(failed);
             }
+            Check(Parse(header+"merchantCurrencyPercent=200\nmerchantDemandPercent=50\n").CurrencyPercent==200);
+            Check(Parse(header+"merchantDemandPercent=50").DemandPercent==50);
+            Check(MerchantStockPatch.ScaleQuantity(-1,200)==-1 && MerchantStockPatch.ScaleQuantity(0,200)==0 && MerchantStockPatch.ScaleQuantity(1,25)==1 && MerchantStockPatch.ScaleQuantity(3,150)==4 && MerchantStockPatch.ScaleQuantity(20,200)==40);
             Console.WriteLine("EconomyFixture passed");
         }
     }

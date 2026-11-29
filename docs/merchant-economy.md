@@ -130,3 +130,39 @@ actual timed restock, stock/currency generation, purchase restrictions,
 merchant save/reload. No new currency quantity, restrictions or loot
 settings are exposed. Engine getter/valuation tests are not proof of
 full trade or restock execution.
+
+## Merchant currency and demand (0.3.0)
+
+Two independent settings, each 25..300 (100 default), are now supported:
+- merchantCurrencyPercent scales quantities of newly generated shipment
+  items whose definition is currency and whose technical ID the merchant
+  accepts. Native purchasing power / feat multipliers still run later.
+  It does not scale current merchant inventories or player currency.
+- merchantDemandPercent scales positive, newly rebuilt per-category
+  demand after the game applies its normal difficulty and feat rules.
+  Unlimited (-1), zero and missing categories are preserved. Existing
+  remaining demand is not changed simply by opening the trade UI.
+
+Both use midpoint-to-even integer rounding, minimum one for positive
+quantities. Shipment copies are cloned before adjustment, so static
+templates cannot be repeatedly multiplied. The native transfer and
+eligibility logic is unchanged. The game stores generated quantities and
+remaining demand; removal of the mod does not retroactively undo prior
+restocks or transactions.
+
+Exact mapped postfixes: p9.a(eg), token 060029DA, IL
+db8aaa0ef366460223a9bb54c9917601f27bdccce90765d26a70f17e177d8e25
+(only mapped caller dvp.aqc); dvp.b(p9), token 06006D57, IL
+b3f6634771aea998e2ebde6cd89049dd80d7eaab884b15865116d27ce4052ac3.
+The ordinary getter aqb and existing-demand feat upgrade are not patched.
+
+Live detached engine test used native shipment generation with a
+controlled store containing 37 accepted charons, 13 unaccepted SGS
+credits and one Q40 Hawker, and a demand table with finite, unlimited,
+zero and randomly selected category entries. With currency 200% and
+demand 150%, both repeated shipments returned 74/13/1 rather than
+37/13/1; raw templates remained 37/13. Both rebuilds returned
+6/-1/0/6 rather than 4/-1/0/4; a manually depleted detached entry
+remained one on read. Existing pricing and restock comparisons also
+passed with all five economy fields enabled. This tests the native
+generation methods, not complete world refreshes or actual trade UI.

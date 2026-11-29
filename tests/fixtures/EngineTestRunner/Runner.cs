@@ -162,7 +162,8 @@ namespace UnderrailBalance.Testing
             if (command == "matrix") return Matrix();
             if (command == "economy") return Economy();
             if (command == "restock") return Restock();
-            if (command != "weapons" && command != "combat" && command != "stats" && command != "range" && command != "actions") return Error("Allowed commands: ping, weapons, combat, matrix, stats, range, actions, economy, restock.");
+            if (command == "stock") return Stock();
+            if (command != "weapons" && command != "combat" && command != "stats" && command != "range" && command != "actions") return Error("Allowed commands: ping, weapons, combat, matrix, stats, range, actions, economy, restock, stock.");
             var results = new List<object>();
             foreach (var spec in new[] {
                 new { Model = "Hawker", Recipe = "ezh", Frame = "PistolFrame1", Caliber = "5", Scope = false },
@@ -239,6 +240,69 @@ namespace UnderrailBalance.Testing
             var weapon = Map(0x060097b1, "16704c78fb7936cc54949e05af1117efd9abd8f3ac69b1cae646186478f197da", "cfe", "a").Invoke(output, null);
             if (weapon == null) throw new InvalidOperationException("Recipe did not create weapon.");
             return weapon;
+        }
+
+        private static string Stock()
+        {
+            var entity=Activator.CreateInstance(T("c5x"));
+            var merchant=Activator.CreateInstance(T("dvp"),new[]{entity});
+            var store=Activator.CreateInstance(T("p9"));
+            M(T("dvp"),"b",typeof(string)).Invoke(merchant,new object[]{"test-detached"});
+            T("dvp").GetFields(BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.DeclaredOnly).Single(f=>f.FieldType==T("p9")).SetValue(merchant,store);
+            var create=Map(0x06008903,"2230a9bcf0a95e8c3a1240312e5e019e83a57463edc021f1adc7995493823f6b","ez2","a");
+            var coin=create.Invoke(null,new object[]{"Currency\\StygianCoin"});
+            var credits=create.Invoke(null,new object[]{"Currency\\SGSCredits"});
+            var weapon=MakeWeapon("ezh","PistolFrame1","5",false,40);
+            var stacks=T("coh").GetProperty("Stacks");
+            var definition=T("coh").GetProperty("Definition");
+            Func<object,string> id=item=>(string)M(T("bk3"),"a5").Invoke(definition.GetValue(item,null),null);
+            stacks.SetValue(coin,37,null); stacks.SetValue(credits,13,null);
+            ((IList)M(T("p9"),"e").Invoke(store,null)).Add(id(coin));
+            var template=Activator.CreateInstance(T("dcw"));
+            var insert=M(T("dcw"),"z3",T("coh"),typeof(bool));
+            foreach(var item in new[]{coin,credits,weapon})insert.Invoke(template,new[]{item,(object)false});
+            var shipment=Activator.CreateInstance(T("d6w"));
+            M(T("d6w"),"a",typeof(string)).Invoke(shipment,new object[]{"test-shipment"});
+            M(T("d6w"),"a",T("dcw")).Invoke(shipment,new[]{template});
+            ((IList)M(T("p9"),"b").Invoke(store,null)).Add(shipment);
+            var generate=Map(0x060029da,"db8aaa0ef366460223a9bb54c9917601f27bdccce90765d26a70f17e177d8e25","p9","a");
+            var runs=new List<object>();
+            for(int i=0;i<2;i++)
+            {
+                var result=generate.Invoke(store,new[]{merchant});
+                var list=(IList)T("iv").GetField("c").GetValue(result);
+                if(list.Count!=3)throw new InvalidOperationException("Unexpected shipment count.");
+                var count=new Dictionary<string,int>();
+                foreach(var item in list) count.Add(ReferenceEquals(item,weapon)?"weapon":id(item),(int)stacks.GetValue(item,null));
+                runs.Add(count);
+                if((int)stacks.GetValue(coin,null)!=37 || (int)stacks.GetValue(credits,null)!=13)
+                    throw new InvalidOperationException("Shipment templates changed.");
+            }
+            var demandList=(IList)M(T("p9"),"h").Invoke(store,null);
+            var categories=Enum.GetValues(T("a0")).Cast<object>().Distinct().Take(4).ToArray();
+            for(int i=0;i<4;i++)
+            {
+                var entry=Activator.CreateInstance(T("d9n"));
+                T("d9n").GetProperty("Category").SetValue(entry,categories[i],null);
+                T("d9n").GetProperty("AlwaysInclude").SetValue(entry,i!=3,null);
+                T("d9n").GetProperty("UnlimitedDemand").SetValue(entry,i==1,null);
+                T("d9n").GetProperty("MinDemand").SetValue(entry,i==2?0:4,null);
+                T("d9n").GetProperty("MaxDemand").SetValue(entry,i==2?0:4,null);
+                demandList.Add(entry);
+            }
+            M(T("p9"),"a",typeof(int)).Invoke(store,new object[]{1});
+            var rebuild=Map(0x06006d57,"b3f6634771aea998e2ebde6cd89049dd80d7eaab884b15865116d27ce4052ac3","dvp","b");
+            var demandGetter=Map(0x06006d4e,"0618e57bdfa756e0a7d69bbea6051f328e9fe17039c862cdd692785ef4cf082d","dvp","aqb");
+            rebuild.Invoke(merchant,new[]{store});
+            var table=(IDictionary)demandGetter.Invoke(merchant,null);
+            var first=categories.Select(c=>(int)table[c]).ToArray();
+            table[categories[0]]=1;
+            var remaining=(int)((IDictionary)demandGetter.Invoke(merchant,null))[categories[0]];
+            rebuild.Invoke(merchant,new[]{store});
+            var second=categories.Select(c=>(int)table[c]).ToArray();
+            return Json(new {ok=true,suite="stock",acceptedId=id(coin),unacceptedId=id(credits),shipments=runs,
+                storedAccepted=stacks.GetValue(coin,null),storedUnaccepted=stacks.GetValue(credits,null),
+                demand=first,remaining=remaining,rebuild=second});
         }
 
         private static string Restock()
