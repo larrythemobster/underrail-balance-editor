@@ -1,0 +1,89 @@
+﻿using System.Globalization;
+using System.Text;
+using UnderrailBalance.Plugin;
+
+namespace UnderrailBalance.Editor;
+
+internal record Field(string Key,string Label,int Min,int Max,string Detail);
+internal record PanelSpec(string Id,string Title,string Hint,string[] Selectors,Field[] Fields,Action<Stream> Validate)
+{
+    internal string FileName => "underrailbalance."+Id+".cfg";
+    internal bool Sectioned => Selectors.Length>0;
+}
+internal static class Catalog
+{
+    private static Field F(string key,string label,int min,int max,string detail)=>new(key,label,min,max,detail);
+    private static Field[] Combat()=>[
+        F("damagePercent","Damage %",25,300,"Mechanical damage multiplier; 100 = unchanged."),
+        F("baseAttackAp","Base AP",1,50,"Absolute cost before character modifiers.")];
+    private static string[] Selectors(Dictionary<string,string[]> groups)=>groups.SelectMany(g=>new[]{"category:"+g.Key}.Concat(g.Value.Select(s=>"subtype:"+s))).ToArray();
+    internal static readonly PanelSpec[] Panels=[
+        new("firearms","Firearms","Blank = inherit from category/subtype, or use vanilla. Model overrides apply to crafted models. Both player and NPC weapons use these rules.",
+            Selectors(new(){{"pistol",["Pistol_5","Pistol_762","Pistol_9","Pistol_44"]},{"smg",["Smg_5","Smg_762","Smg_86"]},{"assaultRifle",["AssaultRifle_762","AssaultRifle_86","AssaultRifle_9"]},{"sniper",["Sniper_762","Sniper_86","Sniper_127"]}})
+            .Concat(new[]{"Hawker","Hammerer","Neo Luger","Falchion","Jaguar","Steel Cat","Jackrabbit","Impala","Marauder","Huszar","Hornet","Chimera","Corsair","Harbinger","Reaper","Spearhead"}.Select(x=>"model:"+x)).ToArray(),
+            Combat().Concat(new[]{
+                F("criticalChance","Crit chance %",0,100,"Absolute base critical chance."),
+                F("criticalDamageBonus","Crit bonus %",0,500,"Absolute base critical damage bonus."),
+                F("precisionBonus","Precision %",-100,100,"Absolute precision bonus."),
+                F("optimalRangePercent","Optimal range %",25,300,"Multiplier; 100 = unchanged."),
+                F("burstPrecision","Burst precision %",-100,100,"Absolute burst precision modifier."),
+                F("extraBurstRounds","Extra burst rounds",0,10,"Extra rounds, on supported burst attacks."),
+                F("reloadCostPercent","Reload cost %",25,300,"Multiplier; 100 = unchanged.")}).ToArray(),s=>FirearmRules.Read(s)),
+        new("melee","Melee","Blank = inherited or vanilla. Changes affect matching player and NPC weapons. Unarmed is excluded.",Selectors(MeleeRules.Families),Combat(),s=>MeleeRules.Read(s)),
+        new("economy","Merchants","100% = vanilla. Newly generated stock and demand are not retroactively reverted.",
+            [],[F("buyPricePercent","Buy price %",25,300,"Price paid by the player."),F("sellPricePercent","Sell price %",25,300,"Price received by the player."),F("restockIntervalPercent","Restock interval %",25,300,"50 = half the vanilla interval."),F("merchantCurrencyPercent","Merchant currency %",25,300,"Newly generated accepted currency."),F("merchantDemandPercent","Merchant demand %",25,300,"New finite purchase limits.")],s=>EconomySettings.Read(s)),
+        new("loot","Container loot","Only supported common stackable items in newly generated non-character containers. No enemy drops or spawn chance changes.",
+            [],[F("currencyPercent","Currency %",25,300,"Charons and SGS credits."),F("ammoPercent","Standard ammo %",25,300,"Supported standard ammo and bolts."),F("consumablePercent","Consumables %",25,300,"Health hypo, bandage, antidote and canned meat.")],s=>LootSettings.Read(s)),
+        new("crafting","Crafting","Character-driven recipes. Crafted output stats persist; existing components are not modified.",
+            [],[F("skillRequirementPercent","Skill requirements %",25,200,"Mechanics, Electronics, Chemistry, Biology and Tailoring."),F("firearmQualityEffectPercent","Firearm quality effect %",25,200,"Component contribution, not final damage."),F("consumableMaterialPercent","Consumable material %",25,200,"Multi-unit ammunition and medicine ingredients.")],s=>CraftingSettings.Read(s)),
+        new("feats","Feats","Only mapped feats. Blank = vanilla. Does not grant or remove learned feats.",
+            [],[F("ripperDexterity","Ripper: Dexterity",3,18,"Vanilla 10."),F("ripperWill","Ripper: Will",3,18,"Vanilla 5."),F("ripperSkill","Ripper: Melee or Throwing",0,160,"Vanilla 50."),F("shieldArmStrength","Shield Arm: Strength",3,18,"Vanilla 8."),F("expertiseDamageCap","Expertise: damage cap",0,40,"Vanilla 20; level cap and specialization remain.")],s=>FeatSettings.Read(s))
+    ];
+}
+internal static class ProfileCodec
+{
+    internal static Dictionary<(string Section,string Key),string> Decode(PanelSpec spec,byte[] bytes)
+    {
+        using(var stream=new MemoryStream(bytes))spec.Validate(stream);
+        var values=new Dictionary<(string,string),string>();
+        string section="";
+        using var reader=new StreamReader(new MemoryStream(bytes));
+        while(reader.ReadLine() is string raw)
+        {
+            var line=raw.Trim();
+            if(line.Length==0 || line.StartsWith('#') || line=="schemaVersion=1")continue;
+            if(line.StartsWith('[')){section=line[1..^1];continue;}
+            int pos=line.IndexOf('=');
+            string key=line[..pos].Trim(),value=line[(pos+1)..].Trim();
+            if(!spec.Fields.Any(f=>f.Key==key) || (spec.Sectioned&&!spec.Selectors.Contains(section)))
+                throw new InvalidDataException("Editor cannot represent "+section+"/"+key);
+            values.Add((section,key),value);
+        }
+        return values;
+    }
+    internal static byte[] Encode(PanelSpec spec,Dictionary<(string Section,string Key),string> values)
+    {
+        var sb=new StringBuilder("schemaVersion=1\r\n");
+        var remaining=new HashSet<(string,string)>(values.Keys);
+        foreach(var section in spec.Sectioned?spec.Selectors:new[]{""})
+        {
+            var rows=new List<string>();
+            foreach(var f in spec.Fields)
+            {
+                if(!values.TryGetValue((section,f.Key),out var text))continue;
+                remaining.Remove((section,f.Key));
+                if(string.IsNullOrWhiteSpace(text))continue;
+                if(!int.TryParse(text.Trim(),NumberStyles.AllowLeadingSign,CultureInfo.InvariantCulture,out var n)||n<f.Min||n>f.Max)
+                    throw new InvalidDataException(spec.Title+" / "+section+" / "+f.Label+": enter "+f.Min+" to "+f.Max+", or leave blank.");
+                rows.Add(f.Key+"="+n.ToString(CultureInfo.InvariantCulture));
+            }
+            if(rows.Count==0)continue;
+            if(spec.Sectioned)sb.AppendLine("["+section+"]");
+            foreach(var row in rows)sb.AppendLine(row);
+        }
+        if(remaining.Count!=0)throw new InvalidDataException("Unknown profile fields.");
+        var bytes=Encoding.UTF8.GetBytes(sb.ToString());
+        using(var stream=new MemoryStream(bytes))spec.Validate(stream);
+        return bytes;
+    }
+}

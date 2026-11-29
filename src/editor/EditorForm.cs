@@ -1,0 +1,352 @@
+using System.Diagnostics;
+
+namespace UnderrailBalance.Editor;
+
+internal sealed class EditorForm : Form
+{
+    private static readonly Color Ink=Color.FromArgb(29,39,49), Muted=Color.FromArgb(80,96,111), Accent=Color.FromArgb(30,103,108), Paper=Color.FromArgb(242,245,247), Navy=Color.FromArgb(28,39,50);
+    private readonly Panel page=new(){Dock=DockStyle.Fill,BackColor=Paper};
+    private readonly Label target=new(){AutoSize=false,Dock=DockStyle.Fill,Text="Choose your game folder to get started.",TextAlign=ContentAlignment.MiddleLeft,AutoEllipsis=true,ForeColor=Muted};
+    private readonly Label status=new(){AutoSize=false,Dock=DockStyle.Fill,Text="No changes have been made.",TextAlign=ContentAlignment.MiddleLeft,AutoEllipsis=true,ForeColor=Muted};
+    private readonly Dictionary<PanelSpec,Dictionary<(string Section,string Key),string>> values=Catalog.Panels.ToDictionary(p=>p,p=>new Dictionary<(string,string),string>());
+    private readonly Dictionary<PanelSpec,Button> nav=new();
+    private readonly Dictionary<PanelSpec,string> selections=new();
+    private readonly List<Button> targetButtons=new();
+    private readonly ToolTip tips=new();
+    private readonly Label summary=new(){Dock=DockStyle.Fill,ForeColor=Color.FromArgb(200,216,221),TextAlign=ContentAlignment.MiddleLeft};
+    private ProfileStore store;
+    private Dictionary<string,byte[]> loaded;
+    private PanelSpec current=Catalog.Panels[0];
+    private bool loading,dirty,rendering;
+    private readonly HashSet<string> forceEmpty=new();
+    internal EditorForm()
+    {
+        Text="Underrail Balance Editor";
+        Size=new Size(1210,850);MinimumSize=new Size(960,650);
+        StartPosition=FormStartPosition.CenterScreen;Font=new Font("Segoe UI",10);AutoScaleMode=AutoScaleMode.Dpi;
+        BackColor=Paper;ForeColor=Ink;
+        var root=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=2,RowCount=1,Margin=new Padding(0),Padding=new Padding(0)};
+        root.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,228));root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
+        var side=new TableLayoutPanel{Dock=DockStyle.Fill,BackColor=Navy,Padding=new Padding(16,18,16,16),ColumnCount=1,RowCount=10,Margin=new Padding(0)};
+        side.RowStyles.Add(new RowStyle(SizeType.Absolute,82));
+        var brand=new Label{Text="UNDERRAIL\nBalance Editor",Font=new Font("Segoe UI Semibold",17),ForeColor=Color.White,Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft};
+        side.Controls.Add(brand,0,0);
+        var navTitles=new[]{"Firearms","Melee weapons","Merchants and trading","Container loot","Crafting","Feats"};
+        for(int i=0;i<Catalog.Panels.Length;i++)
+        {
+            var spec=Catalog.Panels[i];
+            side.RowStyles.Add(new RowStyle(SizeType.Absolute,49));
+            var b=new Button{Text=navTitles[i],FlatStyle=FlatStyle.Flat,Dock=DockStyle.Fill,ForeColor=Color.White,BackColor=Navy,TextAlign=ContentAlignment.MiddleLeft,Padding=new Padding(12,0,0,0),Margin=new Padding(0,3,0,3),Cursor=Cursors.Hand};
+            b.FlatAppearance.BorderSize=0;b.FlatAppearance.MouseOverBackColor=Color.FromArgb(46,62,76);
+            b.Click+=(s,e)=>ShowPage(spec);nav.Add(spec,b);side.Controls.Add(b,0,i+1);
+            if(spec.Sectioned)selections[spec]=spec.Selectors[0];
+        }
+        side.RowStyles.Add(new RowStyle(SizeType.Percent,100));side.RowStyles.Add(new RowStyle(SizeType.Absolute,60));side.RowStyles.Add(new RowStyle(SizeType.Absolute,40));
+        side.Controls.Add(summary,0,8);
+        side.Controls.Add(new Label{Text="Development preview",ForeColor=Color.FromArgb(165,183,193),Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft},0,9);
+        var main=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=1,RowCount=4,Padding=new Padding(22,14,22,12),Margin=new Padding(0)};
+        main.RowStyles.Add(new RowStyle(SizeType.Absolute,82));main.RowStyles.Add(new RowStyle(SizeType.Absolute,36));main.RowStyles.Add(new RowStyle(SizeType.Percent,100));main.RowStyles.Add(new RowStyle(SizeType.Absolute,64));
+        var toolbar=new FlowLayoutPanel{Dock=DockStyle.Fill,WrapContents=true,AutoScroll=true,Margin=new Padding(0)};
+        AddButton(toolbar,"Choose game folder",OpenTarget,false);
+        AddButton(toolbar,"Import preset",ImportPreset,true);
+        AddButton(toolbar,"Export preset",ExportPreset,true);
+        AddButton(toolbar,"Restore backup",Restore,true);
+        AddButton(toolbar,"Reload settings",Reload,true);
+        AddButton(toolbar,"Reset this page",ResetTab,true);
+        var bottom=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=2,RowCount=1,Margin=new Padding(0)};
+        bottom.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));bottom.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        var actions=new FlowLayoutPanel{AutoSize=true,Dock=DockStyle.Fill,WrapContents=false,Padding=new Padding(0,8,0,0)};
+        AddButton(actions,"Play original game",()=>Launch(false),true);
+        AddButton(actions,"Save changes",Apply,true,true);
+        AddButton(actions,"Play with changes",()=>Launch(true),true,true);
+        bottom.Controls.Add(status,0,0);bottom.Controls.Add(actions,1,0);
+        main.Controls.Add(toolbar,0,0);main.Controls.Add(target,0,1);main.Controls.Add(page,0,2);main.Controls.Add(bottom,0,3);
+        root.Controls.Add(side,0,0);root.Controls.Add(main,1,0);Controls.Add(root);
+        FormClosing+=(s,e)=>{if(dirty&&!Discard())e.Cancel=true;};
+        ShowPage(current);SetEnabled(false);
+    }
+    private void AddButton(FlowLayoutPanel parent,string label,Action action,bool requiresTarget,bool primary=false)
+    {
+        var b=new Button{Text=label,AutoSize=true,Height=34,Margin=new Padding(0,3,7,3),Padding=new Padding(7,0,7,0),FlatStyle=FlatStyle.Flat,
+            BackColor=primary?Accent:Color.White,ForeColor=primary?Color.White:Ink,Cursor=Cursors.Hand};
+        b.FlatAppearance.BorderColor=primary?Accent:Color.FromArgb(210,219,225);
+        b.Click+=(s,e)=>Run(action);parent.Controls.Add(b);
+        if(requiresTarget)targetButtons.Add(b);
+    }
+    private void MarkDirty()
+    {
+        if(loading||rendering||store==null)return;
+        dirty=true;status.Text="Unsaved changes — select Save changes before playing.";UpdateTitle();UpdateSummary();
+    }
+    private void UpdateSummary()=>summary.Text=store==null?"No game selected":values.Values.Sum(v=>v.Count)+" customized settings\n"+(dirty?"Unsaved changes":"Settings saved");
+    private void ShowPage(PanelSpec spec)
+    {
+        current=spec;rendering=true;page.SuspendLayout();
+        try
+        {
+            foreach(var b in nav)b.Value.BackColor=b.Key==spec?Accent:Navy;
+            foreach(Control child in page.Controls.Cast<Control>().ToArray()){page.Controls.Remove(child);child.Dispose();}
+            var outer=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=1,RowCount=spec.Sectioned?4:3,Margin=new Padding(0)};
+            outer.RowStyles.Add(new RowStyle(SizeType.Absolute,46));outer.RowStyles.Add(new RowStyle(SizeType.Absolute,64));
+            if(spec.Sectioned)outer.RowStyles.Add(new RowStyle(SizeType.Absolute,86));
+            outer.RowStyles.Add(new RowStyle(SizeType.Percent,100));
+            outer.Controls.Add(new Label{Text=nav[spec].Text,Font=new Font("Segoe UI Semibold",22),Dock=DockStyle.Fill,ForeColor=Ink},0,0);
+            outer.Controls.Add(new Label{Text=Friendly.Intro(spec)+"  Turn on a custom value only for settings you want to change.",ForeColor=Muted,Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft},0,1);
+            var scroll=new Panel{Dock=DockStyle.Fill,AutoScroll=true,Margin=new Padding(0),BackColor=Paper};
+            var cards=new TableLayoutPanel{Dock=DockStyle.Top,AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,ColumnCount=1,Padding=new Padding(0,0,9,0),Margin=new Padding(0)};
+            cards.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
+            scroll.Controls.Add(cards);
+            void RenderCards()
+            {
+                bool before=rendering;rendering=true;cards.SuspendLayout();
+                try
+                {
+                    foreach(Control child in cards.Controls.Cast<Control>().ToArray()){cards.Controls.Remove(child);child.Dispose();}
+                    cards.RowStyles.Clear();cards.RowCount=0;
+                    string section=spec.Sectioned?selections[spec]:"";
+                    foreach(var f in spec.Fields)
+                    {
+                        cards.RowStyles.Add(new RowStyle(SizeType.Absolute,126));
+                        cards.Controls.Add(SettingCard(spec,section,f),0,cards.RowCount++);
+                    }
+                    scroll.AutoScrollPosition=Point.Empty;
+                }
+                finally{cards.ResumeLayout();rendering=before;}
+            }
+            if(spec.Sectioned)
+            {
+                var chooser=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=2,RowCount=2,Margin=new Padding(0,0,0,8)};
+                chooser.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,190));chooser.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
+                chooser.RowStyles.Add(new RowStyle(SizeType.Absolute,30));chooser.RowStyles.Add(new RowStyle(SizeType.Percent,100));
+                var scope=new ComboBox{Dock=DockStyle.Fill,DropDownStyle=ComboBoxStyle.DropDownList,Margin=new Padding(0,0,12,0)};
+                scope.Items.AddRange(spec.Id=="firearms"?new object[]{"Weapon groups","Caliber-specific weapons","Individual models"}:new object[]{"Weapon groups","Individual weapon types"});
+                var weapon=new ComboBox{Dock=DockStyle.Fill,DropDownStyle=ComboBoxStyle.DropDownList,Margin=new Padding(0),DropDownWidth=420};
+                var help=new Label{Dock=DockStyle.Fill,ForeColor=Muted,TextAlign=ContentAlignment.MiddleLeft};
+                string[] shown=[];
+                void Fill()
+                {
+                    string prefix=scope.SelectedIndex==0?"category:":scope.SelectedIndex==1?"subtype:":"model:";
+                    shown=spec.Selectors.Where(x=>x.StartsWith(prefix)).ToArray();
+                    weapon.Items.Clear();weapon.Items.AddRange(shown.Select(Friendly.Name).ToArray());
+                    int pos=Array.IndexOf(shown,selections[spec]);weapon.SelectedIndex=pos>=0?pos:0;
+                }
+                void Selection()
+                {
+                    if(weapon.SelectedIndex<0)return;
+                    selections[spec]=shown[weapon.SelectedIndex];
+                    help.Text=scope.SelectedIndex==0?"Applies to every weapon in this group. More specific changes take priority.":
+                        scope.SelectedIndex==1?"Overrides group settings for this weapon type. Defaults inherit the group settings.":
+                        "Applies to this crafted model in every supported caliber. Defaults inherit caliber, then group settings.";
+                    RenderCards();
+                }
+                scope.SelectedIndex=selections[spec].StartsWith("category:")?0:selections[spec].StartsWith("subtype:")?1:2;
+                Fill();scope.SelectedIndexChanged+=(s,e)=>Fill();weapon.SelectedIndexChanged+=(s,e)=>Selection();
+                chooser.Controls.Add(scope,0,0);chooser.Controls.Add(weapon,1,0);chooser.Controls.Add(help,0,1);chooser.SetColumnSpan(help,2);
+                outer.Controls.Add(chooser,0,2);Selection();
+            }
+            else RenderCards();
+            outer.Controls.Add(scroll,0,outer.RowCount-1);page.Controls.Add(outer);page.Enabled=store!=null;
+        }
+        finally{page.ResumeLayout();rendering=false;UpdateSummary();}
+    }
+    private Control SettingCard(PanelSpec spec,string section,Field f)
+    {
+        var card=new TableLayoutPanel{Dock=DockStyle.Fill,BackColor=Color.White,ColumnCount=2,RowCount=1,Padding=new Padding(13,9,12,9),Margin=new Padding(0,0,0,9)};
+        card.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));card.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,230));
+        var left=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=1,RowCount=2,Margin=new Padding(0)};
+        left.RowStyles.Add(new RowStyle(SizeType.Absolute,31));left.RowStyles.Add(new RowStyle(SizeType.Percent,100));
+        left.Controls.Add(new Label{Text=Friendly.Title(f),Font=new Font("Segoe UI Semibold",12),Dock=DockStyle.Fill,ForeColor=Ink},0,0);
+        left.Controls.Add(new Label{Text=Friendly.Explain(f),ForeColor=Muted,Dock=DockStyle.Fill,Margin=new Padding(0,2,12,0)},0,1);
+        var right=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=1,RowCount=3,Margin=new Padding(0)};
+        right.RowStyles.Add(new RowStyle(SizeType.Absolute,27));right.RowStyles.Add(new RowStyle(SizeType.Absolute,33));right.RowStyles.Add(new RowStyle(SizeType.Percent,100));
+        var key=(section,f.Key);bool has=values[spec].TryGetValue(key,out var raw);
+        var custom=new CheckBox{Tag=f.Key,Text="Customize",Checked=has,Dock=DockStyle.Fill,ForeColor=Ink,Margin=new Padding(0)};
+        var input=new FlowLayoutPanel{Dock=DockStyle.Fill,WrapContents=false,Margin=new Padding(0)};
+        var number=new NumericUpDown{Tag=f.Key,Minimum=f.Min,Maximum=f.Max,Value=has?decimal.Parse(raw,System.Globalization.CultureInfo.InvariantCulture):Friendly.Suggested(f),Width=100,Enabled=has,Font=new Font("Segoe UI",12),Margin=new Padding(0,0,6,0)};
+        var unit=new Label{Text=Friendly.Unit(f),AutoSize=true,Padding=new Padding(0,5,0,0),ForeColor=Muted};
+        input.Controls.Add(number);input.Controls.Add(unit);
+        var info=new Label{Dock=DockStyle.Fill,ForeColor=Muted,Font=new Font("Segoe UI",9),Margin=new Padding(0)};
+        string DefaultText()
+        {
+            if(spec.Sectioned&&section.StartsWith("model:"))return "Default: varies by caliber / group.";
+            var parent=spec.Sectioned?Friendly.Group(section):"";
+            if(parent.Length>0&&values[spec].TryGetValue((parent,f.Key),out var inherited))return "Inherited: "+inherited+" "+Friendly.Unit(f);
+            if(Friendly.Multiplier(f))return "Default: 100% (original game).";
+            if(!spec.Sectioned)return "Default: "+Friendly.Suggested(f)+" "+Friendly.Unit(f)+".";
+            return "Default: original weapon value.";
+        }
+        void Update()
+        {
+            number.Enabled=custom.Checked;input.Visible=custom.Checked;
+            info.Text=custom.Checked?"Allowed: "+f.Min+" to "+f.Max+" "+Friendly.Unit(f):DefaultText();
+            custom.Text=custom.Checked?"Custom value":"Use custom value";
+        }
+        custom.CheckedChanged+=(s,e)=>{
+            if(custom.Checked){var parent=spec.Sectioned?Friendly.Group(section):"";if(parent.Length>0 && !section.StartsWith("model:") && values[spec].TryGetValue((parent,f.Key),out var inherited))number.Value=decimal.Parse(inherited,System.Globalization.CultureInfo.InvariantCulture);values[spec][key]=number.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);}else values[spec].Remove(key);
+            Update();MarkDirty();
+        };
+        number.ValueChanged+=(s,e)=>{if(custom.Checked){values[spec][key]=number.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);MarkDirty();}};
+        tips.SetToolTip(number,"Allowed: "+f.Min+" to "+f.Max+" "+Friendly.Unit(f)+".");
+        right.Controls.Add(custom,0,0);right.Controls.Add(input,0,1);right.Controls.Add(info,0,2);
+        card.Controls.Add(left,0,0);card.Controls.Add(right,1,0);Update();return card;
+    }    private void Run(Action action)
+    {
+        try{action();}
+        catch(Exception e){status.Text="Operation failed: "+e.Message;MessageBox.Show(this,e.Message,"Underrail Balance Editor",MessageBoxButtons.OK,MessageBoxIcon.Error);}
+    }
+    private bool Discard()=>MessageBox.Show(this,"Discard unsaved changes?","Unsaved changes",MessageBoxButtons.YesNo,MessageBoxIcon.Warning)==DialogResult.Yes;
+    private void SetEnabled(bool enabled){page.Enabled=enabled;foreach(var b in nav.Values)b.Enabled=enabled;foreach(var b in targetButtons)b.Enabled=enabled;}
+    private void UpdateTitle()=>Text="Underrail Balance Editor"+(dirty?" *":"");
+    private void OpenTarget()
+    {
+        if(dirty&&!Discard())return;
+        using var dialog=new FolderBrowserDialog{Description="Select the separate prepared Underrail game copy",UseDescriptionForTitle=true,SelectedPath=store?.Root??""};
+        if(dialog.ShowDialog(this)!=DialogResult.OK)return;
+        LoadStore(new ProfileStore(dialog.SelectedPath));
+    }
+    private void Reload(){if(!dirty||Discard())LoadStore(store);}
+    private void LoadStore(ProfileStore next)
+    {
+        var snapshot=next.Snapshot();
+        var decoded=Catalog.Panels.ToDictionary(p=>p,p=>snapshot[p.FileName]==null?new Dictionary<(string,string),string>():ProfileCodec.Decode(p,snapshot[p.FileName]));
+        loading=true;
+        try
+        {
+            Populate(decoded);
+            store=next;loaded=snapshot;dirty=false;forceEmpty.Clear();SetEnabled(true);
+            target.Text="Game ready  |  "+Path.GetFileName(store.Root);tips.SetToolTip(target,store.Root);
+            status.Text="Loaded balance profiles. Game must be closed before applying changes.";
+            if(LegacyActive("firearms")||LegacyActive("melee"))status.Text="Older weapon settings are active. Reset that weapon page or choose custom values to replace them.";
+            UpdateTitle();
+        }
+        finally{loading=false;}
+    }
+    private void Populate(Dictionary<PanelSpec,Dictionary<(string,string),string>> decoded)
+    {
+        foreach(var spec in Catalog.Panels)values[spec]=new(decoded[spec]);
+        ShowPage(current);
+    }    private void ImportPreset()
+    {
+        if(dirty&&!Discard())return;
+        using var dialog=new OpenFileDialog{Filter="Underrail balance preset (*.ube.json)|*.ube.json|JSON files (*.json)|*.json",CheckFileExists=true};
+        if(dialog.ShowDialog(this)!=DialogResult.OK)return;
+        if(new FileInfo(dialog.FileName).Length>65536)throw new InvalidDataException("Profile bundle exceeds 64 KiB.");
+        var bundle=ProfileBundle.Decode(File.ReadAllBytes(dialog.FileName));
+        var decoded=Catalog.Panels.ToDictionary(p=>p,p=>bundle[p.FileName]==null?new Dictionary<(string,string),string>():ProfileCodec.Decode(p,bundle[p.FileName]));
+        loading=true;
+        try
+        {
+            Populate(decoded);
+            forceEmpty.Clear();
+            foreach(var p in Catalog.Panels.Where(p=>p.Sectioned))
+                if(LegacyActive(p.Id))forceEmpty.Add(p.Id);
+            dirty=true;UpdateTitle();UpdateSummary();status.Text="Preset imported. Save changes to activate it.";
+        }
+        finally{loading=false;}
+    }
+    private void ExportPreset()
+    {
+        var bytes=ProfileBundle.Encode(Collect());
+        using var dialog=new SaveFileDialog{Filter="Underrail balance preset (*.ube.json)|*.ube.json",DefaultExt="ube.json",AddExtension=true,OverwritePrompt=true,FileName="balance.ube.json"};
+        if(dialog.ShowDialog(this)!=DialogResult.OK)return;
+        File.WriteAllBytes(dialog.FileName,bytes);
+        status.Text="Preset exported. No game profiles changed.";
+    }
+    private Dictionary<string,byte[]> Collect()
+    {
+        var output=new Dictionary<string,byte[]>();
+        foreach(var spec in Catalog.Panels)
+        {
+            var encoded=ProfileCodec.Encode(spec,values[spec]);
+            // Keep byte-identical existing profiles if their effective grid values did not change.
+            var old=loaded[spec.FileName];
+            if(old!=null)
+            {
+                var oldCanonical=ProfileCodec.Encode(spec,ProfileCodec.Decode(spec,old));
+                output[spec.FileName]=ProfileStore.Equal(oldCanonical,encoded)?old:encoded;
+            }
+            else output[spec.FileName]=!forceEmpty.Contains(spec.Id)&&ProfileCodec.Decode(spec,encoded).Count==0?null:encoded;
+        }
+        return output;
+    }
+    private void Apply()
+    {
+        var changes=Collect();
+        bool legacy=(loaded["underrailbalance.pistol.cfg"]!=null&&loaded["underrailbalance.firearms.cfg"]==null&&changes["underrailbalance.firearms.cfg"]!=null)||
+                    (loaded["underrailbalance.weapon.cfg"]!=null&&loaded["underrailbalance.melee.cfg"]==null&&changes["underrailbalance.melee.cfg"]!=null);
+        if(legacy&&MessageBox.Show(this,"A modern weapon profile will supersede an existing legacy profile. The legacy file will be preserved, but its rules will no longer apply. Continue?","Legacy profile precedence",MessageBoxButtons.YesNo,MessageBoxIcon.Warning)!=DialogResult.Yes)return;
+        var backup=store.Apply(loaded,changes);
+        LoadStore(store);
+        status.Text=backup==null?"No profile changes.":"Changes saved. Previous settings backed up automatically.";
+    }
+    private bool LegacyActive(string id)=>id=="firearms"?loaded["underrailbalance.firearms.cfg"]==null&&loaded["underrailbalance.pistol.cfg"]!=null:
+        id=="melee"&&loaded["underrailbalance.melee.cfg"]==null&&loaded["underrailbalance.weapon.cfg"]!=null;
+    private void ResetTab()
+    {
+        var spec=current;
+        if(MessageBox.Show(this,"Restore all "+nav[spec].Text+" settings to the original game defaults? Save changes to apply.","Reset this page",MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes)return;
+        if(LegacyActive(spec.Id))forceEmpty.Add(spec.Id);
+        values[spec].Clear();MarkDirty();ShowPage(spec);
+    }    private void Restore()
+    {
+        if(dirty&&!Discard())return;
+        var backups=store.Backups();
+        if(backups.Length==0){MessageBox.Show(this,"No profile backups exist for this game copy.");return;}
+        using var picker=new Form{Text="Restore profile snapshot",Size=new Size(680,360),StartPosition=FormStartPosition.CenterParent,MinimizeBox=false,MaximizeBox=false};
+        var list=new ListBox{Dock=DockStyle.Fill};list.Items.AddRange(backups.Select(Path.GetFileName).ToArray());list.SelectedIndex=0;
+        var confirm=new Button{Text="Restore selected backup",Dock=DockStyle.Bottom,Height=40,DialogResult=DialogResult.OK};
+        picker.Controls.Add(list);picker.Controls.Add(confirm);picker.AcceptButton=confirm;
+        if(picker.ShowDialog(this)!=DialogResult.OK||list.SelectedIndex<0)return;
+        if(MessageBox.Show(this,"Restore all eight profile files to this snapshot? Current profiles will be backed up first. Saved game items and transactions are not reverted.","Restore profiles",MessageBoxButtons.YesNo,MessageBoxIcon.Warning)!=DialogResult.Yes)return;
+        var backup=store.Apply(loaded,store.ReadBackup(backups[list.SelectedIndex]));
+        LoadStore(store);status.Text=backup==null?"Snapshot already matches.":"Restored. Previous state backed up.";
+    }
+    private void Launch(bool modded)
+    {
+        if(dirty && modded)
+        {
+            if(MessageBox.Show(this,"Save your changes and start Underrail?","Play with changes",MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes)return;
+            Apply();if(dirty)return;
+        }
+        if(dirty)throw new InvalidOperationException("Save changes or reload your settings before playing.");
+        store.ValidateTarget();store.EnsureClosed();store.CheckCurrent(loaded);
+        if(MessageBox.Show(this,"This working copy may share Underrail's normal save directory. Use disposable saves. Launch "+(modded?"with the modded loader":"the vanilla executable directly")+"?","Launch Underrail",MessageBoxButtons.YesNo,MessageBoxIcon.Warning)!=DialogResult.Yes)return;
+        var exe=Path.Combine(store.Root,modded?"BepInEx.NET.Framework.Launcher.exe":"underrail.exe");
+        Process.Start(new ProcessStartInfo(exe){WorkingDirectory=store.Root,UseShellExecute=true});
+        status.Text="Game launched. Close it before applying changes.";
+    }
+    internal void OpenCopy(string path)=>LoadStore(new ProfileStore(path));
+    internal void TestLoad(ProfileStore next)=>LoadStore(next);
+    internal Dictionary<string,byte[]> TestCollect()=>Collect();
+    internal void TestEdit(string id,int row,string column,string value)
+    {
+        var spec=Catalog.Panels.Single(p=>p.Id==id);
+        var key=spec.Sectioned?(spec.Selectors[row],column):("",spec.Fields[row].Key);
+        if(string.IsNullOrEmpty(value))values[spec].Remove(key);else values[spec][key]=value;
+    }
+    internal void TestPages(){foreach(var spec in Catalog.Panels)ShowPage(spec);}
+    private static IEnumerable<Control> Children(Control parent)
+    {
+        foreach(Control child in parent.Controls){yield return child;foreach(var nested in Children(child))yield return nested;}
+    }
+    internal void TestControl(string id,string section,string key,int? value)
+    {
+        var spec=Catalog.Panels.Single(p=>p.Id==id);
+        if(spec.Sectioned)selections[spec]=section;
+        ShowPage(spec);
+        var controls=Children(page).ToArray();
+        var toggle=controls.OfType<CheckBox>().Single(c=>Equals(c.Tag,key));
+        var number=controls.OfType<NumericUpDown>().Single(c=>Equals(c.Tag,key));
+        if(value.HasValue){toggle.Checked=true;number.Value=value.Value;}
+        else toggle.Checked=false;
+    }
+    internal void TestPreview(string path)
+    {
+        ShowPage(Catalog.Panels.Single(p=>p.Id=="firearms"));
+        Show();Application.DoEvents();PerformLayout();Application.DoEvents();
+        using var bitmap=new Bitmap(Width,Height);
+        DrawToBitmap(bitmap,new Rectangle(0,0,Width,Height));
+        bitmap.Save(path,System.Drawing.Imaging.ImageFormat.Png);
+        Hide();
+    }
+}

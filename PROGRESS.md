@@ -292,3 +292,17 @@ combat tests. See docs/firearm-rules.md for config semantics and limitations.
 - Existing feat ownership is not modified by production.
 - Remaining: specialization and critical cases, actual level-up UI,
   more feat mappings, standalone editor GUI, release integration.
+
+### Standalone editor usability pass
+
+- Replaced spreadsheet-like configuration grids with six sidebar
+  pages and individual settings cards, descriptive names, examples,
+  numeric controls, explicit customization/default states and
+  readable category/caliber/model selection.
+- Preserved shared parsers, backups, restore, presets, stale-write
+  protection and separate original/modded launch modes.
+- Actual control and scope-switching self-test passed, along with
+  read-only roundtrip of the prepared game copy.
+- Visual preview inspected. No game configuration or save writes
+  during the read-only verification. Full release installation and
+  gameplay validation remain outstanding.
