@@ -27,3 +27,10 @@
 *.suo
 .env
 .env.*
+*.i64
+*.idb
+*.store
+*.sav
+*.char
+underrailbalance.*catalog.json
+underrailbalance.*.cfg

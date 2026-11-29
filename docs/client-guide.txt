@@ -5,7 +5,7 @@ GETTING STARTED
 
 You need:
 - Underrail installed through Steam (supported game version: 1.3.1.2).
-- A Windows PC and an internet connection for the initial setup.
+- A Windows x64 PC and an internet connection for the initial setup.
 - Enough free disk space for a second copy of the game.
 
 No separate mod manager or manual runtime installation is required.
@@ -107,9 +107,9 @@ USING THE EDITOR
 
 IMPORTANT
 
-The editor works with the exact supported Underrail build. If Steam
-updates the game and setup reports an unsupported version, contact me
-rather than trying to force it.
+The editor supports one exact Underrail 1.3.1.2 build. If Steam updates
+the game and setup reports an unsupported version, check Releases for an
+update. Do not try to force setup.
 
 The prepared copy may use the same save directory as the original game.
 Use a new character or a separate manual save for testing. Resetting
@@ -118,5 +118,6 @@ already crafted.
 
 This preview has been tested against the game's native DOMINATING
 difficulty calculations. A full campaign playthrough has not been
-completed. If you encounter a crash or a setting that does not work,
-let me know which setting you changed and what happened.
+completed. To report a crash or a setting that does not work, include
+the setting you changed, the error message, and the steps to reproduce:
+https://github.com/larrythemobster/underrail-balance-editor/issues
