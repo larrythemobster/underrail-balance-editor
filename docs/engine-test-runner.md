@@ -217,3 +217,16 @@ The player factor method uses a detached uninitialized window object
 because its verified body does not read instance fields. No world,
 trade UI or save is loaded. Restock tests exercise six controlled
 store objects and three actual store assets. All comparisons passed.
+
+## Stock regression
+
+```powershell
+./tests/engine-test.ps1 stock -ReportPath stock.json
+./tests/verify-engine-stock.ps1 -Vanilla vanilla-stock.json -Modified modified-stock.json
+```
+
+Run schema-only economy baseline versus merchantCurrencyPercent=200 and
+merchantDemandPercent=150. Test uses actual item assets, actual native
+shipment and demand generation, two repeats and unchanged backing
+templates. Both stock and previous economy/restock comparators passed
+with all five economy settings. No saved world loaded.

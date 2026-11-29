@@ -209,3 +209,17 @@ combat tests. See docs/firearm-rules.md for config semantics and limitations.
 - Next: actual trade UI/transfer and timed refresh tests with a
   disposable world; merchant currency quantities and demand restrictions;
   loot generation. No completed-world-transaction claims yet.
+
+### Phase 3 checkpoint: merchant cash and demand
+
+- EconomyPlugin 0.3.0 adds merchantCurrencyPercent and
+  merchantDemandPercent, each 25..300.
+- Native shipment and demand tests passed: 37->74 accepted charons,
+  unaccepted SGS credits and weapon unchanged; finite demand 4->6;
+  unlimited/zero unchanged. Repeated generation and demand depletion
+  checks passed. All previous economy tests passed with combined profile.
+- Build zero warnings/errors, existing assembly smoke passed.
+- World refresh, actual trade execution and save rollback of generated
+  quantities still outstanding; past economic transactions are not undone.
+- Test game closed, economy profile restored to absent, original four
+  save slots unchanged.

@@ -7,7 +7,7 @@ using BepInEx.NET.Common;
 
 namespace UnderrailBalance.Plugin
 {
-    [BepInPlugin("underrailbalance.economy","Underrail Balance: Merchant Economy","0.2.0")]
+    [BepInPlugin("underrailbalance.economy","Underrail Balance: Merchant Economy","0.3.0")]
     public sealed class EconomyPlugin : BasePlugin
     {
         private static EconomySettings settings;
@@ -19,7 +19,7 @@ namespace UnderrailBalance.Plugin
                 var path=Path.Combine(Paths.ConfigPath,"underrailbalance.economy.cfg");
                 if(!File.Exists(path)) return;
                 using(var stream=File.OpenRead(path)) settings=EconomySettings.Read(stream);
-                if(settings.BuyPercent==100 && settings.SellPercent==100 && settings.RestockPercent==100) return;
+                if(settings.BuyPercent==100 && settings.SellPercent==100 && settings.RestockPercent==100 && settings.CurrencyPercent==100 && settings.DemandPercent==100) return;
                 var module=SteamBuild.Resolve(Paths.ExecutablePath).GetDamage.Module;
                 buy=Map(module,0x06006d52,"71e13c36c1d22b521410df1cd63c7ec57013c48f7527e45d117db08574edbbc9","dvp","aqd");
                 sell=Map(module,0x0600244c,"8b39774270577daac157957bae4080f0aed788dd3108926e5c0860df1f91dc91","b6o","d");
@@ -37,10 +37,12 @@ namespace UnderrailBalance.Plugin
                        restock.ReturnType!=typeof(int?) || restock.GetParameters().Length!=0) throw new InvalidDataException("Unexpected restock mapping.");
                     HarmonyInstance.Patch(restock,postfix:new HarmonyMethod(typeof(EconomyPlugin).GetMethod("Restock",BindingFlags.Static|BindingFlags.NonPublic)));
                 }
-                Log.LogInfo("Merchant economy patch installed. Buy "+settings.BuyPercent+"%; sell "+settings.SellPercent+"%; restock "+settings.RestockPercent+"%.");
+                MerchantStockPatch.Install(HarmonyInstance,module,settings);
+                Log.LogInfo("Merchant economy patch installed. Buy "+settings.BuyPercent+"%; sell "+settings.SellPercent+"%; restock "+settings.RestockPercent+"%; currency "+settings.CurrencyPercent+"%; demand "+settings.DemandPercent+"%.");
             }
             catch(Exception error)
             {
+                MerchantStockPatch.Uninstall(HarmonyInstance);
                 if(buy!=null) HarmonyInstance.Unpatch(buy,HarmonyPatchType.Postfix,HarmonyInstance.Id);
                 if(sell!=null) HarmonyInstance.Unpatch(sell,HarmonyPatchType.Postfix,HarmonyInstance.Id);
                 if(restock!=null) HarmonyInstance.Unpatch(restock,HarmonyPatchType.Postfix,HarmonyInstance.Id);
