@@ -366,3 +366,20 @@ vial=5 for c8n, Mechanics=25 for ezh, all broad modifiers 100.
 Existing materials verifier and new direct crafting verifier passed.
 Native recipe samples for six blueprint families are included in the
 local catalog; the full catalog is not committed.
+
+## Expanded recipe and absolute damage regression
+
+    ./tests/engine-test.ps1 balance-catalog -ReportPath local-catalog.json
+    ./tests/engine-test.ps1 recipe-actor-catalog -ReportPath actor.json
+    ./tests/verify-engine-recipe-catalog.ps1 -Vanilla actor-vanilla.json -Modified actor-modified.json -Profile recipe-test.cfg
+    ./tests/verify-engine-absolute-damage.ps1 -ReportRoot report-folder
+
+The recipe test configured each of the 175 sampled crafting skill
+keys at 27 and 68 single-output consumable recipe quantities at 7.
+It checked 183 skill comparisons, 68 output comparisons, original
+slot definitions, exact sample identity and unchanged other outputs.
+All passed. Absolute damage verifier reads named, expanded, melee,
+and combat report pairs with prefix absolute- and suffix -vanilla
+or -modified; test values were Bieretta 99 23-33, 5mm Hawker 21-31,
+Phase Gun 45-60, XAL-001 32-44, Balor's Hammer 120-180, Super Steel
+Crowbar 17-27, with pistol group damage 125%. All checks passed.

@@ -7,20 +7,21 @@ namespace UnderrailBalance.Plugin
     // Independent opt-in experimental profile; existing schema 2 weapon profiles stay unchanged.
     internal sealed class PistolSettings
     {
-        internal readonly int? DamagePercent;
+        internal readonly int? DamagePercent, DamageMin, DamageMax;
         internal readonly int? BaseAttackAp, CriticalChance, CriticalBonus, PrecisionBonus, OptimalRangePercent, BurstPrecision, ExtraBurstRounds, ReloadCostPercent;
 
-        internal PistolSettings(int? damagePercent, int? baseAttackAp, int? criticalChance = null, int? criticalBonus = null, int? precisionBonus = null, int? optimalRangePercent = null, int? burstPrecision = null, int? extraBurstRounds = null, int? reloadCostPercent = null)
+        internal PistolSettings(int? damagePercent, int? baseAttackAp, int? criticalChance = null, int? criticalBonus = null, int? precisionBonus = null, int? optimalRangePercent = null, int? burstPrecision = null, int? extraBurstRounds = null, int? reloadCostPercent = null, int? damageMin = null, int? damageMax = null)
         {
-            DamagePercent = damagePercent;
+            DamagePercent = damagePercent; DamageMin=damageMin; DamageMax=damageMax;
             BaseAttackAp = baseAttackAp; CriticalChance = criticalChance; CriticalBonus = criticalBonus; PrecisionBonus = precisionBonus; OptimalRangePercent = optimalRangePercent; BurstPrecision = burstPrecision; ExtraBurstRounds = extraBurstRounds; ReloadCostPercent = reloadCostPercent;
         }
 
-        internal bool Any => DamagePercent.HasValue || BaseAttackAp.HasValue || CriticalChance.HasValue || CriticalBonus.HasValue || PrecisionBonus.HasValue || OptimalRangePercent.HasValue || BurstPrecision.HasValue || ExtraBurstRounds.HasValue || ReloadCostPercent.HasValue;
+        internal bool AbsoluteDamage=>DamageMin.HasValue||DamageMax.HasValue;
+        internal bool Any => AbsoluteDamage || DamagePercent.HasValue || BaseAttackAp.HasValue || CriticalChance.HasValue || CriticalBonus.HasValue || PrecisionBonus.HasValue || OptimalRangePercent.HasValue || BurstPrecision.HasValue || ExtraBurstRounds.HasValue || ReloadCostPercent.HasValue;
         internal static PistolSettings Merge(PistolSettings specific, PistolSettings common) =>
             new PistolSettings(specific?.DamagePercent ?? common?.DamagePercent, specific?.BaseAttackAp ?? common?.BaseAttackAp,
                 specific?.CriticalChance ?? common?.CriticalChance, specific?.CriticalBonus ?? common?.CriticalBonus,
-                specific?.PrecisionBonus ?? common?.PrecisionBonus, specific?.OptimalRangePercent ?? common?.OptimalRangePercent, specific?.BurstPrecision ?? common?.BurstPrecision, specific?.ExtraBurstRounds ?? common?.ExtraBurstRounds, specific?.ReloadCostPercent ?? common?.ReloadCostPercent);
+                specific?.PrecisionBonus ?? common?.PrecisionBonus, specific?.OptimalRangePercent ?? common?.OptimalRangePercent, specific?.BurstPrecision ?? common?.BurstPrecision, specific?.ExtraBurstRounds ?? common?.ExtraBurstRounds, specific?.ReloadCostPercent ?? common?.ReloadCostPercent, specific?.DamageMin ?? common?.DamageMin, specific?.DamageMax ?? common?.DamageMax);
         internal static PistolSettings Read(Stream stream)
         {
             if (stream.Length > 1024) throw new InvalidDataException("Pistol profile exceeds 1024 bytes.");

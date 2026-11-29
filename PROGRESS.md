@@ -366,3 +366,36 @@ combat tests. See docs/firearm-rules.md for config semantics and limitations.
   pending full recipe component samples, output quantities, more
   feat effects/cooldowns, absolute weapon damage, item/merchant/loot
   editing, installation and actual-world DOMINATING testing.
+
+### Direct editing and recipe coverage checkpoint
+
+- Replaced selectable read-only text boxes with non-editable reference
+  labels in scroll panels. Crafting and feat controls now use compact
+  original-value/custom-value rows, explicit override and reset.
+  Default lists contain editable entries; full reference catalog can
+  be included optionally, with search result counts.
+- Native component-filter sampler builds compatible recipe input sets
+  and runs actual generation. 118 of 119 blueprints have validated
+  sample requirements and outputs; names of example components and
+  all output items shown. Fusion Cannon missing frame/emitter assets
+  in installed local catalog, not given invented requirements.
+- 485 direct crafting controls. Exact skill overrides tested for 175
+  keys (183 comparisons at sample qualities). Absolute output quantity
+  per batch implemented for single-output Ammo/Medicine/Grenades/Traps:
+  68 exact output comparisons passed with native actor recipe calls.
+  Exact ingredient counts extended to the same categories; representative
+  ammo/medicine cost and output tests passed. Other ingredient slots
+  not exhaustively tested. Multi-output, equipment/disassembly output
+  counts remain native.
+- Single-damage-type individual weapons now support actual minimum
+  and maximum damage, rather than defaulting to multipliers. Exact
+  bounds supersede the corresponding scaled bound. Both specified
+  bounds must be ordered; a lone bound constrains the other when
+  necessary. Multi-type damage and broader groups retain multipliers.
+  Native tooltip, ranged, melee, energy and acid calculations passed;
+  stored weapon definitions unchanged.
+- Portable editor self-test, read-only direct control roundtrip and
+  exact assembly smoke passed. Original game/save hashes checked.
+- Remaining: individual merchant/item/loot settings, additional feat
+  bonuses/cooldowns, multi-damage-type bounds, all crafting component
+  combinations, special attacks and full-world/installer validation.

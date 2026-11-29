@@ -15,6 +15,8 @@ internal static class Catalog
 {
     private static Field F(string key,string label,int min,int max,string detail)=>new(key,label,min,max,detail);
     private static Field[] Combat()=>[
+        F("damageMin","Minimum damage",0,1000,"Absolute lower bound for a single damage type."),
+        F("damageMax","Maximum damage",0,1000,"Absolute upper bound for a single damage type."),
         F("damagePercent","Damage %",25,300,"Native damage multiplier; 100 = unchanged."),
         F("baseAttackAp","Base AP",1,50,"Absolute cost before character modifiers.")];
     private static string[] Selectors(Dictionary<string,string[]> groups)=>groups.SelectMany(g=>new[]{"category:"+g.Key}.Concat(g.Value.Select(s=>"subtype:"+s))).ToArray();

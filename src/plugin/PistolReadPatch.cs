@@ -129,7 +129,19 @@ namespace UnderrailBalance.Plugin
             var patch = active;
             var original = (List<T>)patch.damage.Invoke(definition, null);
             var rule = patch.Resolve(definition);
-            if (original == null || rule == null || !rule.DamagePercent.HasValue || rule.DamagePercent.Value == 100) return original;
+            if(original==null||rule==null)return original;
+            if(rule.AbsoluteDamage&&original.Count==1)
+            {
+                object item=original[0];int lo=(int)patch.lower.Invoke(item,null),hi=(int)patch.upper.Invoke(item,null);
+                if(lo<0||hi<lo)return original;
+                int p=rule.DamagePercent??100;
+                int low=rule.DamageMin??Scale(lo,p), high=rule.DamageMax??Scale(hi,p);
+                if(low>high){if(rule.DamageMax.HasValue)low=high;else high=low;}
+                var exact=new List<T>(original);
+                exact[0]=(T)patch.range.Invoke(new[]{patch.kind.Invoke(item,null),(object)low,high});
+                return exact;
+            }
+            if(!rule.DamagePercent.HasValue||rule.DamagePercent.Value==100)return original;
             // Energy and chemical weapons have native nonmechanical and mixed ranges.
             // Preserve their damage types, scaling each native range independently.
             if (FirearmRules.AllDamageTypes(patch.subtype.Invoke(definition,null)?.ToString()))

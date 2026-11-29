@@ -29,12 +29,13 @@ namespace UnderrailBalance.Plugin
             }
             bool schema=false;
             string section=null;
-            int? damage=null,ap=null;
+            int? damage=null,ap=null,min=null,max=null;
             Action finish=()=>{
                 if(section==null)return;
-                if(profile.sections.ContainsKey(section) || (!damage.HasValue && !ap.HasValue))
+                if(min.HasValue&&max.HasValue&&min.Value>max.Value)throw new InvalidDataException("Minimum damage exceeds maximum: "+section);
+                if(profile.sections.ContainsKey(section) || (!damage.HasValue && !ap.HasValue && !min.HasValue && !max.HasValue))
                     throw new InvalidDataException("Duplicate or empty melee selector: "+section);
-                profile.sections.Add(section,new PistolSettings(damage,ap));
+                profile.sections.Add(section,new PistolSettings(damage,ap,damageMin:min,damageMax:max));
             };
             using(var reader=new StreamReader(stream))
             {
@@ -53,13 +54,15 @@ namespace UnderrailBalance.Plugin
                         finish();
                         section=line.Substring(1,line.Length-2);
                         if(!allowed.Contains(section) && !NamedSelector.Valid(section) && !(section.StartsWith("crafted:Sledgehammer@",StringComparison.Ordinal)&&CraftedSelector.Valid(section)))throw new InvalidDataException("Unsupported melee selector: "+section);
-                        damage=ap=null;continue;
+                        damage=ap=min=max=null;continue;
                     }
                     int pos=line.IndexOf('='),value;
                     if(section==null || pos<1 || !int.TryParse(line.Substring(pos+1).Trim(),NumberStyles.None,CultureInfo.InvariantCulture,out value))
                         throw new InvalidDataException("Expected integer in melee section.");
                     switch(line.Substring(0,pos).Trim())
                     {
+                        case "damageMin" when !min.HasValue && value>=0 && value<=1000 && FirearmRules.Individual(section):min=value;break;
+                        case "damageMax" when !max.HasValue && value>=0 && value<=1000 && FirearmRules.Individual(section):max=value;break;
                         case "damagePercent" when !damage.HasValue && value>=25 && value<=300:damage=value;break;
                         case "baseAttackAp" when !ap.HasValue && value>=1 && value<=50:ap=value;break;
                         default:throw new InvalidDataException("Invalid or duplicate melee setting: "+line);

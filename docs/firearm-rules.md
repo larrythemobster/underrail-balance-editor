@@ -460,3 +460,19 @@ shotgun pellet resolution, explosive splash/backblast and complete
 world action execution still require dedicated coverage. Catalog
 generation remains a local test command, not a first-run installer
 feature. No commercial asset catalog is committed.
+
+## Absolute damage bounds (0.11.0)
+
+Individual named weapons and crafted variants accept damageMin and
+damageMax, each 0..1000. Both fields, when set, must be ordered.
+The runtime applies exact values only when the native definition has
+one damage range, preserving the native damage type. An unset bound
+retains its inherited multiplier/vanilla value, constrained to avoid
+an inverted range. Multi-type and group rules continue to use
+damagePercent. Individual crafted-model absolute bounds intentionally
+replace quality-dependent base damage when configured.
+
+Verified exact named and crafted tooltip ranges, actual normal
+melee hit calculations for Balor's Hammer, fixed-roll normal
+ranged calculations for 5mm Hawker, Phase Gun and XAL-001. Unrelated
+weapons and underlying native definitions remained unchanged.
