@@ -66,3 +66,19 @@ combat tests. See docs/firearm-rules.md for config semantics and limitations.
 - Catalog fixture removed and four original saves hash-verified unchanged.
 - Next: verify non-pistol actual shots and AP deduction; implement model
   matching with enhancement/unique-item safeguards. See docs/firearm-rules.md.
+
+### Phase 2 checkpoint: individual firearm model rules
+
+- Added opt-in model rules for all 16 catalog families, with per-field
+  precedence model > subtype > category and support for model-only profiles.
+- Verified model and technical identifier getters against exact build.
+- Strict frame/caliber/subtype checks, conservative enhancement suffix
+  handling and technical-ID exclusion from model overrides.
+- Synthetic and real-assembly smoke checks passed; zero warnings/errors.
+- Live Anode test, production plugin only: Q20 Hawker 20-34 / 12 AP and
+  Q60 Hawker 26-42 / 12 AP on existing ubetest save, using 200% model rule.
+- No save written; fixture remains removed. Attachment and unique-item
+  gameplay checks and non-pistol combat still pending.
+- Next: extend test fixture to supply loaded representative SMG, assault
+  rifle and sniper items in disposable session. Verify actual shot/AP and
+  burst behavior, then trace critical chance/damage and range/accuracy.
