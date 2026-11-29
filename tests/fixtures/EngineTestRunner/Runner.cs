@@ -164,7 +164,8 @@ namespace UnderrailBalance.Testing
             if (command == "restock") return Restock();
             if (command == "stock") return Stock();
             if (command == "loot") return Loot();
-            if (command != "weapons" && command != "combat" && command != "stats" && command != "range" && command != "actions") return Error("Allowed commands: ping, weapons, combat, matrix, stats, range, actions, economy, restock, stock, loot.");
+            if (command == "crafting") return Crafting();
+            if (command != "weapons" && command != "combat" && command != "stats" && command != "range" && command != "actions") return Error("Allowed commands: ping, weapons, combat, matrix, stats, range, actions, economy, restock, stock, loot, crafting.");
             var results = new List<object>();
             foreach (var spec in new[] {
                 new { Model = "Hawker", Recipe = "ezh", Frame = "PistolFrame1", Caliber = "5", Scope = false },
@@ -243,6 +244,54 @@ namespace UnderrailBalance.Testing
             return weapon;
         }
 
+        private static string Crafting()
+        {
+            var load=Map(0x06002f06,"f52076103604d3449ee9a0063df407c930b7d00594ebd01c32ed349ebeb593b4","zp","a");
+            var recipe=Map(0x060097d2,"0232b5bdb256d2366484995aa3803ceb4452f85a26c0813065a98b2e588d6164","cwp","a");
+            var qualifies=Map(0x060097b2,"adf2f3916221af205848f1689d4a02dbcb468ecb8256c435c05ba16d3827e54a","cfe","a");
+            var quality=T("fv").GetProperty("QualityLevel");
+            var stacks=T("coh").GetProperty("Stacks");
+            var actor=Activator.CreateInstance(T("efk"));
+            var skills=T("efk").GetProperty("Skills").GetValue(actor,null);
+            var mechanics=M(T("ech"),"a",typeof(string)).Invoke(skills,new object[]{"Mechanics"});
+            M(mechanics.GetType(),"b",typeof(int)).Invoke(mechanics,new object[]{30});
+            var rows=new List<object>();
+            foreach(var spec in new[]{
+                new {Name="Hawker",Recipe="ezh",Frame="PistolFrame1",Caliber="5",Scope=false},
+                new {Name="Jaguar",Recipe="d81",Frame="SmgFrame1",Caliber="5",Scope=false},
+                new {Name="Marauder",Recipe="dp",Frame="AssaultRifleFrame1",Caliber="762",Scope=false},
+                new {Name="Reaper",Recipe="coo",Frame="SniperFrame3",Caliber="762",Scope=true}})
+            foreach(int q in new[]{20,60})
+            {
+                var frame=load.Invoke(null,new object[]{"Weapons\\"+spec.Frame});
+                var barrel=load.Invoke(null,new object[]{"Weapons\\Barrel"+spec.Caliber});
+                quality.SetValue(frame,q,null);
+                stacks.SetValue(frame,2,null);stacks.SetValue(barrel,2,null);
+                var parts=(IDictionary)Activator.CreateInstance(typeof(Dictionary<,>).MakeGenericType(typeof(string),T("coh")));
+                parts.Add("frame",frame);parts.Add("barrel",barrel);parts.Add("enhancement1",null);parts.Add("enhancement2",null);
+                if(spec.Scope)parts.Add("scope",load.Invoke(null,new object[]{"Weapons\\Scope"}));
+                var obj=Activator.CreateInstance(T(spec.Recipe));
+                var samples=new List<object>();
+                foreach(var who in new[]{null,actor,actor,null})
+                {
+                    var output=recipe.Invoke(obj,new[]{who,parts});
+                    if(!(bool)T("cfe").GetField("d").GetValue(output))throw new InvalidOperationException("Recipe invalid: "+spec.Name);
+                    var weapon=M(T("cfe"),"a").Invoke(output,null);
+                    var def=T("coh").GetProperty("Definition").GetValue(weapon,null);
+                    var damage=(IList)game.ResolveMethod(0x06008973).Invoke(def,null);
+                    var required=(Dictionary<string,int>)T("cfe").GetField("b").GetValue(output);
+                    var leftover=(IDictionary)T("cfe").GetField("c").GetValue(output);
+                    if((int)stacks.GetValue(leftover["frame"],null)!=1 || (int)stacks.GetValue(leftover["barrel"],null)!=1 ||
+                        (int)quality.GetValue(leftover["frame"],null)!=q || (int)quality.GetValue(frame,null)!=q ||
+                        (int)stacks.GetValue(frame,null)!=2 || (int)stacks.GetValue(barrel,null)!=2)
+                        throw new InvalidOperationException("Component input or remainder changed.");
+                    samples.Add(new {damage=damage[0].ToString(),durability=T("coh").GetProperty("MaxDurability").GetValue(weapon,null),
+                        requirements=required,eligible=who==null?(bool?)null:(bool)qualifies.Invoke(output,new[]{who})});
+                }
+                rows.Add(new {model=spec.Name,quality=q,samples=samples});
+            }
+            return Json(new {ok=true,suite="crafting",mechanics=M(mechanics.GetType(),"g").Invoke(mechanics,null),results=rows});
+        }
         private static string Loot()
         {
             var create=Map(0x06008903,"2230a9bcf0a95e8c3a1240312e5e019e83a57463edc021f1adc7995493823f6b","ez2","a");
