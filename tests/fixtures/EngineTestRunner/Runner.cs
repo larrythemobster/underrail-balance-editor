@@ -19,7 +19,7 @@ using HarmonyLib;
 
 namespace UnderrailBalance.Testing
 {
-    [BepInPlugin("underrailbalance.testing.engine", "Underrail Engine Test Runner (TEST ONLY)", "0.1.0")]
+    [BepInPlugin("underrailbalance.testing.engine", "Underrail Engine Test Runner (TEST ONLY)", "0.2.0")]
     public sealed class Runner : BasePlugin
     {
         private static Module game;
@@ -159,7 +159,8 @@ namespace UnderrailBalance.Testing
         private static string Execute(string command)
         {
             if (command == "ping") return Json(new { ok = true, suite = "ping", ticks = ticks, thread = Thread.CurrentThread.ManagedThreadId });
-            if (command != "weapons" && command != "combat") return Error("Allowed commands: ping, weapons, combat.");
+            if (command == "matrix") return Matrix();
+            if (command != "weapons" && command != "combat") return Error("Allowed commands: ping, weapons, combat, matrix.");
             var results = new List<object>();
             foreach (var spec in new[] {
                 new { Model = "Hawker", Recipe = "ezh", Frame = "PistolFrame1", Caliber = "5", Scope = false },
@@ -186,13 +187,47 @@ namespace UnderrailBalance.Testing
             return Json(new { ok = true, suite = command, results = results });
         }
 
-        private static object MakeWeapon(string recipe, string frameName, string caliber, bool scope)
+        private static string Matrix()
+        {
+            var results = new List<object>();
+            foreach (var family in new[] {
+                new { Recipe = "ezh", Frame = "PistolFrame", Scope = false, Calibers = new[] { "5 762", "762 9 44", "5 9", "762 9" } },
+                new { Recipe = "d81", Frame = "SmgFrame", Scope = false, Calibers = new[] { "5 762", "762 86", "5", "5 762" } },
+                new { Recipe = "dp", Frame = "AssaultRifleFrame", Scope = false, Calibers = new[] { "762 86", "86 9", "762 86 9", "86 9" } },
+                new { Recipe = "coo", Frame = "SniperFrame", Scope = true, Calibers = new[] { "762 86 127", "86 127", "762 86", "762" } } })
+            for (int i = 0; i < family.Calibers.Length; i++)
+            foreach (var caliber in family.Calibers[i].Split(' '))
+            foreach (int quality in new[] { 20, 40, 60 })
+            {
+                var frame = family.Frame + (i + 1);
+                var weapon = MakeWeapon(family.Recipe, frame, caliber, family.Scope, quality);
+                var def = T("coh").GetProperty("Definition").GetValue(weapon, null);
+                var ranges = (IList)game.ResolveMethod(0x06008973).Invoke(def, null);
+                var stored = ranges[0].ToString();
+                int ap = (int)game.ResolveMethod(0x0600898f).Invoke(def, null);
+                var key = (string)M(T("bk3"), "a3").Invoke(def, null);
+                var subtype = game.ResolveMethod(0x06008963).Invoke(def, null).ToString();
+                var text = Activator.CreateInstance(T("ecs"));
+                Map(0x0600bef2, "be029b6012a5dd66323e7d15c8a04001554976be4cbf4089e09c6890138abc01", "cq4", "g")
+                    .Invoke(null, new[] { text, weapon, null });
+                var tooltip = (string)M(T("ecs"), "a").Invoke(text, null);
+                var samples = new[] { 0.0, 0.5, 1.0 }.Select(roll => Combat(weapon, caliber, roll)).ToArray();
+                if (ranges.Count != 1 || ranges[0].ToString() != stored ||
+                    (int)game.ResolveMethod(0x0600898f).Invoke(def, null) != ap)
+                    throw new InvalidOperationException("Stored definition changed: " + key);
+                results.Add(new { key = key, subtype = subtype, quality = quality, storedDamage = stored,
+                    storedAp = ap, tooltip = tooltip, samples = samples });
+            }
+            if (results.Count != 99) throw new InvalidOperationException("Unexpected matrix size.");
+            return Json(new { ok = true, suite = "matrix", results = results });
+        }
+        private static object MakeWeapon(string recipe, string frameName, string caliber, bool scope, int quality = 40)
         {
             var load = Map(0x06002f06, "f52076103604d3449ee9a0063df407c930b7d00594ebd01c32ed349ebeb593b4", "zp", "a");
             var frame = load.Invoke(null, new object[] { "Weapons\\" + frameName });
             var barrel = load.Invoke(null, new object[] { "Weapons\\Barrel" + caliber });
             if (frame == null || barrel == null) throw new InvalidOperationException("Assets not ready or missing.");
-            T("fv").GetProperty("QualityLevel").SetValue(frame, 40, null);
+            T("fv").GetProperty("QualityLevel").SetValue(frame, quality, null);
             var components = (IDictionary)Activator.CreateInstance(typeof(Dictionary<,>).MakeGenericType(typeof(string), T("coh")));
             components.Add("frame", frame); components.Add("barrel", barrel);
             components.Add("enhancement1", null); components.Add("enhancement2", null);
@@ -204,7 +239,7 @@ namespace UnderrailBalance.Testing
             return weapon;
         }
 
-        private static object Combat(object weapon, string caliber)
+        private static object Combat(object weapon, string caliber, double roll = 0.5)
         {
             // Detached actors only; never use or mutate the loaded player or world.
             var actor = Activator.CreateInstance(T("efk"));
@@ -219,7 +254,7 @@ namespace UnderrailBalance.Testing
             var modifiers = Activator.CreateInstance(T("cmn"));
             var calculate = Map(0x06009d2b, "443c6e14d06abc683f8ea39fd508fc34133acb8704963688d482685c5f834029", "euf", "a");
             var result = calculate.Invoke(null, new object[] { actor, target, 3.0, modifiers, -10.0, 1.0, false,
-                ammo, false, 1.0, true, weapon, null, false, 0.5 });
+                ammo, false, 1.0, true, weapon, null, false, roll });
             var fields = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
             var damage = (IEnumerable)T("cwt").GetField("f", fields).GetValue(result);
             var amounts = new List<object>();
@@ -229,7 +264,7 @@ namespace UnderrailBalance.Testing
             if (!(bool)T("cwt").GetField("b", fields).GetValue(result) ||
                 (bool)T("cwt").GetField("e", fields).GetValue(result) || amounts.Count == 0)
                 throw new InvalidOperationException("Expected forced non-critical hit with damage.");
-            return new { calculatedAp = ap, fixedRoll = 0.5, damage = amounts };
+            return new { calculatedAp = ap, fixedRoll = roll, damage = amounts };
         }
     }
 }
