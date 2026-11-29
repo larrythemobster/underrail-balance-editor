@@ -6,6 +6,7 @@ namespace UnderrailBalance.Plugin
     {
         internal static bool Feat(string key,out int min,out int max)
         {
+            foreach(var rule in FeatEffects.Rules)if(rule.Key==key){min=rule.Min;max=rule.Max;return true;}
             var m=Regex.Match(key,@"\Afeat\.([a-z0-9]{1,12})\.(ability|skill)\.([0-9]{1,2})\z");
             min=m.Success&&m.Groups[2].Value=="ability"?3:0;
             max=m.Success&&m.Groups[2].Value=="ability"?18:160;

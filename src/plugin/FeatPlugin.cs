@@ -10,7 +10,7 @@ using BepInEx.NET.Common;
 
 namespace UnderrailBalance.Plugin
 {
-    [BepInPlugin("underrailbalance.feats","Underrail Balance: Feats","0.2.0")]
+    [BepInPlugin("underrailbalance.feats","Underrail Balance: Feats","0.3.0")]
     public sealed class FeatPlugin : BasePlugin
     {
         private static FeatSettings settings;
@@ -64,6 +64,7 @@ namespace UnderrailBalance.Plugin
                     }
                 }
                 FeatRequirements.Install(HarmonyInstance,module,settings,patched);
+                FeatEffects.Install(HarmonyInstance,module,settings,patched);
                 Log.LogInfo("Feat rules installed: "+settings.Values.Count+" settings.");
             }
             catch(Exception error)

@@ -83,3 +83,37 @@ over the older Ripper/Shield Arm fields. All 273 numeric prerequisites
 of 164 selectable feats passed the native comparison. Original
 descriptions and nonnumeric prerequisites are preserved. This does
 not generalize cooldowns, effects or specialization editing.
+
+## Editable feat effects (0.3.0)
+
+Five feats now expose nine additional optional effect settings:
+Aimed Shot cooldown; Rapid Fire cooldown and base AP factor;
+Point Shot cooldown and base AP factor; Sharpshooter critical
+damage bonus and optional focused assault-rifle eligibility;
+Recklessness outgoing and incoming critical hit chances.
+
+The hooks verify exact-build native methods and replace only
+the corresponding static field reads. No static definition
+is mutated. Native specialization, feat ownership and the
+other ability requirements remain in effect. Cooldowns are
+in five-second game turns and retain the native shared
+cooldown entries. The AP factors remain relative to the
+normal attack cost. Sharpshooter's new eligibility changes
+only that feat's local category check, and retains its focus
+requirement. The original pistol, crossbow and sniper branches
+are unchanged. Its localized in-game description still lists
+the original weapon classes; the editor documents the optional
+rifle extension.
+
+    ./tests/engine-test.ps1 feat-effects -ReportPath effects.json
+    ./tests/verify-engine-feat-effects.ps1 -Vanilla baseline.json -Modified custom.json -Restored restored.json
+
+Test profile: Aimed Shot 2 turns; Rapid Fire 4 turns, 125%;
+Point Shot 3 turns, 75%; Sharpshooter 45% including focused
+assault rifles; Recklessness 12% outgoing, 5% incoming.
+
+Native cooldown objects and AP factors, numerical descriptions,
+Recklessness effect objects, ten weapon/focus combinations and
+unchanged original field values passed. Reset matched baseline
+byte for byte. These are detached engine calculations and effect
+construction, not completed attacks or campaign-level gameplay.

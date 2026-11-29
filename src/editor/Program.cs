@@ -74,6 +74,9 @@ internal static class Program
                     var crafting=Catalog.Panels.Single(p=>p.Id=="crafting");
                     foreach(var test in new[]{
                         (Panel:feats,Item:"avk",Key:"feat.avk.ability.0",Value:5),
+                        (Panel:feats,Item:"avk",Key:"aimedShotCooldown",Value:2),
+                        (Panel:feats,Item:"b03",Key:"sharpshooterRifles",Value:1),
+                        (Panel:feats,Item:"elo",Key:"rapidFireApPercent",Value:125),
                         (Panel:feats,Item:"q1",Key:"feat.q1.skill.1",Value:60),
                         (Panel:feats,Item:"cln",Key:"feat.cln.skill.2",Value:30),
                         (Panel:crafting,Item:"drk",Key:"recipe.drk.ingredient.blood",Value:2),
@@ -131,7 +134,7 @@ internal static class Program
             using var preview=new EditorForm();
             preview.OpenCopy(args[1]);preview.TestPreview(args[2]);return 0;
         }
-        if(args.Length==3&&args[0] is "--preview-progression" or "--preview-items" or "--preview-loot")
+        if(args.Length==3&&args[0] is "--preview-progression" or "--preview-items" or "--preview-loot" or "--preview-feats")
         {
             using var preview=new EditorForm();
             preview.OpenCopy(args[1]);preview.TestPagePreview(args[0][10..],args[2]);return 0;
