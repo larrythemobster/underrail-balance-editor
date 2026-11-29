@@ -52,7 +52,7 @@ internal static class Friendly
     }
     internal static string Title(Field f)=>f.Key switch
     {
-        "damagePercent"=>"Weapon damage","baseAttackAp"=>"Action points per attack","criticalChance"=>"Critical hit chance","criticalDamageBonus"=>"Critical hit damage bonus",
+        "damageMin"=>"Minimum damage","damageMax"=>"Maximum damage","damagePercent"=>"Weapon damage multiplier","baseAttackAp"=>"Action points per attack","criticalChance"=>"Critical hit chance","criticalDamageBonus"=>"Critical hit damage bonus",
         "precisionBonus"=>"Weapon accuracy bonus","optimalRangePercent"=>"Effective shooting range","burstPrecision"=>"Burst fire accuracy bonus",
         "extraBurstRounds"=>"Additional rounds per burst","reloadCostPercent"=>"Reload action point cost",
         "buyPricePercent"=>"Prices you pay","sellPricePercent"=>"Money you receive","restockIntervalPercent"=>"Time between restocks",
@@ -64,10 +64,10 @@ internal static class Friendly
     };
     internal static bool Multiplier(Field f)=>new[]{"damagePercent","optimalRangePercent","reloadCostPercent","buyPricePercent","sellPricePercent","restockIntervalPercent","merchantCurrencyPercent","merchantDemandPercent","currencyPercent","ammoPercent","consumablePercent","skillRequirementPercent","firearmQualityEffectPercent","consumableMaterialPercent"}.Contains(f.Key);
     internal static int Suggested(Field f)=>Multiplier(f)?100:f.Key switch{"baseAttackAp"=>12,"criticalChance"=>10,"criticalDamageBonus"=>100,"ripperDexterity"=>10,"ripperWill"=>5,"ripperSkill"=>50,"shieldArmStrength"=>8,"expertiseDamageCap"=>20,_=>0};
-    internal static string Unit(Field f)=>Multiplier(f)||new[]{"criticalChance","criticalDamageBonus","precisionBonus","burstPrecision"}.Contains(f.Key)?"%":f.Key=="baseAttackAp"?"AP":f.Key=="extraBurstRounds"?"rounds":f.Key=="expertiseDamageCap"?"damage":"points";
+    internal static string Unit(Field f)=>Multiplier(f)||new[]{"criticalChance","criticalDamageBonus","precisionBonus","burstPrecision"}.Contains(f.Key)?"%":f.Key=="baseAttackAp"?"AP":f.Key=="extraBurstRounds"?"rounds":f.Key is "expertiseDamageCap" or "damageMin" or "damageMax"?"damage":"points";
     internal static string Explain(Field f)=>f.Key switch
     {
-        "damagePercent"=>"Changes the weapon's native damage range. 125% gives 25% more damage; 75% gives 25% less.",
+        "damageMin"=>"Sets the minimum damage directly. If only this bound is customized, the maximum will never be lower.","damageMax"=>"Sets the maximum damage directly. If only this bound is customized, the minimum will never be higher.","damagePercent"=>"Changes the weapon's native damage range. 125% gives 25% more damage; 75% gives 25% less.",
         "baseAttackAp"=>"Sets the base action points needed for one normal attack. Character skills, feats and other modifiers still apply.",
         "criticalChance"=>"Sets the weapon's base chance of a critical hit. 15% means a base chance of 15%, before character modifiers.",
         "criticalDamageBonus"=>"Sets the extra damage dealt by a critical hit. A 100% bonus means twice the normal damage before other modifiers.",

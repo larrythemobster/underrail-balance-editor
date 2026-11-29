@@ -129,3 +129,19 @@ rows match the previous source count. Display remains reference-only
 for unimplemented fields. Crafted examples are Q40; actual components
 vary. Absolute weapon damage bounds, per-item economy/loot, broader
 recipe controls and full-world integration remain outstanding.
+
+## Editor refinement
+
+Crafting and Feats use compact rows with original values, visible
+numeric controls, an explicit override checkbox and reset button.
+Original descriptions and statistics are labels, not selectable
+text inputs. The lists default to editable entries; use the
+optional inclusion checkbox for the full reference catalog.
+Recipes display original ingredient quantities, named sample
+components, skill requirements and every output. 118 blueprints
+have valid samples; Fusion Cannon remains unavailable because its
+required parts are not in the local assets. Original values depend
+on the actual sample components. Single-range individual weapons
+offer minimum and maximum damage directly; broader group and
+mixed-damage changes still use multipliers. Global controls remain
+available under advanced entries.

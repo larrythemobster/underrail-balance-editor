@@ -7,7 +7,7 @@ using BepInEx.NET.Common;
 
 namespace UnderrailBalance.Plugin
 {
-    [BepInPlugin("underrailbalance.pistol", "Underrail Balance: Weapon Read Rules", "0.10.0")]
+    [BepInPlugin("underrailbalance.pistol", "Underrail Balance: Weapon Read Rules", "0.11.0")]
     public sealed class PistolPlugin : BasePlugin
     {
         public override void Load()

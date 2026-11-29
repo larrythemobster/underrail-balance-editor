@@ -8,6 +8,12 @@ internal sealed record WeaponReference(string name,string id,string visual,strin
 {
     internal string Selector=>model=="additional"?CraftedSelector.Key(subtype,visual):model!=null?"variant:"+model+"@"+subtype:NamedSelector.Key(id,visual);
     internal bool Crafted=>model!=null;
+    internal bool SingleDamage=>System.Text.RegularExpressions.Regex.IsMatch(damage??"", @"^\d+-\d+ [^|]+$");
+    internal int DamageBound(bool upper)
+    {
+        var match=System.Text.RegularExpressions.Regex.Match(damage??"", @"^(\d+)-(\d+) [^|]+$");
+        return match.Success?int.Parse(match.Groups[upper?2:1].Value,CultureInfo.InvariantCulture):0;
+    }
     internal string OriginalSummary()
     {
         var lines=new List<string>();
@@ -28,6 +34,8 @@ internal sealed record WeaponReference(string name,string id,string visual,strin
     }
     internal string Value(Field f)=>f.Key switch
     {
+        "damageMin"=>DamageBound(false).ToString(CultureInfo.InvariantCulture),
+        "damageMax"=>DamageBound(true).ToString(CultureInfo.InvariantCulture),
         "damagePercent"=>damage,
         "baseAttackAp"=>ap+" AP",
         "criticalChance"=>Percent(crit),
@@ -41,7 +49,7 @@ internal sealed record WeaponReference(string name,string id,string visual,strin
     };
     internal int Initial(Field f)=>Math.Clamp(f.Key switch
     {
-        "baseAttackAp"=>ap,"criticalChance"=>(int)Math.Round(crit*100),"criticalDamageBonus"=>(int)Math.Round(critBonus*100),
+        "damageMin"=>DamageBound(false),"damageMax"=>DamageBound(true),"baseAttackAp"=>ap,"criticalChance"=>(int)Math.Round(crit*100),"criticalDamageBonus"=>(int)Math.Round(critBonus*100),
         "precisionBonus"=>(int)Math.Round(precision*100),"burstPrecision"=>(int)Math.Round(burst*100),"extraBurstRounds"=>rounds,_=>100
     },f.Min,f.Max);
     private static string Percent(double value)=>(value*100).ToString("0.##",CultureInfo.InvariantCulture)+"%";

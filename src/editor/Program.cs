@@ -44,6 +44,17 @@ internal static class Program
                     form.TestControl("firearms",expanded[0],"damagePercent",150);
                     if(ProfileCodec.Decode(firearms,form.TestCollect()[firearms.FileName])[(expanded[0],"damagePercent")]!="150")throw new InvalidDataException("Expanded weapon control failed.");
                 }
+                if(WeaponReferences.Find("variant:Hawker@Pistol_5")?.SingleDamage==true)
+                {
+                    var section="variant:Hawker@Pistol_5";
+                    form.TestControl("firearms",section,"damageMin",21);
+                    form.TestControl("firearms",section,"damageMax",31);
+                    var decoded=ProfileCodec.Decode(firearms,form.TestCollect()[firearms.FileName]);
+                    if(decoded[(section,"damageMin")]!="21"||decoded[(section,"damageMax")]!="31")
+                        throw new InvalidDataException("Absolute damage control did not serialize.");
+                    form.TestControl("firearms",section,"damageMin",null);
+                    form.TestControl("firearms",section,"damageMax",null);
+                }
                 foreach(var panel in Catalog.Panels.Where(p=>p.Sectioned))
                 {
                     var crafted=panel.Selectors.Where(x=>x.StartsWith("crafted:")).ToArray();
@@ -67,7 +78,8 @@ internal static class Program
                         (Panel:feats,Item:"cln",Key:"feat.cln.skill.2",Value:30),
                         (Panel:crafting,Item:"drk",Key:"recipe.drk.ingredient.blood",Value:2),
                         (Panel:crafting,Item:"c8n",Key:"recipe.c8n.ingredient.vial",Value:5),
-                        (Panel:crafting,Item:"ezh",Key:"recipe.ezh.skill.Mechanics",Value:25)})
+                        (Panel:crafting,Item:"ezh",Key:"recipe.ezh.skill.Mechanics",Value:25),
+                        (Panel:crafting,Item:"c8n",Key:"recipe.c8n.output.quantity",Value:20)})
                     {
                         form.TestControl(test.Panel.Id,test.Item,test.Key,test.Value);
                         var decoded=ProfileCodec.Decode(test.Panel,form.TestCollect()[test.Panel.FileName]);
@@ -80,13 +92,14 @@ internal static class Program
                     }
                     var allFeatFields=BalanceReferences.Feats.SelectMany(BalanceReferences.Fields).ToArray();
                     var allCraftFields=BalanceReferences.Recipes.SelectMany(BalanceReferences.Fields).ToArray();
+                    if(BalanceReferences.Recipes.Count(r=>r.samples.Length>0)!=118||allCraftFields.Count(f=>f.Field.Key.EndsWith(".output.quantity"))!=68)throw new InvalidDataException("Incomplete recipe samples/output controls.");
                     foreach(var group in new[]{(Panel:feats,Fields:allFeatFields),(Panel:crafting,Fields:allCraftFields)})
                     {
                         var map=group.Fields.ToDictionary(f=>("",f.Field.Key),f=>f.Original.ToString(System.Globalization.CultureInfo.InvariantCulture));
                         var bytes=ProfileCodec.Encode(group.Panel,map);
                         if(ProfileCodec.Decode(group.Panel,bytes).Count!=map.Count)throw new InvalidDataException("Complete direct field roundtrip failed.");
                     }
-                    File.AppendAllText(args[2]+".counts","Feat fields: "+allFeatFields.Length+"; recipe fields: "+allCraftFields.Length+Environment.NewLine);
+                    File.AppendAllText(args[2]+".counts","Feat fields: "+allFeatFields.Length+"; recipe fields: "+allCraftFields.Length+"; sampled recipes: "+BalanceReferences.Recipes.Count(r=>r.samples.Length>0)+Environment.NewLine);
                 }
                 store.CheckCurrent(before);
                 File.WriteAllText(args[2],"PASS: supported executable, staged loader, five settings pages, exact existing profile roundtrip, named/variant, crafting and feat library controls; no writes.");

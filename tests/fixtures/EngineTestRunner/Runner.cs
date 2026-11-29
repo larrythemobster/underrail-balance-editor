@@ -173,6 +173,7 @@ namespace UnderrailBalance.Testing
             if (command == "expanded") return ExpandedWeapons();
             if (command == "crafted-check") return CraftedCheck();
             if (command == "balance-catalog") return BalanceCatalog();
+            if (command == "recipe-actor-catalog") return BalanceCatalog(true);
             if (command != "weapons" && command != "combat" && command != "stats" && command != "range" && command != "actions") return Error("Allowed commands: ping, weapons, combat, matrix, stats, range, actions, economy, restock, stock, loot, crafting, materials, melee, feats.");
             var results = new List<object>();
             foreach (var spec in new[] {
@@ -444,10 +445,10 @@ namespace UnderrailBalance.Testing
             return M(T("cfe"),"a").Invoke(output,null);
         }
 
-        private static string BalanceCatalog()
+        private static string BalanceCatalog(bool actorMode=false)
         {
             var feats=new List<object>();var recipes=new List<object>();var errors=new List<string>();
-            var featType=T("ai8");var blueprint=T("cwp");
+            var featType=T("ai8");var blueprint=T("cwp");var actor=actorMode?Activator.CreateInstance(T("efk")):null;
             foreach(var feat in ((IEnumerable)M(T("ck"),"b").Invoke(null,null)).Cast<object>())
             {
                 try
@@ -471,6 +472,28 @@ namespace UnderrailBalance.Testing
                 catch(Exception e){errors.Add("feat "+feat.GetType().Name+": "+e.GetBaseException().Message);}
             }
             var slot=T("cgo");
+            var pool=new List<Tuple<string,object>>();
+            var itemRoot=Path.Combine(Path.GetDirectoryName(Paths.ExecutablePath),"data","rules","items");
+            var loadComponent=Map(0x06002f06,"f52076103604d3449ee9a0063df407c930b7d00594ebd01c32ed349ebeb593b4","zp","a");
+            var loadItem=Map(0x06008903,"2230a9bcf0a95e8c3a1240312e5e019e83a57463edc021f1adc7995493823f6b","ez2","a");
+            foreach(var category in new[]{"components","ammo","expendables","consumables","weapons","armor","devices","grenades","traps"})
+            {
+                var root=Path.Combine(itemRoot,category);
+                foreach(var file in Directory.GetFiles(root,"*.item",SearchOption.AllDirectories).OrderBy(x=>x))
+                {
+                    string path=file.Substring(root.Length+1);path=path.Substring(0,path.Length-5);
+                    try
+                    {
+                        var item=category=="components"?loadComponent.Invoke(null,new object[]{path}):loadItem.Invoke(null,new object[]{category+"\\"+path});
+                        if(item!=null)pool.Add(Tuple.Create(category+"\\"+path,item));
+                    }catch{}
+                }
+            }
+            try
+            {
+                var weapon=MakeWeapon("ezh","PistolFrame1","5",false,40);
+                if(weapon!=null)pool.Add(Tuple.Create("Crafted Q40 Hawker",weapon));
+            }catch{}
             foreach(var t in game.Assembly.GetTypes().Where(t=>blueprint.IsAssignableFrom(t)&&!t.IsAbstract&&t.GetConstructor(Type.EmptyTypes)!=null))
             {
                 try
@@ -504,19 +527,70 @@ namespace UnderrailBalance.Testing
                                 T("coh").GetProperty("Stacks").SetValue(part,keys[n]=="vial"?10:keys[n]=="blood"?3:1,null);
                                 parts[keys[n]]=part;
                             }
-                            var result=craft.Invoke(recipe,new object[]{null,parts});
+                            var result=craft.Invoke(recipe,new object[]{actor,parts});
                             var output=M(T("cfe"),"a").Invoke(result,null);
                             if(output!=null && (bool)T("cfe").GetField("d").GetValue(result))
-                                skillSamples.Add(new {quality=q,requirements=T("cfe").GetField("b").GetValue(result),output=T("coh").GetProperty("Stacks").GetValue(output,null)});
+                                skillSamples.Add(new {quality=q,requirements=T("cfe").GetField("b").GetValue(result),output=T("coh").GetProperty("Stacks").GetValue(output,null),outputs=((IList)T("cfe").GetField("a").GetValue(result)).Cast<object>().Select(o=>new {name=M(T("bk3"),"az").Invoke(T("coh").GetProperty("Definition").GetValue(o,null),null),count=T("coh").GetProperty("Stacks").GetValue(o,null)}).ToArray(),components=keys.Select(k=>(string)M(T("bk3"),"az").Invoke(T("coh").GetProperty("Definition").GetValue(parts[k],null),null)).ToArray()});
                         }
                     }
+                    if(skillSamples.Count==0)skillSamples.AddRange(SampleRecipe(recipe,pool,actor));
                     recipes.Add(new {samples=skillSamples,id=t.Name,name=blueprint.GetProperty("LocalizedName").GetValue(recipe,null),category=blueprint.GetProperty("Category").GetValue(recipe,null).ToString(),
                         batch=blueprint.GetProperty("BatchSize").GetValue(recipe,null),maxBatches=blueprint.GetProperty("MaxStack").GetValue(recipe,null),
                         disassemble=blueprint.GetProperty("CanDisassemble").GetValue(recipe,null),description=M(blueprint,"xi").Invoke(recipe,null),ingredients=ingredients});
                 }
                 catch(Exception e){errors.Add("recipe "+t.Name+": "+e.GetBaseException().Message);}
             }
-            return Json(new {ok=true,suite="balance-catalog",build="c76248ff1082ce852fbcec25349cd2e15a80696bcee3f1b7e1d74bb19daa8a7c",feats=feats,recipes=recipes,errors=errors});
+            return Json(new {ok=true,suite=actorMode?"recipe-actor-catalog":"balance-catalog",build="c76248ff1082ce852fbcec25349cd2e15a80696bcee3f1b7e1d74bb19daa8a7c",feats=feats,recipes=recipes,errors=errors});
+        }
+
+        private static IEnumerable<object> SampleRecipe(object recipe,List<Tuple<string,object>> pool,object actor)
+        {
+            var result=new List<object>();var slot=T("cgo");var blueprint=T("cwp");
+            var slots=(IDictionary)blueprint.GetProperty("Slots").GetValue(recipe,null);
+            var required=new List<Tuple<string,int,List<Tuple<string,object>>>>();
+            var match=M(T("cb6"),"ahb",T("coh"));
+            foreach(DictionaryEntry e in slots)
+            {
+                if((bool)slot.GetField("b").GetValue(e.Value))continue;
+                var filter=slot.GetField("a").GetValue(e.Value);
+                var choices=new List<Tuple<string,object>>();
+                foreach(var item in pool)
+                    try{if((bool)match.Invoke(filter,new[]{item.Item2}))choices.Add(item);}catch{}
+                if(choices.Count==0)return result;
+                required.Add(Tuple.Create((string)e.Key,(int)slot.GetField("d").GetValue(e.Value),choices));
+            }
+            if(required.Count==0)return result;
+            var craft=Map(0x060097d2,"0232b5bdb256d2366484995aa3803ceb4452f85a26c0813065a98b2e588d6164","cwp","a");
+            var stacks=T("coh").GetProperty("Stacks");var indices=new int[required.Count];
+            var clone=M(T("coh"),"fy");
+            for(int attempt=0;attempt<256;attempt++)
+            {
+                try
+                {
+                    var parts=(IDictionary)Activator.CreateInstance(typeof(Dictionary<,>).MakeGenericType(typeof(string),T("coh")));
+                    foreach(DictionaryEntry e in slots)parts.Add(e.Key,null);
+                    var names=new List<string>();
+                    for(int j=0;j<required.Count;j++)
+                    {
+                        var item=required[j].Item3[indices[j]];
+                        var copy=clone.Invoke(item.Item2,null);
+                        stacks.SetValue(copy,required[j].Item2,null);parts[required[j].Item1]=copy;
+                        names.Add((string)M(T("bk3"),"az").Invoke(T("coh").GetProperty("Definition").GetValue(copy,null),null));
+                    }
+                    var r=craft.Invoke(recipe,new object[]{actor,parts});
+                    var output=M(T("cfe"),"a").Invoke(r,null);
+                    if(output!=null&&(bool)T("cfe").GetField("d").GetValue(r))
+                    {
+                        var outputs=((IList)T("cfe").GetField("a").GetValue(r)).Cast<object>().Select(o=>new {name=M(T("bk3"),"az").Invoke(T("coh").GetProperty("Definition").GetValue(o,null),null),count=stacks.GetValue(o,null)}).ToArray();
+                        result.Add(new {quality=0,requirements=T("cfe").GetField("b").GetValue(r),output=stacks.GetValue(output,null),outputs=outputs,components=names});
+                        return result;
+                    }
+                }catch{}
+                int k=indices.Length-1;
+                while(k>=0&&++indices[k]>=required[k].Item3.Count){indices[k]=0;k--;}
+                if(k<0)break;
+            }
+            return result;
         }
 
         private static string CraftedCheck()

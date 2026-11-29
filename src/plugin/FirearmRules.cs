@@ -55,6 +55,7 @@ namespace UnderrailBalance.Plugin
         {
             foreach(var family in Models)foreach(char c in Compatible[family.Key])yield return "variant:"+family.Value+"@"+SubtypeFor(family.Key,c);
         }
+        internal static bool Individual(string section)=>section.StartsWith("weapon:",StringComparison.Ordinal)||section.StartsWith("variant:",StringComparison.Ordinal)||section.StartsWith("crafted:",StringComparison.Ordinal);
         internal static FirearmRules Read(Stream stream)
         {
             if (stream.Length > 32768) throw new InvalidDataException("Firearm profile exceeds 32768 bytes.");
@@ -71,13 +72,15 @@ namespace UnderrailBalance.Plugin
 
             bool schema = false;
             string section = null;
+            int? min=null,max=null;
             int? damage = null, ap = null, chance = null, bonus = null, precision = null, optimal = null, burstPrecision = null, burstRounds = null, reload = null;
             Action finish = () =>
             {
                 if (section == null) return;
-                if (!new PistolSettings(damage, ap, chance, bonus, precision, optimal, burstPrecision, burstRounds, reload).Any) throw new InvalidDataException("Empty firearm section: " + section);
+                if(min.HasValue&&max.HasValue&&min.Value>max.Value)throw new InvalidDataException("Minimum damage exceeds maximum: "+section);
+                if (!new PistolSettings(damage, ap, chance, bonus, precision, optimal, burstPrecision, burstRounds, reload,min,max).Any) throw new InvalidDataException("Empty firearm section: " + section);
                 if (result.sections.ContainsKey(section)) throw new InvalidDataException("Duplicate firearm section: " + section);
-                result.sections.Add(section, new PistolSettings(damage, ap, chance, bonus, precision, optimal, burstPrecision, burstRounds, reload));
+                result.sections.Add(section, new PistolSettings(damage, ap, chance, bonus, precision, optimal, burstPrecision, burstRounds, reload,min,max));
             };
 
             using (var reader = new StreamReader(stream))
@@ -98,7 +101,7 @@ namespace UnderrailBalance.Plugin
                         finish();
                         section = line.Substring(1, line.Length - 2);
                         if (!allowed.Contains(section) && !NamedSelector.Valid(section) && !(CraftedSelector.Valid(section) && !section.StartsWith("crafted:Sledgehammer@",StringComparison.Ordinal))) throw new InvalidDataException("Unsupported firearm selector: " + section);
-                        damage = ap = chance = bonus = precision = optimal = burstPrecision = burstRounds = reload = null;
+                        min=max=damage = ap = chance = bonus = precision = optimal = burstPrecision = burstRounds = reload = null;
                         continue;
                     }
                     int pos = line.IndexOf('=');
@@ -108,6 +111,8 @@ namespace UnderrailBalance.Plugin
                         throw new InvalidDataException("Expected key=integer within a firearm section.");
                     switch (line.Substring(0, pos).Trim())
                     {
+                        case "damageMin" when !min.HasValue && value>=0 && value<=1000 && Individual(section): min=value; break;
+                        case "damageMax" when !max.HasValue && value>=0 && value<=1000 && Individual(section): max=value; break;
                         case "damagePercent" when !damage.HasValue && value >= 25 && value <= 300: damage = value; break;
                         case "baseAttackAp" when !ap.HasValue && value >= 1 && value <= 50: ap = value; break;
                         case "criticalChance" when !chance.HasValue && value >= 0 && value <= 100: chance = value; break;

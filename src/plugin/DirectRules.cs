@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Text.RegularExpressions;
 namespace UnderrailBalance.Plugin
 {
@@ -13,6 +13,7 @@ namespace UnderrailBalance.Plugin
         }
         internal static bool Recipe(string key,out int min,out int max)
         {
+            if(Regex.IsMatch(key,@"\Arecipe\.[a-z0-9]{1,12}\.output\.quantity\z")){min=1;max=100;return true;}
             var m=Regex.Match(key,@"\Arecipe\.([a-z0-9]{1,12})\.(skill|ingredient)\.([A-Za-z0-9_]{1,64})\z");
             bool skill=m.Success&&m.Groups[2].Value=="skill";
             min=skill?0:1;max=skill?200:50;

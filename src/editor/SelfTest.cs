@@ -17,12 +17,13 @@ internal static class SelfTest
             {
                 var values=new Dictionary<(string,string),string>();
                 foreach(var section in panel.Sectioned?panel.Selectors:new[]{""})
-                    foreach(var f in panel.Fields)
+                    foreach(var f in panel.Fields.Where(f=>f.Key is not ("damageMin" or "damageMax") || UnderrailBalance.Plugin.FirearmRules.Individual(section)))
                         values.Add((section,f.Key),f.Min.ToString(System.Globalization.CultureInfo.InvariantCulture));
                 var encoded=ProfileCodec.Encode(panel,values);
                 Check(ProfileCodec.Decode(panel,encoded).Count==values.Count,"Catalog roundtrip "+panel.Id);
                 changed.Add(panel.FileName,encoded);
-                values[(panel.Sectioned?panel.Selectors[0]:"",panel.Fields[0].Key)]=(panel.Fields[0].Max+1).ToString();
+                var first=panel.Fields.First(f=>f.Key is not ("damageMin" or "damageMax"));
+                values[(panel.Sectioned?panel.Selectors[0]:"",first.Key)]=(first.Max+1).ToString();
                 bool rejected=false;try{ProfileCodec.Encode(panel,values);}catch(InvalidDataException){rejected=true;}
                 Check(rejected,"Range rejected "+panel.Id);
             }

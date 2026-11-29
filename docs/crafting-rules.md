@@ -106,3 +106,31 @@ consumption and UI slot paths are used. Skill overrides replace only
 an existing native entry. Characterless generation stays vanilla.
 Actual tests used two recipes and 64 crafting results. Other materials,
 output quantity and complete gameplay UI tests remain pending.
+
+## Full recipe sample catalog and absolute output (0.4.0)
+
+The catalog enumerates installed component assets plus relevant existing
+items, uses native slot predicates and bounded compatible combinations,
+and invokes the recipe with no actor for original reference samples.
+118 of 119 blueprint types produced valid results. The sole missing
+sample is Fusion Cannon, whose required component definitions are not
+present in the installed assets. Samples show the actual named input
+components and all output item names and quantities. A sample is not
+a universal value for variable-quality recipes.
+
+Exact output quantity is configured as
+recipe.<type>.output.quantity (1..100). For a nonnull actor and a
+single-output Ammo/Medicine/Grenades/Traps recipe, the native output
+stack setter receives the configured per-batch quantity multiplied
+by the actual number of batches. The underlying recipe, native
+eligibility, ingredient consumption and null-actor output remain
+unchanged. Multi-output and equipment/processing outputs are not
+overridden. Direct material counts also support grenades/traps; the
+older global material multiplier remains restricted to Ammo/Medicine.
+
+The actor catalog comparison passed 183 native skill and 68 exact
+output checks across 118 sampled recipes. The combined blood/vial
+material and output test produced 3 Advanced Health Hypos with 2
+blood, and 20 Chemical Ammo with 5 vials; native repeats and
+insufficient-material checks behaved correctly. These are isolated
+engine calculations, not full-world crafting UI integration.
