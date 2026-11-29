@@ -131,7 +131,7 @@ internal sealed class EditorForm : Form
                 {
                     var name=Friendly.Name(entry.Section);
                     var reference=WeaponReferences.Find(entry.Section);
-                    if(reference!=null && !reference.Crafted)name+=" - "+Friendly.Name(Friendly.Group(entry.Section));
+                    
                     if(entry.Section.StartsWith("subtype:")||entry.Section.StartsWith("model:"))name+=" (existing broad rule)";
                     return name;
                 }
@@ -148,7 +148,7 @@ internal sealed class EditorForm : Form
                     shown=all.Where(x=>groups?x.Section.StartsWith("category:") && (x.Section!="category:fusion" || values[x.Panel].Keys.Any(k=>k.Section==x.Section)):
                         x.Section.StartsWith("weapon:")||x.Section.StartsWith("variant:")||
                         ((x.Section.StartsWith("subtype:")||x.Section.StartsWith("model:"))&&values[x.Panel].Keys.Any(k=>k.Section==x.Section)))
-                        .Where(x=>groups||Label(x).Contains(search.Text.Trim(),StringComparison.OrdinalIgnoreCase)).OrderBy(Label,StringComparer.OrdinalIgnoreCase).ToArray();
+                        .Where(x=>groups||(Label(x)+" "+(WeaponReferences.Find(x.Section) is WeaponReference w?Friendly.Name("subtype:"+w.subtype):"")).Contains(search.Text.Trim(),StringComparison.OrdinalIgnoreCase)).OrderBy(Label,StringComparer.OrdinalIgnoreCase).ToArray();
                     weapon.Items.Clear();weapon.Items.AddRange(shown.Select(Label).ToArray());
                     int pos=Array.FindIndex(shown,x=>x.Panel==spec&&x.Section==selections[spec]);
                     weapon.SelectedIndex=pos>=0?pos:shown.Length>0?0:-1;
@@ -160,7 +160,7 @@ internal sealed class EditorForm : Form
                     var selected=shown[weapon.SelectedIndex];spec=selected.Panel;current=spec;selections[spec]=selected.Section;
                     help.Text=selected.Section.StartsWith("category:")?"Changes apply to every weapon in this group unless an individual override is set.":
                         selected.Section.StartsWith("variant:")?"This crafted model and caliber only. Reference values use quality 40.":
-                        selected.Section.StartsWith("weapon:")?"This named weapon only. Original stats are shown below.":
+                        selected.Section.StartsWith("weapon:")?(WeaponReferences.Find(selected.Section) is WeaponReference w?Friendly.Name("subtype:"+w.subtype)+" | ":"")+"Changes apply only to this weapon. Original stats are shown below.":
                         "Previously customized broad rule. Clear its overrides to return to group defaults.";
                     RenderCards();
                 }
