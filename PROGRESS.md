@@ -183,3 +183,12 @@ combat tests. See docs/firearm-rules.md for config semantics and limitations.
 - Zero build warnings/errors. Exact assembly smoke passed.
 - Actual firing/reloading, ammunition deduction and save/reload remain
   outstanding. Capacity and maximum range intentionally not exposed.
+
+### Phase 3 research: merchant pricing
+
+- Traced the trade context, independent buyer/seller factors, basket
+  valuation, fixed-value and accepted currency exemptions, auto-balance
+  and selected-stack transfer. Recorded candidate tokens/signatures/
+  fingerprints and next tests in docs/merchant-economy.md.
+- Located stock refresh, stored deadlines, purchase eligibility and
+  demand accounting. No economy runtime changes enabled yet.
