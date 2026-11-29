@@ -35,3 +35,30 @@ preset import/export, backups and stale-write checks. A read-only
 verification against the prepared test copy passed. The editor is
 not a complete installer, and full-world gameplay and DOMINATING
 validation remain outstanding.
+
+## Named weapon reference and selection
+
+Firearms now offer Weapon groups, Caliber-specific weapons, Crafted
+models, Crafted model + caliber, and Named weapons. Melee offers
+Weapon groups, Individual weapon types, and Named weapons. The
+individual weapon cards display original native values and a damage
+range preview when a damage multiplier is edited. Crafted caliber
+examples are Q40, not a universal stat for every crafted item.
+
+The local reference is obtained from the isolated game, not bundled
+commercial data. On the initialized isolated gameplay-test copy run:
+
+    ./tests/engine-test.ps1 catalog -ReportPath local-weapon-catalog.json
+
+Copy the resulting JSON into the prepared copy's
+BepInEx/config/underrailbalance.weapon-catalog.json. The editor checks
+the recorded executable hash, filters to supported families, and
+rejects duplicate identities. Without this local reference, crafted
+caliber rules still work but named choices are unavailable. The
+current test copy already has its reference. Automating catalog
+creation for a fresh installation remains a release task.
+
+The catalog is read-only metadata and is excluded from balance
+profile import/export and backups. The nine named/variant native
+tooltip/AP comparisons passed, as did portable-editor self-test and
+read-only UI control roundtrips against the prepared copy.

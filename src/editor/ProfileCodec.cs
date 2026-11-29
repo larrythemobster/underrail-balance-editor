@@ -1,14 +1,15 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Text;
 using UnderrailBalance.Plugin;
 
 namespace UnderrailBalance.Editor;
 
 internal record Field(string Key,string Label,int Min,int Max,string Detail);
-internal record PanelSpec(string Id,string Title,string Hint,string[] Selectors,Field[] Fields,Action<Stream> Validate)
+internal record PanelSpec(string Id,string Title,string Hint,string[] BaseSelectors,Field[] Fields,Action<Stream> Validate)
 {
     internal string FileName => "underrailbalance."+Id+".cfg";
-    internal bool Sectioned => Selectors.Length>0;
+    internal bool Sectioned => BaseSelectors.Length>0;
+    internal string[] Selectors=>BaseSelectors.Concat(Id=="firearms"?FirearmRules.Variants():Array.Empty<string>()).Concat(WeaponReferences.Selectors(Id)).ToArray();
 }
 internal static class Catalog
 {

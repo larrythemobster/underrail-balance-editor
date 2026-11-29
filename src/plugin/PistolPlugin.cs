@@ -7,7 +7,7 @@ using BepInEx.NET.Common;
 
 namespace UnderrailBalance.Plugin
 {
-    [BepInPlugin("underrailbalance.pistol", "Underrail Balance: Weapon Read Rules", "0.7.0")]
+    [BepInPlugin("underrailbalance.pistol", "Underrail Balance: Weapon Read Rules", "0.8.0")]
     public sealed class PistolPlugin : BasePlugin
     {
         public override void Load()
@@ -43,18 +43,22 @@ namespace UnderrailBalance.Plugin
                 var rules = modern ? profile.Bind(enumType) :
                     new Dictionary<object, PistolSettings>();
                 if (!modern && settings != null) rules.Add(Enum.Parse(enumType, "Pistol_5"), settings);
+                MeleeRules meleeProfile=null;
                 if (melee)
                 {
-                    using (var input = File.OpenRead(meleeConfig))
-                        foreach (var pair in MeleeRules.Read(input).Bind(enumType)) rules.Add(pair.Key, pair.Value);
+                    using (var input = File.OpenRead(meleeConfig)) meleeProfile=MeleeRules.Read(input);
+                    foreach(var pair in meleeProfile.Bind(enumType))rules.Add(pair.Key,pair.Value);
                 }
                 Func<object, object, PistolSettings, PistolSettings> modelResolver = null;
-                if (modern && profile.HasModels)
+                if ((modern && profile.HasModels) || (meleeProfile!=null && meleeProfile.HasNamed))
                 {
                     var visual = Map(module, 0x060089de, "f2c628b39c5cbf77aac3565ff7a6980da3f8bf421b1b1fbb49bcd7c91ecee85f", "bk3", "a3");
                     var technical = Map(module, 0x060089e2, "fd07f583ce562732939acc7ca4bf71fde94f54d60d69ef0d5fa732243df7c8be", "bk3", "a5");
-                    modelResolver = (definition, key, fallback) => profile.ResolveModel(key,
-                        (string)visual.Invoke(definition, null), (string)technical.Invoke(definition, null), fallback);
+                    modelResolver = (definition,key,fallback)=> {
+                        string v=(string)visual.Invoke(definition,null), id=(string)technical.Invoke(definition,null);
+                        var result=profile==null?fallback:profile.ResolveModel(key,v,id,fallback);
+                        return meleeProfile==null?result:meleeProfile.ResolveNamed(key,id,v,result);
+                    };
                 }
                 if (rules.Count == 0 && modelResolver == null) return;
                 var tooltip = Map(module, 0x0600bef2, "be029b6012a5dd66323e7d15c8a04001554976be4cbf4089e09c6890138abc01", "cq4", "g");
