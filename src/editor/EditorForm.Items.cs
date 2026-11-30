@@ -30,7 +30,7 @@ internal sealed partial class EditorForm
         bool filling=false;
         void Add(Control control,int height)
         {
-            details.RowStyles.Add(new RowStyle(SizeType.Absolute,height));
+            details.RowStyles.Add(new RowStyle(SizeType.Absolute,Equals(control.Tag,"direct-row")?Math.Max(height,120):height));
             details.Controls.Add(control,0,details.RowCount++);
         }
         void Text(string text,int height,bool heading=false) => Add(new Label{Text=text,ForeColor=heading?Ink:Muted,Dock=DockStyle.Fill,UseMnemonic=false,

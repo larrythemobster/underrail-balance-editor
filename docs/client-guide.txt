@@ -1,5 +1,12 @@
-UNDERRAIL BALANCE EDITOR - 0.19 PREVIEW
+UNDERRAIL BALANCE EDITOR - 0.20 PREVIEW
 =======================================
+
+UPDATING FROM 0.19
+
+Close the game and old editor. Extract this ZIP into a NEW folder.
+Open the new editor and click Open prepared copy. Select your existing
+Underrail Balance Game folder; the plugin updates automatically and
+your saved settings remain. Do not prepare the game again.
 
 GETTING STARTED
 
@@ -56,6 +63,8 @@ Weapons
   Change supported damage ranges, action point costs, critical chance,
   critical damage, accuracy, effective range, burst and reload settings.
   Weapon rules apply to both you and enemies using matching weapons.
+  Damage multiplier preserves quality scaling; fixed damage bounds
+  replace the matching base values at every quality.
 
 Items
   Search individual items and adjust weight and eligible base trade
@@ -80,6 +89,9 @@ Loot
 Feats
   Change supported attribute and skill requirements, selected
   feat effects, cooldowns, AP modifiers and Sharpshooter weapon types.
+  The game derives minimum level from prerequisites. The editor shows
+  the original level and the numeric prerequisite estimate after edits;
+  other prerequisites can still apply. Most feats only expose prerequisites.
   The editor does not automatically grant or remove learned feats.
 
 Psionics

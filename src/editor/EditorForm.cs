@@ -26,7 +26,7 @@ internal sealed partial class EditorForm : Form
     {
         Text="Underrail Balance Editor";
         Size=new Size(1210,850);MinimumSize=new Size(960,650);
-        StartPosition=FormStartPosition.CenterScreen;Font=new Font("Segoe UI",10);AutoScaleMode=AutoScaleMode.Dpi;
+        StartPosition=FormStartPosition.CenterScreen;Font=new Font("Segoe UI",10);AutoScaleDimensions=new SizeF(96F,96F);AutoScaleMode=AutoScaleMode.Dpi;
         BackColor=Paper;ForeColor=Ink;
         var root=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=2,RowCount=1,Margin=new Padding(0),Padding=new Padding(0)};
         root.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,228));root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
@@ -48,7 +48,7 @@ internal sealed partial class EditorForm : Form
         foreach(var weapon in Catalog.Panels.Where(p=>p.Sectioned))selections[weapon]=weapon.Selectors[0];
         side.RowStyles.Add(new RowStyle(SizeType.Percent,100));side.RowStyles.Add(new RowStyle(SizeType.Absolute,48));side.RowStyles.Add(new RowStyle(SizeType.Absolute,30));
         side.Controls.Add(summary,0,11);
-        side.Controls.Add(new Label{Text="Balance editor | 0.19 preview",ForeColor=Color.FromArgb(165,183,193),Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft},0,12);
+        side.Controls.Add(new Label{Text="Balance editor | 0.20 preview",ForeColor=Color.FromArgb(165,183,193),Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft},0,12);
         var main=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=1,RowCount=4,Padding=new Padding(22,14,22,12),Margin=new Padding(0)};
         main.RowStyles.Add(new RowStyle(SizeType.Absolute,82));main.RowStyles.Add(new RowStyle(SizeType.Absolute,36));main.RowStyles.Add(new RowStyle(SizeType.Percent,100));main.RowStyles.Add(new RowStyle(SizeType.Absolute,76));
         var toolbar=new FlowLayoutPanel{Dock=DockStyle.Fill,WrapContents=true,AutoScroll=true,Margin=new Padding(0)};
@@ -85,7 +85,7 @@ internal sealed partial class EditorForm : Form
     private void MarkDirty()
     {
         if(loading||rendering||store==null)return;
-        dirty=true;status.Text="Unsaved changes — select Save changes before playing.";UpdateTitle();UpdateSummary();
+        dirty=true;status.Text="Unsaved changes â€” select Save changes before playing.";UpdateTitle();UpdateSummary();
     }
     private void UpdateSummary()=>summary.Text=store==null?"No game selected":values.Values.Sum(v=>v.Count)+" customized settings\n"+(dirty?"Unsaved changes":"Settings saved");
     private void ShowPage(PanelSpec spec)
@@ -104,7 +104,7 @@ internal sealed partial class EditorForm : Form
             if(spec.Id=="crafting"||spec.Id=="feats"){ShowLibrary(spec);return;}
             var outer=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=1,RowCount=spec.Sectioned?4:3,Margin=new Padding(0)};
             outer.RowStyles.Add(new RowStyle(SizeType.Absolute,46));outer.RowStyles.Add(new RowStyle(SizeType.Absolute,64));
-            if(spec.Sectioned)outer.RowStyles.Add(new RowStyle(SizeType.Absolute,130));
+            if(spec.Sectioned)outer.RowStyles.Add(new RowStyle(SizeType.Absolute,158));
             outer.RowStyles.Add(new RowStyle(SizeType.Percent,100));
             outer.Controls.Add(new Label{Text=nav[spec].Text,Font=new Font("Segoe UI Semibold",22),Dock=DockStyle.Fill,ForeColor=Ink},0,0);
             outer.Controls.Add(new Label{Text=(spec.Sectioned?"Change entire weapon groups or choose a specific weapon. Rules affect both player and enemy weapons.":Friendly.Intro(spec))+"  Turn on a custom value only for settings you want to change.",ForeColor=Muted,Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft},0,1);
@@ -128,9 +128,9 @@ internal sealed partial class EditorForm : Form
                         block.Controls.Add(ReferenceText(original.OriginalSummary()),0,1);
                         cards.RowStyles.Add(new RowStyle(SizeType.Absolute,224));cards.Controls.Add(block,0,cards.RowCount++);
                     }
-                    foreach(var f in spec.Fields.Where(f=>(!spec.Sectioned || advanced || Basic(f)) && Applicable(spec,section,f) && (advanced || f.Key!="damagePercent" || WeaponReferences.Find(section)?.SingleDamage!=true)))
+                    foreach(var f in spec.Fields.Where(f=>(!spec.Sectioned || advanced || Basic(f)) && Applicable(spec,section,f)))
                     {
-                        cards.RowStyles.Add(new RowStyle(SizeType.Absolute,116));
+                        cards.RowStyles.Add(new RowStyle(SizeType.Absolute,144));
                         cards.Controls.Add(SettingCard(spec,section,f),0,cards.RowCount++);
                     }
                     scroll.AutoScrollPosition=Point.Empty;
@@ -181,7 +181,7 @@ internal sealed partial class EditorForm : Form
                     if(weapon.SelectedIndex<0)return;
                     var selected=shown[weapon.SelectedIndex];spec=selected.Panel;current=spec;selections[spec]=selected.Section;
                     help.Text=selected.Section.StartsWith("category:")?"Changes apply to every weapon in this group unless an individual override is set.":
-                        (selected.Section.StartsWith("variant:")||selected.Section.StartsWith("crafted:"))?"Reference stats use quality 40 parts. Crafted damage and other stats vary with the components used.":
+                        (selected.Section.StartsWith("variant:")||selected.Section.StartsWith("crafted:"))?"Q40 is an example. Model rules also match generated shop/loot weapons. Use the multiplier to keep quality scaling, or fixed damage to replace it.":
                         selected.Section.StartsWith("weapon:")?(WeaponReferences.Find(selected.Section) is WeaponReference w?Friendly.Name("subtype:"+w.subtype)+" | ":"")+"Changes apply only to this weapon. Original stats are shown below.":
                         "Previously customized broad rule. Clear its overrides to return to group defaults.";
                     RenderCards();
@@ -213,7 +213,7 @@ internal sealed partial class EditorForm : Form
         rows.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
         void Add(TableLayoutPanel target,Control control,int height)
         {
-            target.RowStyles.Add(new RowStyle(SizeType.Absolute,height));
+            target.RowStyles.Add(new RowStyle(SizeType.Absolute,Equals(control.Tag,"direct-row")?Math.Max(height,120):height));
             target.Controls.Add(control,0,target.RowCount++);
         }
         void Group(TableLayoutPanel target,string heading,ProgressionSettings.Rule[] rules)
@@ -261,7 +261,7 @@ internal sealed partial class EditorForm : Form
         (string Id,string Name)[] shown=[];
         void Add(Control control,int height)
         {
-            cards.RowStyles.Add(new RowStyle(SizeType.Absolute,height));
+            cards.RowStyles.Add(new RowStyle(SizeType.Absolute,Equals(control.Tag,"direct-row")?Math.Max(height,120):height));
             cards.Controls.Add(control,0,cards.RowCount++);
         }
         void Note(string title,string detail,int height)
@@ -297,12 +297,21 @@ internal sealed partial class EditorForm : Form
                     heading.Controls.Add(new Label{Text=f.name,Font=new Font("Segoe UI Semibold",16),Dock=DockStyle.Fill,ForeColor=Ink,AutoEllipsis=true},0,0);
                     var toggle=new CheckBox{Text="Feat details",Checked=featDetails,AutoSize=true,Dock=DockStyle.Fill};
                     heading.Controls.Add(toggle,1,0);
-                    var original=new Label{Text="Minimum level: "+f.level+"  |  "+(f.veteran?"Veteran feat":"Standard feat")+(string.IsNullOrEmpty(f.dlc)?"":"  |  "+f.dlc),ForeColor=Muted,Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft};
-                    heading.Controls.Add(original,0,1);heading.SetColumnSpan(original,2);Add(heading,86);
+                    var original=new Label{ForeColor=Muted,Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft};
+                    void UpdateLevel()
+                    {
+                        bool modified=prerequisites.Any(p=>values[spec].ContainsKey(("",p.Field.Key)));
+                        original.Text=modified
+                            ?"Original minimum: "+f.level+" | Numeric prerequisite level: "+BalanceReferences.NumericRequirementLevel(f,values[spec])+". Other prerequisites may raise it."
+                            :"Original minimum level: "+f.level+" | "+(f.veteran?"Veteran feat":"Standard feat")+(string.IsNullOrEmpty(f.dlc)?"":" | "+f.dlc);
+                    }
+                    UpdateLevel();
+                    heading.Controls.Add(original,0,1);heading.SetColumnSpan(original,2);Add(heading,116);
                     void Section(string title){Add(new Label{Text=title,Font=new Font("Segoe UI Semibold",12),ForeColor=Ink,Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft},34);}
                     if(effects.Length>0){Section("Effects");foreach(var field in effects)Add(DirectRow(spec,field),86);}
                     if(f.id=="b03"){Section("Weapon eligibility");Add(SharpshooterWeaponsRow(spec),148);}
-                    if(prerequisites.Length>0){Section("Requirements");foreach(var field in prerequisites)Add(DirectRow(spec,field),86);}
+                    if(prerequisites.Length>0){Section("Requirements");foreach(var field in prerequisites)Add(DirectRow(spec,field,UpdateLevel),120);}
+                    if(effects.Length==0&&f.id!="b03"&&fields.Length>0)Add(new Label{Text="Only prerequisites are editable for this feat. Its effects and weapon eligibility are unchanged.",ForeColor=Muted,Dock=DockStyle.Fill},58);
                     if(fields.Length==0)Add(new Label{Text="This feat has no editable settings.",ForeColor=Muted,Dock=DockStyle.Fill},38);
                     if(featDetails||fields.Length==0)
                     {
@@ -379,28 +388,28 @@ internal sealed partial class EditorForm : Form
         scroll.SizeChanged+=(s,e)=>label.MaximumSize=new Size(Math.Max(1,scroll.ClientSize.Width-SystemInformation.VerticalScrollBarWidth-4),0);
         scroll.Controls.Add(label);return scroll;
     }
-    private Control DirectRow(PanelSpec spec,DirectField direct)
+    private Control DirectRow(PanelSpec spec,DirectField direct,Action changed=null)
     {
         var f=direct.Field;var key=("",f.Key);
         bool has=values[spec].TryGetValue(key,out var raw);
-        var row=new TableLayoutPanel{Dock=DockStyle.Fill,BackColor=Color.White,ColumnCount=3,RowCount=2,Margin=new Padding(0,0,0,6),Padding=new Padding(12,7,12,7)};
-        row.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,45));row.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,30));row.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,25));
-        row.RowStyles.Add(new RowStyle(SizeType.Absolute,34));row.RowStyles.Add(new RowStyle(SizeType.Percent,100));
+        var row=new TableLayoutPanel{Dock=DockStyle.Fill,BackColor=Color.White,ColumnCount=2,RowCount=3,Tag="direct-row",Margin=new Padding(0,0,0,6),Padding=new Padding(12,7,12,7)};
+        row.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));row.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,196));
+        row.RowStyles.Add(new RowStyle(SizeType.Absolute,32));row.RowStyles.Add(new RowStyle(SizeType.Absolute,28));row.RowStyles.Add(new RowStyle(SizeType.Percent,100));
         row.Controls.Add(new Label{Text=f.Label,Font=new Font("Segoe UI Semibold",11),ForeColor=Ink,Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft},0,0);
-        row.Controls.Add(new Label{Text="Original: "+direct.Reference,ForeColor=Muted,Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft},1,0);
+        row.Controls.Add(new Label{Text="Original: "+direct.Reference,ForeColor=Muted,Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft},0,1);
         var custom=new CheckBox{Tag=f.Key,Text="Customize",Checked=has,AutoSize=true,Dock=DockStyle.Fill,ForeColor=Ink};
-        row.Controls.Add(custom,2,0);
+        row.Controls.Add(custom,1,0);
         var explanation=new Label{Text=f.Detail,ForeColor=Muted,Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft};
-        row.Controls.Add(explanation,0,1);row.SetColumnSpan(explanation,2);
+        row.Controls.Add(explanation,0,2);
         var input=new FlowLayoutPanel{Dock=DockStyle.Fill,WrapContents=false,Margin=new Padding(0)};
         decimal scale=direct.Decimals==2?100m:1m;
         var original=Math.Clamp(direct.Original,f.Min,f.Max)/scale;
         var number=new NumericUpDown{Tag=f.Key,Minimum=f.Min/scale,Maximum=f.Max/scale,DecimalPlaces=direct.Decimals,Increment=1m/scale,
             Value=has?decimal.Parse(raw,System.Globalization.CultureInfo.InvariantCulture)/scale:original,Width=76,Enabled=has,Font=new Font("Segoe UI",11),Margin=new Padding(0,2,0,0)};
         string Encoded() => (number.Value*scale).ToString("0",System.Globalization.CultureInfo.InvariantCulture);
-        var reset=new Button{Text="Reset",Width=70,Height=26,Enabled=has,Margin=new Padding(4,2,0,0),FlatStyle=FlatStyle.Flat};
+        var reset=new Button{Text="Reset",AutoSize=true,MinimumSize=new Size(70,32),Enabled=has,Margin=new Padding(4,2,0,0),FlatStyle=FlatStyle.Standard};
         number.Visible=reset.Visible=direct.ShowOriginalValue||has;
-        input.Controls.Add(number);input.Controls.Add(reset);row.Controls.Add(input,2,1);
+        input.Controls.Add(number);input.Controls.Add(reset);row.Controls.Add(input,1,1);row.SetRowSpan(input,2);
         void PaintState() => row.BackColor=custom.Checked?Color.FromArgb(232,243,243):Color.White;
         PaintState();
         custom.CheckedChanged+=(s,e)=>{
@@ -409,9 +418,9 @@ internal sealed partial class EditorForm : Form
             PaintState();
             if(custom.Checked)values[spec][key]=Encoded();
             else {values[spec].Remove(key);number.Value=original;}
-            MarkDirty();
+            MarkDirty();changed?.Invoke();
         };
-        number.ValueChanged+=(s,e)=>{if(custom.Checked){values[spec][key]=Encoded();MarkDirty();}};
+        number.ValueChanged+=(s,e)=>{if(custom.Checked){values[spec][key]=Encoded();MarkDirty();changed?.Invoke();}};
         reset.Click+=(s,e)=>custom.Checked=false;
         tips.SetToolTip(number,$"Allowed: {number.Minimum} to {number.Maximum} {direct.Unit}".TrimEnd());
         return row;
@@ -467,7 +476,7 @@ internal sealed partial class EditorForm : Form
         {
             number.Enabled=custom.Checked;input.Visible=custom.Checked;
             info.Text=custom.Checked?"Allowed: "+f.Min+" to "+f.Max+" "+(direct?.Unit??Friendly.Unit(f)):DefaultText();
-            if(reference!=null && f.Key=="damagePercent" && custom.Checked && System.Text.RegularExpressions.Regex.Match(reference.damage,@"^(\d+)-(\d+) Mechanical$") is {Success:true} match)info.Text="Estimated: "+Math.Round(int.Parse(match.Groups[1].Value)*number.Value/100,MidpointRounding.AwayFromZero)+"–"+Math.Round(int.Parse(match.Groups[2].Value)*number.Value/100,MidpointRounding.AwayFromZero)+" damage.";
+            if(reference!=null && f.Key=="damagePercent" && custom.Checked && System.Text.RegularExpressions.Regex.Match(reference.damage,@"^(\d+)-(\d+) Mechanical$") is {Success:true} match)info.Text="Estimated: "+Math.Round(int.Parse(match.Groups[1].Value)*number.Value/100,MidpointRounding.AwayFromZero)+"â€“"+Math.Round(int.Parse(match.Groups[2].Value)*number.Value/100,MidpointRounding.AwayFromZero)+" damage.";
             custom.Text=custom.Checked?"Custom value":"Use custom value";
         }
         custom.CheckedChanged+=(s,e)=>{
@@ -491,7 +500,10 @@ internal sealed partial class EditorForm : Form
         if(dirty&&!Discard())return;
         using var dialog=new FolderBrowserDialog{Description="Select the separate prepared Underrail game copy",UseDescriptionForTitle=true,SelectedPath=store?.Root??""};
         if(dialog.ShowDialog(this)!=DialogResult.OK)return;
-        LoadStore(new ProfileStore(dialog.SelectedPath));
+        var selected=new ProfileStore(dialog.SelectedPath);
+        if(File.Exists(GamePreparation.Payload)&&GamePreparation.UpdatePreparedPlugin(selected))
+            MessageBox.Show(this,"The balance plugin was updated. Your saved settings and game saves were not changed.","Update complete",MessageBoxButtons.OK,MessageBoxIcon.Information);
+        LoadStore(selected);
     }
     private void Reload(){if(!dirty||Discard())LoadStore(store);}
     private void LoadStore(ProfileStore next)
@@ -603,6 +615,7 @@ internal sealed partial class EditorForm : Form
         if(dirty)throw new InvalidOperationException("Save changes or reload your settings before playing.");
         store.ValidateTarget();store.EnsureClosed();store.CheckCurrent(loaded);
         if(MessageBox.Show(this,"This working copy may share Underrail's normal save directory. Use disposable saves. Launch "+(modded?"with the modded loader":"the vanilla executable directly")+"?","Launch Underrail",MessageBoxButtons.YesNo,MessageBoxIcon.Warning)!=DialogResult.Yes)return;
+        if(modded&&File.Exists(GamePreparation.Payload))GamePreparation.UpdatePreparedPlugin(store);
         var exe=Path.Combine(store.Root,modded?"BepInEx.NET.Framework.Launcher.exe":"underrail.exe");
         Process.Start(new ProcessStartInfo(exe){WorkingDirectory=store.Root,UseShellExecute=true});
         status.Text="Game launched. Close it before applying changes.";
@@ -627,6 +640,7 @@ internal sealed partial class EditorForm : Form
         if(spec.Sectioned)selections[spec]=section;
         else if(id=="crafting"||id=="feats"||id=="economy")librarySelection[id]=section==""?"global":section;
         else if(id is "items" or "loot" or "psi")librarySelection[id]=section;
+        if(id=="progression"&&ProgressionSettings.Limits.Any(r=>r.Key==key))showProgressionLimits=true;
         advanced=true;ShowPage(spec);
         var controls=Children(page).ToArray();
         var toggle=controls.OfType<CheckBox>().Single(c=>Equals(c.Tag,key));
@@ -641,6 +655,26 @@ internal sealed partial class EditorForm : Form
         var number=controls.OfType<NumericUpDown>().Single(c=>Equals(c.Tag,key));
         if(value.HasValue){toggle.Checked=true;number.Value=value.Value;}
         else toggle.Checked=false;
+    }
+    internal void TestFeatLevelPreview()
+    {
+        var feat=Catalog.Panels.Single(p=>p.Id=="feats");
+        var previous=new Dictionary<(string Section,string Key),string>(values[feat]);
+        try
+        {
+            values[feat].Remove(("","feat.q1.ability.0"));
+            values[feat].Remove(("","feat.q1.skill.1"));
+            librarySelection["feats"]="q1";ShowPage(feat);
+            if(!Children(page).OfType<Label>().Any(l=>l.Text.StartsWith("Original minimum level: 12")))
+                throw new InvalidDataException("Bullet Time original minimum label missing.");
+            TestControl("feats","q1","feat.q1.skill.1",69);
+            if(!Children(page).OfType<Label>().Any(l=>l.Text.Contains("Numeric prerequisite level: 11")))
+                throw new InvalidDataException("Bullet Time level estimate did not update.");
+            TestControl("feats","q1","feat.q1.skill.1",null);
+            if(!Children(page).OfType<Label>().Any(l=>l.Text.StartsWith("Original minimum level: 12")))
+                throw new InvalidDataException("Bullet Time level label did not reset.");
+        }
+        finally{values[feat]=previous;}
     }
     internal void TestPagePreview(string id,string prefix)
     {

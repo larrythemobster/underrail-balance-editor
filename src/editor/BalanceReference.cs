@@ -32,6 +32,20 @@ internal static class BalanceReferences
         Feats=feats.OrderBy(f=>f.name,StringComparer.OrdinalIgnoreCase).ToArray();
         Recipes=recipes.OrderBy(r=>r.name,StringComparer.OrdinalIgnoreCase).ToArray();
     }
+    // The supported game's native numeric minimum-level formulas use its original
+    // allocation constants. Nonnumeric prerequisites may impose additional limits.
+    internal static int NumericRequirementLevel(FeatReference feat,Dictionary<(string Section,string Key),string> values)
+    {
+        int level=1;
+        foreach(var r in feat.requirements)
+        {
+            if(r.value==null||r.kind is not ("ability" or "skill"))continue;
+            string key="feat."+feat.id+"."+r.kind+"."+r.index;
+            int value=values.TryGetValue(("",key),out var raw)&&int.TryParse(raw,out int n)?n:r.value.Value;
+            level=Math.Max(level,r.kind=="ability"?(value-10)*4:(value-10)/5);
+        }
+        return level;
+    }
     internal static IEnumerable<DirectField> Fields(FeatReference f)
     {
         if(f.enabled&&f.purchasable&&f.editable)
@@ -41,7 +55,7 @@ internal static class BalanceReferences
                 string key="feat."+f.id+"."+r.kind+"."+r.index;
                 if(!DirectRules.Feat(key,out int min,out int max)||r.value.Value<min||r.value.Value>max)continue;
                 string name=Regex.Replace(r.text,@"\s+\d+$","")+" requirement";
-                yield return new(new Field(key,name,min,max,"Changes this prerequisite only. Other feat and level requirements remain in effect."),r.value.Value,r.text,"points");
+                yield return new(new Field(key,name,min,max,"The game recalculates the derived minimum level. Other prerequisites still apply."),r.value.Value,r.text,"points");
             }
         foreach(var rule in FeatEffects.Rules.Where(r=>r.Feat==f.id))yield return new(new Field(rule.Key,rule.Label,rule.Min,rule.Max,rule.Detail),rule.Original,FeatEffects.WeaponToggle(rule)?(rule.Original==1?"Yes":"No"):(rule.Original+" "+rule.Unit).Trim(),rule.Unit);
         if(f.id=="b6t")yield return new(new Field("expertiseDamageCap","Maximum bonus damage",0,40,"Additional damage on noncritical hits, still limited by character level."),20,"20 damage","damage");

@@ -15,7 +15,7 @@ internal sealed partial class EditorForm
         rows.Controls.Add(new Label{Text="Fishing",Font=new Font("Segoe UI Semibold",12),Dock=DockStyle.Fill},0,rows.RowCount++);
         foreach(var rule in FishingSettings.Rules)
         {
-            rows.RowStyles.Add(new RowStyle(SizeType.Absolute,86));
+            rows.RowStyles.Add(new RowStyle(SizeType.Absolute,120));
             rows.Controls.Add(DirectRow(spec,new DirectField(spec.Fields.Single(f=>f.Key==rule.Key),rule.Original,rule.Original+" seconds","seconds")),0,rows.RowCount++);
         }
         scroll.Controls.Add(rows);outer.Controls.Add(scroll,0,2);page.Controls.Add(outer);page.Enabled=store!=null;

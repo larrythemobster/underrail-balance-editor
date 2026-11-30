@@ -52,7 +52,7 @@ internal static class Friendly
     }
     internal static string Title(Field f)=>f.Key switch
     {
-        "damageMin"=>"Minimum damage","damageMax"=>"Maximum damage","damagePercent"=>"Weapon damage multiplier","baseAttackAp"=>"Action points per attack","criticalChance"=>"Critical hit chance","criticalDamageBonus"=>"Critical hit damage bonus",
+        "damageMin"=>"Fixed minimum damage","damageMax"=>"Fixed maximum damage","damagePercent"=>"Damage multiplier (keeps quality scaling)","baseAttackAp"=>"Action points per attack","criticalChance"=>"Critical hit chance","criticalDamageBonus"=>"Critical hit damage bonus",
         "precisionBonus"=>"Weapon accuracy bonus","optimalRangePercent"=>"Effective shooting range","burstPrecision"=>"Burst fire accuracy bonus",
         "extraBurstRounds"=>"Additional rounds per burst","reloadCostPercent"=>"Reload action point cost",
         "buyPricePercent"=>"Prices you pay","sellPricePercent"=>"Money you receive","restockIntervalPercent"=>"Time between restocks",
@@ -67,7 +67,7 @@ internal static class Friendly
     internal static string Unit(Field f)=>Multiplier(f)||new[]{"criticalChance","criticalDamageBonus","precisionBonus","burstPrecision"}.Contains(f.Key)?"%":f.Key=="baseAttackAp"?"AP":f.Key=="extraBurstRounds"?"rounds":f.Key is "expertiseDamageCap" or "damageMin" or "damageMax"?"damage":"points";
     internal static string Explain(Field f)=>f.Key switch
     {
-        "damageMin"=>"Lowest base damage per hit.","damageMax"=>"Highest base damage per hit.","damagePercent"=>"Scales base damage. 100% keeps the original value.",
+        "damageMin"=>"Replaces the lower base damage bound at every quality. Leave off to preserve normal scaling.","damageMax"=>"Replaces the upper base damage bound at every quality. Leave off to preserve normal scaling.","damagePercent"=>"Scales each weapon?s own base damage. 100% is unchanged; 150% adds 50%. Fixed bounds take priority.",
         "baseAttackAp"=>"Action points for one normal attack, before character bonuses.",
         "criticalChance"=>"Base critical hit chance before character bonuses.",
         "criticalDamageBonus"=>"Extra critical hit damage. 100% means double damage.",

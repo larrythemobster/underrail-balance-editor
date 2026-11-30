@@ -33,7 +33,7 @@ internal sealed partial class EditorForm
         bool filling=false;
         void Add(TableLayoutPanel target,Control control,int height)
         {
-            target.RowStyles.Add(new RowStyle(SizeType.Absolute,height));
+            target.RowStyles.Add(new RowStyle(SizeType.Absolute,Equals(control.Tag,"direct-row")?Math.Max(height,120):height));
             target.Controls.Add(control,0,target.RowCount++);
         }
         void Render()

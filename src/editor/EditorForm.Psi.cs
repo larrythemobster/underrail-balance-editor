@@ -18,7 +18,7 @@ internal sealed partial class EditorForm
         var rows=new TableLayoutPanel{Dock=DockStyle.Top,ColumnCount=1,AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,Padding=new Padding(0,0,16,0)};
         rows.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));scroll.Controls.Add(rows);outer.Controls.Add(scroll,0,3);
         PsiReference[] shown=[];
-        void Add(Control c,int h){rows.RowStyles.Add(new RowStyle(SizeType.Absolute,h));rows.Controls.Add(c,0,rows.RowCount++);}
+        void Add(Control c,int h){rows.RowStyles.Add(new RowStyle(SizeType.Absolute,Equals(c.Tag,"direct-row")?Math.Max(h,120):h));rows.Controls.Add(c,0,rows.RowCount++);}
         void Note(string text,int height=52)=>Add(new Label{Text=text,ForeColor=Muted,Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft},height);
         void Render()
         {

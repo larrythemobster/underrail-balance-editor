@@ -103,6 +103,7 @@ internal static class Program
                         if(resetBytes!=null&&ProfileCodec.Decode(test.Panel,resetBytes).ContainsKey(("",test.Key)))
                             throw new InvalidDataException("Direct library reset did not serialize: "+test.Key);
                     }
+                    form.TestFeatLevelPreview();
                     var allFeatFields=BalanceReferences.Feats.SelectMany(BalanceReferences.Fields).ToArray();
                     var allCraftFields=BalanceReferences.Recipes.SelectMany(BalanceReferences.Fields).ToArray();
                     if(BalanceReferences.Recipes.Count(r=>r.samples.Length>0)!=118||allCraftFields.Count(f=>f.Field.Key.EndsWith(".output.quantity"))!=68)throw new InvalidDataException("Incomplete recipe samples/output controls.");

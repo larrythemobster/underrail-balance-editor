@@ -138,6 +138,29 @@ internal static class GamePreparation
             !Hash(Payload).Equals(File.ReadAllText(manifest).Trim(),StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("Installation payload integrity check failed.");
     }
+    // Update only the verified plugin in an already prepared, closed copy.
+    internal static bool UpdatePreparedPlugin(ProfileStore store)
+    {
+        store.ValidateTarget();store.EnsureClosed();ValidatePayload();
+        var destination=Safe(Path.Combine(store.Root,"BepInEx","plugins",PluginName));
+        return ReplacePlugin(Payload,destination,store.EnsureClosed);
+    }
+    internal static bool ReplacePlugin(string source,string destination,Action ensureClosed)
+    {
+        source=Safe(source);destination=Safe(destination);
+        if(Hash(destination)==Hash(source))return false;
+        var temporary=Safe(destination+"."+Guid.NewGuid().ToString("N")+".tmp");
+        var backup=Safe(destination+".previous");
+        try
+        {
+            File.Copy(source,temporary,false);
+            if(Hash(temporary)!=Hash(source))throw new IOException("Plugin copy verification failed.");
+            ensureClosed();
+            File.Replace(temporary,destination,backup);
+            return true;
+        }
+        finally{if(File.Exists(temporary))File.Delete(temporary);}
+    }
     internal static void ExtractLoader(string archive,string destination)
     {
         if(Hash(archive)!=LoaderHash)throw new InvalidDataException("The official loader download did not match its pinned checksum.");

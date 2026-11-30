@@ -16,7 +16,7 @@ internal sealed partial class EditorForm
         var rows=new TableLayoutPanel{Dock=DockStyle.Top,ColumnCount=1,AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,Padding=new Padding(0,0,16,0)};
         rows.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));scroll.Controls.Add(rows);outer.Controls.Add(scroll,0,3);
         MerchantReference[] shown=[];bool filling=false;
-        void Add(Control control,int height){rows.RowStyles.Add(new RowStyle(SizeType.Absolute,height));rows.Controls.Add(control,0,rows.RowCount++);}
+        void Add(Control control,int height){rows.RowStyles.Add(new RowStyle(SizeType.Absolute,Equals(control.Tag,"direct-row")?Math.Max(height,120):height));rows.Controls.Add(control,0,rows.RowCount++);}
         void Note(string text,int height=48)=>Add(new Label{Text=text,ForeColor=Muted,Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft},height);
         void Render()
         {

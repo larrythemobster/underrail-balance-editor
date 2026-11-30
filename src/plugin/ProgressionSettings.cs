@@ -40,7 +40,7 @@ namespace UnderrailBalance.Plugin
         {
             new Rule("startingAttributeCap", "Starting attribute limit", 10, 10, 12, "Only for new characters. The minimum stays at 3."),
             new Rule("startingSkillCap", "Starting limit per skill", 15, 15, 20, "Applies to points you allocate, not bonuses from other skills or gear."),
-            new Rule("skillCapGrowth", "Increase in skill limit per level", 5, 5, 8, "Added to the starting limit for each level after level 1.")
+            new Rule("skillCapGrowth", "Increase in skill limit per level", 5, 5, 10, "Added to the starting limit for each level after level 1.")
         };
 
         internal static Dictionary<string, int> Read(Stream stream)

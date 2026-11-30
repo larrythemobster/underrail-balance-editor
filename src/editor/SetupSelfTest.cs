@@ -51,6 +51,18 @@ internal static class SetupSelfTest
             Check(BitConverter.ToUInt16(launcher,pe+4)==0x014c&&(launcher[pe+22]&0x20)!=0,"Wrong launcher architecture or flags.");
             bool noOverwrite=false;try{GamePreparation.ExtractLoader(verifiedArchive,staged);}catch(IOException){noOverwrite=true;}
             Check(noOverwrite,"Existing loader unexpectedly overwritten.");
+            var oldPlugin=Path.Combine(staged,"old-plugin.dll");
+            var newPlugin=Path.Combine(root,"new-plugin.dll");
+            File.WriteAllText(oldPlugin,"old");File.WriteAllText(newPlugin,"new");
+            bool blocked=false;
+            try{GamePreparation.ReplacePlugin(newPlugin,oldPlugin,()=>throw new IOException("Game is running."));}
+            catch(IOException){blocked=true;}
+            Check(blocked&&File.ReadAllText(oldPlugin)=="old","Blocked update modified plugin.");
+            Check(GamePreparation.ReplacePlugin(newPlugin,oldPlugin,()=>{}),"Update did not run.");
+            Check(File.ReadAllText(oldPlugin)=="new"&&File.ReadAllText(oldPlugin+".previous")=="old","Update or backup contents differ.");
+            Check(!GamePreparation.ReplacePlugin(newPlugin,oldPlugin,()=>{}),"Identical plugin unnecessarily replaced.");
+            Check(File.ReadAllText(sentinel)=="unchanged","Update changed unrelated data.");
+
         }
         finally{Directory.Delete(root,true);}
     }

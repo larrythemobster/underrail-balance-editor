@@ -90,6 +90,8 @@ internal static class SelfTest
                 form.TestControl("gameplay","","fishingReelSeconds",null);
                 Check(!ProfileCodec.Decode(gameplay,form.TestCollect()[gameplay.FileName]).ContainsKey(("","fishingReelSeconds")),"Fishing timer reset");
                 form.TestControl("progression","","startingSkills",144);
+                form.TestControl("progression","","skillCapGrowth",10);
+                Check(ProfileCodec.Decode(progression,form.TestCollect()[progression.FileName])[("","skillCapGrowth")]=="10","Expanded skill growth roundtrip");
                 form.TestControl("progression","","featInterval",null);
                 var awards=ProfileCodec.Decode(progression,form.TestCollect()[progression.FileName]);
                 Check(awards[("","startingSkills")]=="144"&&!awards.ContainsKey(("","featInterval")),"Progression edit and reset");
