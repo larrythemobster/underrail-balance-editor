@@ -48,7 +48,7 @@ internal sealed partial class EditorForm : Form
         foreach(var weapon in Catalog.Panels.Where(p=>p.Sectioned))selections[weapon]=weapon.Selectors[0];
         side.RowStyles.Add(new RowStyle(SizeType.Percent,100));side.RowStyles.Add(new RowStyle(SizeType.Absolute,48));side.RowStyles.Add(new RowStyle(SizeType.Absolute,30));
         side.Controls.Add(summary,0,11);
-        side.Controls.Add(new Label{Text="Balance editor | 0.20 preview",ForeColor=Color.FromArgb(165,183,193),Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft},0,12);
+        side.Controls.Add(new Label{Text="Balance editor | 0.21 preview",ForeColor=Color.FromArgb(165,183,193),Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft},0,12);
         var main=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=1,RowCount=4,Padding=new Padding(22,14,22,12),Margin=new Padding(0)};
         main.RowStyles.Add(new RowStyle(SizeType.Absolute,82));main.RowStyles.Add(new RowStyle(SizeType.Absolute,36));main.RowStyles.Add(new RowStyle(SizeType.Percent,100));main.RowStyles.Add(new RowStyle(SizeType.Absolute,76));
         var toolbar=new FlowLayoutPanel{Dock=DockStyle.Fill,WrapContents=true,AutoScroll=true,Margin=new Padding(0)};
@@ -198,7 +198,7 @@ internal sealed partial class EditorForm : Form
         }
         finally{page.ResumeLayout();rendering=false;UpdateSummary();}
     }
-    private bool showProgressionLimits;
+    private bool showProgressionLimits=true;
 
     private void ShowProgression(PanelSpec spec)
     {
@@ -207,7 +207,7 @@ internal sealed partial class EditorForm : Form
         outer.RowStyles.Add(new RowStyle(SizeType.Absolute,60));
         outer.RowStyles.Add(new RowStyle(SizeType.Percent,100));
         outer.Controls.Add(new Label{Text=spec.Title,Font=new Font("Segoe UI Semibold",22),Dock=DockStyle.Fill},0,0);
-        outer.Controls.Add(new Label{Text="Changes apply at character creation or your next level-up. Resetting restores future awards, not points you already spent.",ForeColor=Muted,Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft},0,1);
+        outer.Controls.Add(new Label{Text="Changes apply at creation or level-up. Extreme values can leave points unspendable; use a backup save. Reset affects future awards.",ForeColor=Muted,Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft},0,1);
         var scroll=new Panel{Dock=DockStyle.Fill,AutoScroll=true,Margin=new Padding(0)};
         var rows=new TableLayoutPanel{Dock=DockStyle.Top,AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,ColumnCount=1,Margin=new Padding(0),Padding=new Padding(0,0,16,0)};
         rows.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
@@ -393,7 +393,7 @@ internal sealed partial class EditorForm : Form
         var f=direct.Field;var key=("",f.Key);
         bool has=values[spec].TryGetValue(key,out var raw);
         var row=new TableLayoutPanel{Dock=DockStyle.Fill,BackColor=Color.White,ColumnCount=2,RowCount=3,Tag="direct-row",Margin=new Padding(0,0,0,6),Padding=new Padding(12,7,12,7)};
-        row.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));row.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,196));
+        row.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));row.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,232));
         row.RowStyles.Add(new RowStyle(SizeType.Absolute,32));row.RowStyles.Add(new RowStyle(SizeType.Absolute,28));row.RowStyles.Add(new RowStyle(SizeType.Percent,100));
         row.Controls.Add(new Label{Text=f.Label,Font=new Font("Segoe UI Semibold",11),ForeColor=Ink,Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft},0,0);
         row.Controls.Add(new Label{Text="Original: "+direct.Reference,ForeColor=Muted,Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft},0,1);
@@ -405,7 +405,7 @@ internal sealed partial class EditorForm : Form
         decimal scale=direct.Decimals==2?100m:1m;
         var original=Math.Clamp(direct.Original,f.Min,f.Max)/scale;
         var number=new NumericUpDown{Tag=f.Key,Minimum=f.Min/scale,Maximum=f.Max/scale,DecimalPlaces=direct.Decimals,Increment=1m/scale,
-            Value=has?decimal.Parse(raw,System.Globalization.CultureInfo.InvariantCulture)/scale:original,Width=76,Enabled=has,Font=new Font("Segoe UI",11),Margin=new Padding(0,2,0,0)};
+            Value=has?decimal.Parse(raw,System.Globalization.CultureInfo.InvariantCulture)/scale:original,Width=128,Enabled=has,Font=new Font("Segoe UI",11),Margin=new Padding(0,2,0,0)};
         string Encoded() => (number.Value*scale).ToString("0",System.Globalization.CultureInfo.InvariantCulture);
         var reset=new Button{Text="Reset",AutoSize=true,MinimumSize=new Size(70,32),Enabled=has,Margin=new Padding(4,2,0,0),FlatStyle=FlatStyle.Standard};
         number.Visible=reset.Visible=direct.ShowOriginalValue||has;
@@ -422,7 +422,7 @@ internal sealed partial class EditorForm : Form
         };
         number.ValueChanged+=(s,e)=>{if(custom.Checked){values[spec][key]=Encoded();MarkDirty();changed?.Invoke();}};
         reset.Click+=(s,e)=>custom.Checked=false;
-        tips.SetToolTip(number,$"Allowed: {number.Minimum} to {number.Maximum} {direct.Unit}".TrimEnd());
+        tips.SetToolTip(number,(f.Max==int.MaxValue?"No editor cap beyond the game?s signed 32-bit integer range.":$"Allowed: {number.Minimum} to {number.Maximum} {direct.Unit}").TrimEnd());
         return row;
     }
     private bool Applicable(PanelSpec spec,string section,Field f)

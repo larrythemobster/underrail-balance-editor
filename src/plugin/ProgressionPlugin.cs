@@ -10,7 +10,7 @@ using HarmonyLib;
 
 namespace UnderrailBalance.Plugin
 {
-    [BepInPlugin("underrailbalance.progression", "Underrail Balance: Character Progression", "0.1.0")]
+    [BepInPlugin("underrailbalance.progression", "Underrail Balance: Character Progression", "0.2.0")]
     public sealed class ProgressionPlugin : BasePlugin
     {
         private static Dictionary<string, int> rules;
@@ -137,7 +137,7 @@ namespace UnderrailBalance.Plugin
             return code;
         }
 
-        private static int SkillAllocationCap(int level) => startingSkillCap + (level - 1) * skillCapGrowth;
+        private static int SkillAllocationCap(int level) => ProgressionSettings.SkillCap(startingSkillCap, skillCapGrowth, level);
 
         private static void ReplaceRead(List<CodeInstruction> code, string field, string rule)
         {

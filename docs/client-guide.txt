@@ -1,7 +1,7 @@
-UNDERRAIL BALANCE EDITOR - 0.20 PREVIEW
+UNDERRAIL BALANCE EDITOR - 0.21 PREVIEW
 =======================================
 
-UPDATING FROM 0.19
+UPDATING FROM 0.19 OR 0.20
 
 Close the game and old editor. Extract this ZIP into a NEW folder.
 Open the new editor and click Open prepared copy. Select your existing
@@ -56,7 +56,10 @@ WHAT YOU CAN CHANGE
 Character Progression
   Starting attribute, skill and feat points; level-up rewards; how
   often attributes, feats and specialization points are awarded; and
-  supported skill and starting attribute allocation limits.
+  supported skill and starting attribute allocation limits. Progression
+  values have no artificial balance caps; only numeric storage and
+  minimum-value constraints apply. Very high values may leave points
+  unspendable. Test on a backup save.
 
 Weapons
   Balance weapon groups or select an individual weapon or crafted model.

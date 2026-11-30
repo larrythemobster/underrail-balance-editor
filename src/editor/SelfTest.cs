@@ -90,8 +90,14 @@ internal static class SelfTest
                 form.TestControl("gameplay","","fishingReelSeconds",null);
                 Check(!ProfileCodec.Decode(gameplay,form.TestCollect()[gameplay.FileName]).ContainsKey(("","fishingReelSeconds")),"Fishing timer reset");
                 form.TestControl("progression","","startingSkills",144);
-                form.TestControl("progression","","skillCapGrowth",10);
-                Check(ProfileCodec.Decode(progression,form.TestCollect()[progression.FileName])[("","skillCapGrowth")]=="10","Expanded skill growth roundtrip");
+                form.TestControl("progression","","skillCapGrowth",int.MaxValue);
+                Check(ProfileCodec.Decode(progression,form.TestCollect()[progression.FileName])[("","skillCapGrowth")]==int.MaxValue.ToString(),"Uncapped skill growth roundtrip");
+                form.TestControl("progression","","skillCapGrowth",50);
+                form.TestControl("progression","","startingSkillCap",30);
+                Check(UnderrailBalance.Plugin.ProgressionSettings.SkillCap(30,50,4)==180,"High growth calculation");
+                Check(UnderrailBalance.Plugin.ProgressionSettings.SkillCap(30,int.MaxValue,30)==int.MaxValue,"Skill cap saturates");
+                Check(UnderrailBalance.Plugin.ProgressionSettings.SkillCap(int.MaxValue,int.MaxValue,30)==int.MaxValue,"Both limits saturate");
+                Check(UnderrailBalance.Plugin.ProgressionSettings.SkillCap(0,0,30)==0,"Zero cap calculation");
                 form.TestControl("progression","","featInterval",null);
                 var awards=ProfileCodec.Decode(progression,form.TestCollect()[progression.FileName]);
                 Check(awards[("","startingSkills")]=="144"&&!awards.ContainsKey(("","featInterval")),"Progression edit and reset");

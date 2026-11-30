@@ -20,27 +20,27 @@ namespace UnderrailBalance.Plugin
 
         internal static readonly Rule[] Creation =
         {
-            new Rule("startingAttributes", "Starting attribute points", 5, 0, 12, "Extra points above your starting attributes."),
-            new Rule("startingSkills", "Starting skill points", 120, 0, 200, "Skilled still adds 15 points if you select it."),
-            new Rule("startingFeats", "Starting feat selections", 2, 0, 3, "You must qualify for every feat you choose.")
+            new Rule("startingAttributes", "Starting attribute points", 5, 0, int.MaxValue, "Extra points above your starting attributes."),
+            new Rule("startingSkills", "Starting skill points", 120, 0, int.MaxValue - 15, "Skilled still adds 15 points if you select it."),
+            new Rule("startingFeats", "Starting feat selections", 2, 0, int.MaxValue, "You must qualify for every feat you choose.")
         };
 
         internal static readonly Rule[] Leveling =
         {
-            new Rule("levelAttributes", "Attribute points per award", 1, 0, 2, "Originally awarded at levels 4, 8, 12, 16, 20 and 24."),
-            new Rule("attributeInterval", "Levels between attribute awards", 4, 2, 24, "Awards stop before level 25, even with a custom interval."),
-            new Rule("levelSkills", "Skill points per level", 40, 0, 80, "Awarded from level 2. Skilled still adds 5 points."),
-            new Rule("levelFeats", "Feat selections per award", 1, 0, 2, "Originally awarded at even levels. Prerequisites still apply."),
-            new Rule("featInterval", "Levels between feat awards", 2, 2, 30, "The first award is at the interval you set."),
-            new Rule("levelSpecializations", "Specialization points per award", 1, 0, 2, "Requires Expedition. The first award is at level 16."),
-            new Rule("specializationInterval", "Levels between specialization awards", 1, 1, 15, "Count from level 16. Bonus points from feats are unchanged.")
+            new Rule("levelAttributes", "Attribute points per award", 1, 0, int.MaxValue, "Originally awarded at levels 4, 8, 12, 16, 20 and 24."),
+            new Rule("attributeInterval", "Levels between attribute awards", 4, 1, int.MaxValue, "Awards stop before level 25, even with a custom interval."),
+            new Rule("levelSkills", "Skill points per level", 40, 0, int.MaxValue - 5, "Awarded from level 2. Skilled still adds 5 points."),
+            new Rule("levelFeats", "Feat selections per award", 1, 0, int.MaxValue, "Originally awarded at even levels. Prerequisites still apply."),
+            new Rule("featInterval", "Levels between feat awards", 2, 1, int.MaxValue, "The first award is at the interval you set."),
+            new Rule("levelSpecializations", "Specialization points per award", 1, 0, int.MaxValue - 1, "Requires Expedition. The first award is at level 16."),
+            new Rule("specializationInterval", "Levels between specialization awards", 1, 1, int.MaxValue, "Count from level 16. Bonus points from feats are unchanged.")
         };
 
         internal static readonly Rule[] Limits =
         {
-            new Rule("startingAttributeCap", "Starting attribute limit", 10, 10, 12, "Only for new characters. The minimum stays at 3."),
-            new Rule("startingSkillCap", "Starting limit per skill", 15, 15, 20, "Applies to points you allocate, not bonuses from other skills or gear."),
-            new Rule("skillCapGrowth", "Increase in skill limit per level", 5, 5, 10, "Added to the starting limit for each level after level 1.")
+            new Rule("startingAttributeCap", "Starting attribute limit", 10, 3, int.MaxValue, "Only for new characters. The minimum stays at 3."),
+            new Rule("startingSkillCap", "Starting limit per skill", 15, 0, int.MaxValue, "Applies to points you allocate, not bonuses from other skills or gear."),
+            new Rule("skillCapGrowth", "Increase in skill limit per level", 5, 0, int.MaxValue, "Added to the starting limit for each level after level 1.")
         };
 
         internal static Dictionary<string, int> Read(Stream stream)
@@ -75,6 +75,13 @@ namespace UnderrailBalance.Plugin
                 if (!schema) throw new InvalidDataException("Missing character progression settings version.");
             }
             return values;
+        }
+
+        // Native base skills are stored as signed 32-bit integers. Saturate
+        // rather than letting a large growth value wrap into a negative cap.
+        internal static int SkillCap(int start, int growth, int level)
+        {
+            return (int)Math.Min(int.MaxValue, (long)start + Math.Max(0L, (long)level - 1) * growth);
         }
 
         private static Rule Find(string key)
