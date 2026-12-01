@@ -165,6 +165,17 @@ internal static class Program
                         var generatedReset=form.TestCollect()[items.FileName];
                         if(generatedReset!=null&&ProfileCodec.Decode(items,generatedReset).ContainsKey(("",key)))throw new InvalidDataException("Generated armor control reset failed.");
                     }
+                    foreach(string group in UnderrailBalance.Plugin.ItemSettings.GeneratedArmorGroups)
+                    foreach(string property in UnderrailBalance.Plugin.ItemSettings.ArmorTargetProperties)
+                    {
+                        if(!UnderrailBalance.Plugin.ItemSettings.TryArmorReference(group,property,out int baseline))continue;
+                        string key="generatedArmor."+group+"."+property;
+                        form.TestControl("items","generatedArmor."+group,key,baseline+1);
+                        if(ProfileCodec.Decode(items,form.TestCollect()[items.FileName])[("",key)]!=(baseline+1).ToString())throw new InvalidDataException("Q40 armor target roundtrip failed.");
+                        form.TestControl("items","generatedArmor."+group,key,null);
+                        var resetTarget=form.TestCollect()[items.FileName];
+                        if(resetTarget!=null&&ProfileCodec.Decode(items,resetTarget).ContainsKey(("",key)))throw new InvalidDataException("Q40 armor target reset failed.");
+                    }
                     var armor=ItemReferences.Items.SelectMany(i=>i.ArmorFields()).ToArray();
                     if(armor.Length==0)throw new InvalidDataException("Armor references missing.");
                     var armorMap=armor.ToDictionary(f=>("",f.Field.Key),f=>f.Original.ToString(System.Globalization.CultureInfo.InvariantCulture));

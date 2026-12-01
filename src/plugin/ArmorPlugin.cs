@@ -125,10 +125,10 @@ namespace UnderrailBalance.Plugin
             return ItemSettings.IsLibraryPath(key)&&key.StartsWith("armor\\",StringComparison.OrdinalIgnoreCase)?"item."+key+".":null;
         }
         private static bool Generated(string id)=>id!=null&&id.StartsWith("generatedArmor.",StringComparison.Ordinal);
-        private static int ScalePercent(string id,string property)
+        private static double ScaleFactor(string id,string target,string multiplier)
         {
             string group=id.Substring("generatedArmor.".Length,id.Length-"generatedArmor.".Length-1);
-            return ItemSettings.ResolveGeneratedArmorPercent(rules,group,property);
+            return ItemSettings.ResolveArmorFactor(rules,group,target,multiplier);
         }
         private static double ReadPenalty(object definition,object item)
         {
@@ -136,8 +136,8 @@ namespace UnderrailBalance.Plugin
             double native=(double)stats.Penalty.Invoke(definition,null);
             if(Generated(id))
             {
-                int percent=ScalePercent(id,"penaltyPercent");
-                return percent==100?native:Math.Min(1,native*percent/100);
+                double factor=ScaleFactor(id,"q40Penalty","penaltyPercent");
+                return factor==1?native:Math.Min(1,native*factor);
             }
             if(id!=null&&rules.TryGetValue(id+"armorPenalty",out int value))return value*.01;
             return native;
@@ -148,9 +148,7 @@ namespace UnderrailBalance.Plugin
             var id=Identity(definition,item);
             if(id==null||!(original is IList native))return original;
             bool generated=Generated(id);
-            int thresholdPercent=generated?ScalePercent(id,"thresholdPercent"):100;
-            int resistancePercent=generated?ScalePercent(id,"resistancePercent"):100;
-            if(generated&&thresholdPercent==100&&resistancePercent==100)return original;
+            // A Q40 target overrides the inherited multiplier for its damage type only.
             var list=(IList)Activator.CreateInstance(typeof(T));bool changed=false;
             foreach(var range in native)
             {
@@ -159,8 +157,10 @@ namespace UnderrailBalance.Plugin
                 double resistance=(double)stats.Resistance.Invoke(range,null);
                 if(generated)
                 {
-                    if(thresholdPercent!=100){threshold=(int)Math.Min(int.MaxValue,Math.Round(threshold*(double)thresholdPercent/100,MidpointRounding.AwayFromZero));changed=true;}
-                    if(resistancePercent!=100){resistance=Math.Min(1,resistance*resistancePercent/100);changed=true;}
+                    double thresholdFactor=ScaleFactor(id,"q40Threshold"+type,"thresholdPercent");
+                    double resistanceFactor=ScaleFactor(id,"q40Resistance"+type,"resistancePercent");
+                    if(thresholdFactor!=1){threshold=(int)Math.Min(int.MaxValue,Math.Round(threshold*thresholdFactor,MidpointRounding.AwayFromZero));changed=true;}
+                    if(resistanceFactor!=1){resistance=Math.Min(1,resistance*resistanceFactor);changed=true;}
                 }
                 else
                 {

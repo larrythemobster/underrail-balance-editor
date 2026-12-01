@@ -101,10 +101,69 @@ namespace UnderrailBalance.Plugin
             return values.TryGetValue("generatedArmor.all."+property,out value)?value:fallback;
         }
         internal static readonly string[] GeneratedArmorProperties={"resistancePercent","thresholdPercent","penaltyPercent"};
-        internal static bool GeneratedArmorKey(string key)
+        internal static bool GeneratedArmorKey(string key)=>GeneratedArmorKey(key,out _);
+        internal static bool GeneratedArmorKey(string key,out int max)
         {
+            max=0;
             var parts=key.Split('.');
-            return parts.Length==3&&parts[0]=="generatedArmor"&&Array.IndexOf(GeneratedArmorGroups,parts[1])>=0&&Array.IndexOf(GeneratedArmorProperties,parts[2])>=0;
+            if(parts.Length!=3||parts[0]!="generatedArmor"||Array.IndexOf(GeneratedArmorGroups,parts[1])<0)return false;
+            if(Array.IndexOf(GeneratedArmorProperties,parts[2])>=0){max=300;return true;}
+            if(TryArmorReference(parts[1],parts[2],out _))
+            {
+                max=parts[2].StartsWith("q40Threshold",StringComparison.Ordinal)?500:100;
+                return true;
+            }
+            return false;
+        }
+
+        // Measured unmodified quality-40 reference recipes, pinned Steam 1.3.1.2.
+        // These are sample-relative targets, not absolute values for every material.
+        internal static string ArmorReferenceName(string group)
+        {
+            switch(group)
+            {
+                case "leather":return "Rathound leather";
+                case "metal":return "Steel plates / sturdy vest";
+                case "tacticalVest":return "Sturdy vest / laminated fabric";
+                case "riotGear":return "Sturdy vest / laminated fabric";
+                case "greaves":return "Steel / soft foam";
+                case "boots":return "Rathound leather / soft foam / rubber soles";
+                case "metalHelmet":return "Steel / soft foam / visor";
+                case "balaclava":return "Black cloth";
+                default:return null;
+            }
+        }
+        internal static readonly string[] ArmorTargetProperties={
+            "q40ResistanceMechanical","q40ThresholdMechanical","q40ResistanceCold","q40ThresholdCold",
+            "q40ResistanceEnergy","q40ThresholdEnergy","q40ThresholdHeat","q40ThresholdAcid","q40Penalty"};
+        internal static bool TryArmorReference(string group,string property,out int value)
+        {
+            value=0;
+            // Order: mechanical resistance/threshold, cold R/T, energy R/T,
+            // heat threshold, acid threshold, penalty; percentages are whole points.
+            int[] sample;
+            switch(group)
+            {
+                case "leather":sample=new[]{20,5,8,2,0,0,0,0,10};break;
+                case "metal":sample=new[]{32,12,0,0,24,8,5,5,65};break;
+                case "tacticalVest":sample=new[]{18,5,0,0,0,0,0,0,10};break;
+                case "riotGear":sample=new[]{18,7,0,0,0,0,0,0,20};break;
+                case "greaves":sample=new[]{2,1,0,0,2,1,0,0,10};break;
+                case "boots":sample=new[]{2,1,1,0,0,0,0,0,2};break;
+                case "metalHelmet":sample=new[]{2,1,0,0,2,1,0,0,20};break;
+                case "balaclava":sample=new[]{0,0,10,0,0,0,0,0,0};break;
+                default:return false;
+            }
+            int i=Array.IndexOf(ArmorTargetProperties,property);
+            if(i<0||sample[i]<=0)return false;
+            value=sample[i];return true;
+        }
+        internal static double ResolveArmorFactor(Dictionary<string,int> values,string group,string targetProperty,string multiplierProperty)
+        {
+            if(values.TryGetValue("generatedArmor."+group+"."+targetProperty,out int target)&&
+                TryArmorReference(group,targetProperty,out int reference))
+                return (double)target/reference;
+            return ResolveGeneratedArmorPercent(values,group,multiplierProperty)/100d;
         }
         internal static Dictionary<string,int> ReadArmor(Stream stream)
         {
@@ -149,7 +208,7 @@ namespace UnderrailBalance.Plugin
                     var key=line.Substring(0,eq).Trim();
                     bool isPrice=PriceKey(key,out string path);
                     bool isArmor=ArmorKey(key,out _,out _,out int armorMax);
-                    if(GeneratedArmorKey(key)){isArmor=true;armorMax=300;}
+                    if(GeneratedArmorKey(key,out int generatedMax)){isArmor=true;armorMax=generatedMax;}
                     if(!isPrice&&!isArmor&&!WeightKey(key,out path))throw new InvalidDataException("Unrecognized item setting.");
                     int max=isArmor?armorMax:isPrice?MaximumPrice:MaximumWeight;
                     if(!int.TryParse(line.Substring(eq+1).Trim(),NumberStyles.None,CultureInfo.InvariantCulture,out int value)||value<0||value>max)

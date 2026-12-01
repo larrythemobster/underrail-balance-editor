@@ -83,8 +83,12 @@ Armor
   slot fields, which override the shared multiplier. Reset to inherit;
   explicitly setting 100% preserves the original value. Unrecognized
   generated appearances use the slot rules.
-  Generated material combinations do not have individual absolute
-  damage resistance or threshold editors.
+  Recognized armor families also have Quality 40 reference targets for
+  measured, nonzero sample stats. These replace the matching multiplier
+  with target / original reference. Other qualities and material
+  combinations retain their relative native stats. This is not an
+  individual absolute editor for every material combination. A missing
+  or zero sample stat cannot be given a target.
 
 Items
   Search other individual items and adjust weight and eligible base

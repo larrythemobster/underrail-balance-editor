@@ -66,6 +66,25 @@ internal sealed partial class EditorForm
                     if(inherited!=100)detail+=" Inherited when reset: "+inherited+"%.";
                     Add(DirectRow(spec,new DirectField(new Field("generatedArmor."+group+"."+property,label,0,300,detail),inherited,"100% (native)","%")),86);
                 }
+                var referenceName=ItemSettings.ArmorReferenceName(group);
+                if(referenceName!=null)
+                {
+                    Text("Quality 40 reference targets",38,true);
+                    Text("Reference recipe: "+referenceName+". Enter desired stats for this sample; other qualities and materials scale relative to their native values. A target overrides the matching multiplier. Reset to inherit.",80);
+                    foreach(string property in ItemSettings.ArmorTargetProperties)
+                    {
+                        if(!ItemSettings.TryArmorReference(group,property,out int original))continue;
+                        string key="generatedArmor."+group+"."+property;
+                        ItemSettings.GeneratedArmorKey(key,out int max);
+                        bool threshold=property.StartsWith("q40Threshold",StringComparison.Ordinal);
+                        string label=property=="q40Penalty"?"Armor penalty":threshold?property.Substring("q40Threshold".Length)+" threshold":property.Substring("q40Resistance".Length)+" resistance";
+                        string unit=threshold?"":"%";
+                        string multiplier=property=="q40Penalty"?"penaltyPercent":threshold?"thresholdPercent":"resistancePercent";
+                        var allValues=values[spec].Where(p=>ItemSettings.GeneratedArmorKey(p.Key.Item2)).ToDictionary(p=>p.Key.Item2,p=>int.Parse(p.Value,CultureInfo.InvariantCulture),StringComparer.OrdinalIgnoreCase);
+                        int inherited=(int)Math.Min(max,Math.Round(original*ItemSettings.ResolveGeneratedArmorPercent(allValues,group,multiplier)/100d,MidpointRounding.AwayFromZero));
+                        Add(DirectRow(spec,new DirectField(new Field(key,label+" at reference Q40",0,max,"Sample-relative base value. Reset uses the "+multiplier.Replace("Percent","").ToLowerInvariant()+" multiplier; absent damage types stay absent."),inherited,original+unit,unit)),120);
+                    }
+                }
                 scroll.AutoScrollPosition=Point.Empty;
                 return;
             }

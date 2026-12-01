@@ -47,7 +47,29 @@ namespace WeaponModFixture
             Invalid("generatedArmor.leather.resistancePercent=-1");
             Invalid("generatedArmor.leather.damage=1");
             Invalid("generatedArmor.leather.resistancePercent=125\ngeneratedArmor.leather.resistancePercent=150");
-            Console.WriteLine("Generated armor family classification and profile precedence passed.");
+            var q40=ItemSettings.ReadArmor(new MemoryStream(Encoding.UTF8.GetBytes(settings+"generatedArmor.leather.q40ResistanceMechanical=30\ngeneratedArmor.leather.q40ThresholdMechanical=10\ngeneratedArmor.leather.q40Penalty=0\n")));
+            Check(ItemSettings.ResolveArmorFactor(q40,"leather","q40ResistanceMechanical","resistancePercent")==1.5,"Absolute target overrides multiplier");
+            Check(ItemSettings.ResolveArmorFactor(q40,"leather","q40ThresholdMechanical","thresholdPercent")==2,"Absolute threshold overrides zero multiplier");
+            Check(ItemSettings.ResolveArmorFactor(q40,"leather","q40Penalty","penaltyPercent")==0,"Explicit zero target");
+            Check(ItemSettings.ResolveArmorFactor(q40,"leather","q40ResistanceCold","resistancePercent")==2,"Other damage types still inherit");
+            q40.Remove("generatedArmor.leather.q40ResistanceMechanical");
+            Check(ItemSettings.ResolveArmorFactor(q40,"leather","q40ResistanceMechanical","resistancePercent")==2,"Target reset restores multiplier");
+            Invalid("generatedArmor.body.q40ResistanceMechanical=30");
+            Invalid("generatedArmor.balaclava.q40ThresholdCold=5");
+            Invalid("generatedArmor.tabi.q40Penalty=5");
+            Invalid("generatedArmor.leather.q40ResistanceMechanical=101");
+            Invalid("generatedArmor.leather.q40ThresholdMechanical=501");
+            Invalid("generatedArmor.leather.q40Penalty=-1");
+            int count=0;
+            foreach(var group in ItemSettings.GeneratedArmorGroups)
+            foreach(var property in ItemSettings.ArmorTargetProperties)
+            {
+                if(!ItemSettings.TryArmorReference(group,property,out int reference))continue;
+                Check(ItemSettings.GeneratedArmorKey("generatedArmor."+group+"."+property,out int max)&&reference>0&&reference<=max,"Valid Q40 reference");
+                count++;
+            }
+            Check(count==33,"Q40 reference count: "+count);
+            Console.WriteLine("Generated armor family classification, Q40 targets and profile precedence passed.");
         }
     }
 }
