@@ -19,7 +19,8 @@ internal sealed partial class EditorForm : Form
     private Dictionary<string,byte[]> loaded;
     private PanelSpec current=Catalog.Panels.Single(p=>p.Id=="progression");
     private bool loading,dirty,rendering;
-    private bool advanced;
+    private bool advanced,armorView;
+    private Button armorNav;
     private readonly Dictionary<string,string> librarySelection=new();
     private readonly HashSet<string> forceEmpty=new();
     internal EditorForm()
@@ -30,25 +31,26 @@ internal sealed partial class EditorForm : Form
         BackColor=Paper;ForeColor=Ink;
         var root=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=2,RowCount=1,Margin=new Padding(0),Padding=new Padding(0)};
         root.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,228));root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
-        var side=new TableLayoutPanel{Dock=DockStyle.Fill,BackColor=Navy,Padding=new Padding(16,18,16,16),ColumnCount=1,RowCount=13,Margin=new Padding(0)};
+        var side=new TableLayoutPanel{Dock=DockStyle.Fill,BackColor=Navy,Padding=new Padding(16,18,16,16),ColumnCount=1,RowCount=14,Margin=new Padding(0)};
         side.RowStyles.Add(new RowStyle(SizeType.Absolute,68));
         var brand=new Label{Text="UNDERRAIL\nBalance Editor",Font=new Font("Segoe UI Semibold",17),ForeColor=Color.White,Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft};
         side.Controls.Add(brand,0,0);
-        var pages=new[]{"progression","firearms","items","crafting","economy","loot","feats","psi","gameplay"};
+        var pages=new[]{"progression","firearms","armor","items","crafting","economy","loot","feats","psi","gameplay"};
         for(int i=0;i<pages.Length;i++)
         {
-            var spec=Catalog.Panels.Single(p=>p.Id==pages[i]);
+            bool armor=pages[i]=="armor";
+            var spec=Catalog.Panels.Single(p=>p.Id==(armor?"items":pages[i]));
             side.RowStyles.Add(new RowStyle(SizeType.Absolute,40));
-            var b=new Button{Text=spec.Id switch{"firearms"=>"Weapons","loot"=>"Loot",_=>spec.Title},FlatStyle=FlatStyle.Flat,Dock=DockStyle.Fill,ForeColor=Color.White,BackColor=Navy,TextAlign=ContentAlignment.MiddleLeft,Padding=new Padding(12,0,0,0),Margin=new Padding(0,3,0,3),Cursor=Cursors.Hand};
+            var b=new Button{Text=armor?"Armor":spec.Id switch{"firearms"=>"Weapons","loot"=>"Loot",_=>spec.Title},FlatStyle=FlatStyle.Flat,Dock=DockStyle.Fill,ForeColor=Color.White,BackColor=Navy,TextAlign=ContentAlignment.MiddleLeft,Padding=new Padding(12,0,0,0),Margin=new Padding(0,3,0,3),Cursor=Cursors.Hand};
             b.FlatAppearance.BorderSize=0;b.FlatAppearance.MouseOverBackColor=Color.FromArgb(46,62,76);
-            b.Click+=(s,e)=>ShowPage(spec.Sectioned&&current.Sectioned?current:spec);nav.Add(spec,b);side.Controls.Add(b,0,i+1);
+            b.Click+=(s,e)=>{armorView=armor;ShowPage(spec.Sectioned&&current.Sectioned?current:spec);};if(armor)armorNav=b;else nav.Add(spec,b);side.Controls.Add(b,0,i+1);
         }
         var melee=Catalog.Panels.Single(p=>p.Id=="melee");
         nav.Add(melee,nav[Catalog.Panels.Single(p=>p.Id=="firearms")]);
         foreach(var weapon in Catalog.Panels.Where(p=>p.Sectioned))selections[weapon]=weapon.Selectors[0];
         side.RowStyles.Add(new RowStyle(SizeType.Percent,100));side.RowStyles.Add(new RowStyle(SizeType.Absolute,48));side.RowStyles.Add(new RowStyle(SizeType.Absolute,30));
-        side.Controls.Add(summary,0,11);
-        side.Controls.Add(new Label{Text="Balance editor | 0.21 preview",ForeColor=Color.FromArgb(165,183,193),Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft},0,12);
+        side.Controls.Add(summary,0,12);
+        side.Controls.Add(new Label{Text="Balance editor | 0.22 preview",ForeColor=Color.FromArgb(165,183,193),Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft},0,13);
         var main=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=1,RowCount=4,Padding=new Padding(22,14,22,12),Margin=new Padding(0)};
         main.RowStyles.Add(new RowStyle(SizeType.Absolute,82));main.RowStyles.Add(new RowStyle(SizeType.Absolute,36));main.RowStyles.Add(new RowStyle(SizeType.Percent,100));main.RowStyles.Add(new RowStyle(SizeType.Absolute,76));
         var toolbar=new FlowLayoutPanel{Dock=DockStyle.Fill,WrapContents=true,AutoScroll=true,Margin=new Padding(0)};
@@ -90,10 +92,11 @@ internal sealed partial class EditorForm : Form
     private void UpdateSummary()=>summary.Text=store==null?"No game selected":values.Values.Sum(v=>v.Count)+" customized settings\n"+(dirty?"Unsaved changes":"Settings saved");
     private void ShowPage(PanelSpec spec)
     {
-        current=spec;rendering=true;page.SuspendLayout();
+        current=spec;if(spec.Id!="items")armorView=false;rendering=true;page.SuspendLayout();
         try
         {
-            foreach(var b in nav)b.Value.BackColor=b.Key==spec||(spec.Sectioned&&b.Key.Sectioned)?Accent:Navy;
+            foreach(var b in nav)b.Value.BackColor=(b.Key==spec&&!armorView)||(spec.Sectioned&&b.Key.Sectioned)?Accent:Navy;
+            armorNav.BackColor=armorView?Accent:Navy;
             foreach(Control child in page.Controls.Cast<Control>().ToArray()){page.Controls.Remove(child);child.Dispose();}
             if(spec.Id=="progression"){ShowProgression(spec);return;}
             if(spec.Id=="gameplay"){ShowGameplay(spec);return;}
@@ -181,7 +184,7 @@ internal sealed partial class EditorForm : Form
                     if(weapon.SelectedIndex<0)return;
                     var selected=shown[weapon.SelectedIndex];spec=selected.Panel;current=spec;selections[spec]=selected.Section;
                     help.Text=selected.Section.StartsWith("category:")?"Changes apply to every weapon in this group unless an individual override is set.":
-                        (selected.Section.StartsWith("variant:")||selected.Section.StartsWith("crafted:"))?"Q40 is an example. Model rules also match generated shop/loot weapons. Use the multiplier to keep quality scaling, or fixed damage to replace it.":
+                        (selected.Section.StartsWith("variant:")||selected.Section.StartsWith("crafted:"))?"Q40 is an example. Model rules also match generated shop/loot weapons. Entered damage is the Q40 baseline; native quality and component differences still scale it.":
                         selected.Section.StartsWith("weapon:")?(WeaponReferences.Find(selected.Section) is WeaponReference w?Friendly.Name("subtype:"+w.subtype)+" | ":"")+"Changes apply only to this weapon. Original stats are shown below.":
                         "Previously customized broad rule. Clear its overrides to return to group defaults.";
                     RenderCards();
@@ -493,7 +496,7 @@ internal sealed partial class EditorForm : Form
         catch(Exception e){status.Text="Operation failed: "+e.Message;MessageBox.Show(this,e.Message,"Underrail Balance Editor",MessageBoxButtons.OK,MessageBoxIcon.Error);}
     }
     private bool Discard()=>MessageBox.Show(this,"Discard unsaved changes?","Unsaved changes",MessageBoxButtons.YesNo,MessageBoxIcon.Warning)==DialogResult.Yes;
-    private void SetEnabled(bool enabled){page.Enabled=enabled;foreach(var b in nav.Values)b.Enabled=enabled;foreach(var b in targetButtons)b.Enabled=enabled;}
+    private void SetEnabled(bool enabled){page.Enabled=enabled;armorNav.Enabled=enabled;foreach(var b in nav.Values)b.Enabled=enabled;foreach(var b in targetButtons)b.Enabled=enabled;}
     private void UpdateTitle()=>Text="Underrail Balance Editor"+(dirty?" *":"");
     private void OpenTarget()
     {
@@ -589,8 +592,15 @@ internal sealed partial class EditorForm : Form
     private void ResetTab()
     {
         var spec=current;
-        if(MessageBox.Show(this,"Restore all "+nav[spec].Text+" settings to the original game defaults? Save changes to apply.","Reset this page",MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes)return;
-        foreach(var reset in spec.Sectioned?Catalog.Panels.Where(p=>p.Sectioned):new[]{spec}){if(LegacyActive(reset.Id))forceEmpty.Add(reset.Id);values[reset].Clear();}MarkDirty();ShowPage(spec);
+        if(MessageBox.Show(this,"Restore all "+(armorView?"Armor":nav[spec].Text)+" settings to the original game defaults? Save changes to apply.","Reset this page",MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes)return;
+        if(spec.Id=="items")
+          {
+              // Armor and Items share one profile; page reset must not erase the other view.
+              var keys=values[spec].Keys.Where(k=>IsArmorItemSetting(k.Key)==armorView).ToArray();
+              foreach(var key in keys)values[spec].Remove(key);
+          }
+          else foreach(var reset in spec.Sectioned?Catalog.Panels.Where(p=>p.Sectioned):new[]{spec}){if(LegacyActive(reset.Id))forceEmpty.Add(reset.Id);values[reset].Clear();}
+          MarkDirty();ShowPage(spec);
     }    private void Restore()
     {
         if(dirty&&!Discard())return;
@@ -639,7 +649,7 @@ internal sealed partial class EditorForm : Form
         var spec=Catalog.Panels.Single(p=>p.Id==id);
         if(spec.Sectioned)selections[spec]=section;
         else if(id=="crafting"||id=="feats"||id=="economy")librarySelection[id]=section==""?"global":section;
-        else if(id is "items" or "loot" or "psi")librarySelection[id]=section;
+        else if(id is "items" or "loot" or "psi"){if(id=="items")armorView=ItemReferences.Items.Any(i=>i.key==section&&i.armor!=null);librarySelection[armorView&&id=="items"?"armor":id]=section;}
         if(id=="progression"&&ProgressionSettings.Limits.Any(r=>r.Key==key))showProgressionLimits=true;
         advanced=true;ShowPage(spec);
         var controls=Children(page).ToArray();
@@ -678,7 +688,8 @@ internal sealed partial class EditorForm : Form
     }
     internal void TestPagePreview(string id,string prefix)
     {
-        ShowPage(Catalog.Panels.Single(p=>p.Id==id));
+        armorView=id=="armor";
+        ShowPage(Catalog.Panels.Single(p=>p.Id==(armorView?"items":id)));
         Show();
         foreach(var size in new[]{MinimumSize,new Size(1210,850)})
         {

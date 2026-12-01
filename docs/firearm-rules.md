@@ -476,3 +476,23 @@ Verified exact named and crafted tooltip ranges, actual normal
 melee hit calculations for Balor's Hammer, fixed-roll normal
 ranged calculations for 5mm Hawker, Phase Gun and XAL-001. Unrelated
 weapons and underlying native definitions remained unchanged.
+
+
+## Quality-relative individual bounds (0.12.0)
+
+Existing schema-1 generated-model damageMin/damageMax settings retain their
+entered values but are interpreted as targets at the local vanilla Q40
+reference. At read time each native damage bound is independently multiplied
+by target/reference, rounded to nearest with midpoint away from zero.
+A zero reference uses a native delta instead of division by zero.
+Predefined named definitions retain exact overrides. Unset bounds retain
+native/inherited behavior; ordered results and damage types are preserved.
+
+The production plugin binds only configured crafted selectors to the
+original locally generated weapon catalog and rejects missing or invalid
+references rather than silently falling back to fixed damage. Profiles and
+game definitions are not rewritten. The original catalog is not distributed.
+
+Synthetic fixture covers legacy-profile loading, matching models, separate
+bound scaling, missing references and unchanged native stored damage.
+Native multi-quality verification remains required before customer release.

@@ -135,7 +135,7 @@ namespace UnderrailBalance.Plugin
                 object item=original[0];int lo=(int)patch.lower.Invoke(item,null),hi=(int)patch.upper.Invoke(item,null);
                 if(lo<0||hi<lo)return original;
                 int p=rule.DamagePercent??100;
-                int low=rule.DamageMin??Scale(lo,p), high=rule.DamageMax??Scale(hi,p);
+                int low=rule.DamageMin.HasValue?PistolSettings.ScaleBound(lo,rule.DamageMin.Value,rule.ReferenceMin):Scale(lo,p), high=rule.DamageMax.HasValue?PistolSettings.ScaleBound(hi,rule.DamageMax.Value,rule.ReferenceMax):Scale(hi,p);
                 if(low>high){if(rule.DamageMax.HasValue)low=high;else high=low;}
                 var exact=new List<T>(original);
                 exact[0]=(T)patch.range.Invoke(new[]{patch.kind.Invoke(item,null),(object)low,high});

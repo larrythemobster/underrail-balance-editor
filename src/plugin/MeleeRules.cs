@@ -80,6 +80,12 @@ namespace UnderrailBalance.Plugin
             foreach(var family in Families.Values)if(Array.IndexOf(family,subtype.ToString())>=0 && sections.TryGetValue(NamedSelector.Key(id,visual),out var rule))return PistolSettings.Merge(rule,fallback);
             return fallback;
         }
+#if !NET10_0_OR_GREATER
+        internal void BindDamageReferences(string catalogPath)
+        {
+            CraftedDamageReferences.Bind(sections,catalogPath);
+        }
+#endif
         internal Dictionary<object,PistolSettings> Bind(Type enumType)
         {
             var result=new Dictionary<object,PistolSettings>();

@@ -56,6 +56,11 @@ internal static class SelfTest
                 bool rejected=false;try{ProfileCodec.Encode(panel,values);}catch(InvalidDataException){rejected=true;}
                 Check(rejected,"Range rejected "+panel.Id);
             }
+            Check(UnderrailBalance.Plugin.PistolSettings.ScaleBound(11,8,11)==8,"Q40 lower bound");
+            Check(UnderrailBalance.Plugin.PistolSettings.ScaleBound(22,8,11)==16,"Higher quality lower bound");
+            Check(UnderrailBalance.Plugin.PistolSettings.ScaleBound(10,20,19)==11,"Lower quality upper bound");
+            Check(UnderrailBalance.Plugin.PistolSettings.ScaleBound(22,8,null)==8,"Predefined fixed bound");
+            Check(UnderrailBalance.Plugin.PistolSettings.ScaleBound(3,8,0)==11,"Zero reference delta");
             var exported=ProfileBundle.Encode(changed);
             var bundle=ProfileBundle.Decode(exported);
             foreach(var pair in changed)Check(ProfileStore.Equal(bundle[pair.Key],pair.Value),"Preset roundtrip "+pair.Key);

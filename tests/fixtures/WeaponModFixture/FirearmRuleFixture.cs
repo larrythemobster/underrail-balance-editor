@@ -84,6 +84,24 @@ namespace WeaponModFixture
             Check(ReferenceEquals(baseRule,exact.ResolveModel(FirearmSubtype.Pistol_5,"Weapons.2","example",baseRule)),"Named visual isolation");
             Invalid(header+"[variant:Hawker@Pistol_44]\nbaseAttackAp=7");
             Invalid(header+"[weapon:bad/id@Weapons.1]\nbaseAttackAp=7");
+            var catalog=Path.GetTempFileName();
+            try
+            {
+                File.WriteAllText(catalog,@"{""ok"":true,""suite"":""catalog"",""build"":""c76248ff1082ce852fbcec25349cd2e15a80696bcee3f1b7e1d74bb19daa8a7c"",""results"":[{""model"":""Hawker"",""subtype"":""Pistol_5"",""visual"":""pistol.1.1"",""damage"":""11-19 Mechanical""},{""model"":""additional"",""subtype"":""Crossbow"",""visual"":""crossbow.1"",""damage"":""20-30 Mechanical""}]}");
+                var scalable=Parse(header+"[category:pistol]\ndamagePercent=200\n[variant:Hawker@Pistol_5]\ndamageMin=8\ndamageMax=20\n[weapon:example@Weapons.1]\ndamageMin=5\ndamageMax=9\n[crafted:Crossbow@crossbow.1]\ndamageMax=40");
+                scalable.BindDamageReferences(catalog);
+                var native=scalable.ResolveModel(FirearmSubtype.Pistol_5,"pistol.1.1.el",null,new PistolSettings(200,12));
+                Check(native.DamageMin==8&&native.DamageMax==20&&native.ReferenceMin==11&&native.ReferenceMax==19&&native.BaseAttackAp==12,"Legacy direct profile retains values and inherits AP");
+                Check(PistolSettings.ScaleBound(11,8,native.ReferenceMin)==8&&PistolSettings.ScaleBound(19,20,native.ReferenceMax)==20,"Q40 targets");
+                Check(PistolSettings.ScaleBound(22,8,native.ReferenceMin)==16&&PistolSettings.ScaleBound(38,20,native.ReferenceMax)==40,"Q80 scaling");
+                var named=scalable.ResolveModel(FirearmSubtype.Pistol_5,"Weapons.1","example",null);
+                Check(named.ReferenceMin==null&&named.DamageMin==5,"Named weapon retains exact override");
+                var additional=scalable.ResolveModel("Crossbow","crossbow.1",null,null);
+                Check(additional.ReferenceMax==30&&additional.DamageMax==40,"Additional crafted reference");
+                bool refused=false;try{Parse(header+"[variant:Hawker@Pistol_762]\ndamageMin=7").BindDamageReferences(catalog);}catch(InvalidDataException){refused=true;}
+                Check(refused,"Missing reference refused instead of silently flattening quality");
+            }
+            finally{File.Delete(catalog);}
             Console.WriteLine("FirearmRuleFixture passed");
         }
     }

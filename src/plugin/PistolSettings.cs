@@ -7,12 +7,12 @@ namespace UnderrailBalance.Plugin
     // Independent opt-in experimental profile; existing schema 2 weapon profiles stay unchanged.
     internal sealed class PistolSettings
     {
-        internal readonly int? DamagePercent, DamageMin, DamageMax;
+        internal readonly int? DamagePercent, DamageMin, DamageMax, ReferenceMin, ReferenceMax;
         internal readonly int? BaseAttackAp, CriticalChance, CriticalBonus, PrecisionBonus, OptimalRangePercent, BurstPrecision, ExtraBurstRounds, ReloadCostPercent;
 
-        internal PistolSettings(int? damagePercent, int? baseAttackAp, int? criticalChance = null, int? criticalBonus = null, int? precisionBonus = null, int? optimalRangePercent = null, int? burstPrecision = null, int? extraBurstRounds = null, int? reloadCostPercent = null, int? damageMin = null, int? damageMax = null)
+        internal PistolSettings(int? damagePercent, int? baseAttackAp, int? criticalChance = null, int? criticalBonus = null, int? precisionBonus = null, int? optimalRangePercent = null, int? burstPrecision = null, int? extraBurstRounds = null, int? reloadCostPercent = null, int? damageMin = null, int? damageMax = null, int? referenceMin = null, int? referenceMax = null)
         {
-            DamagePercent = damagePercent; DamageMin=damageMin; DamageMax=damageMax;
+            DamagePercent = damagePercent; DamageMin=damageMin; DamageMax=damageMax; ReferenceMin=referenceMin; ReferenceMax=referenceMax;
             BaseAttackAp = baseAttackAp; CriticalChance = criticalChance; CriticalBonus = criticalBonus; PrecisionBonus = precisionBonus; OptimalRangePercent = optimalRangePercent; BurstPrecision = burstPrecision; ExtraBurstRounds = extraBurstRounds; ReloadCostPercent = reloadCostPercent;
         }
 
@@ -21,7 +21,16 @@ namespace UnderrailBalance.Plugin
         internal static PistolSettings Merge(PistolSettings specific, PistolSettings common) =>
             new PistolSettings(specific?.DamagePercent ?? common?.DamagePercent, specific?.BaseAttackAp ?? common?.BaseAttackAp,
                 specific?.CriticalChance ?? common?.CriticalChance, specific?.CriticalBonus ?? common?.CriticalBonus,
-                specific?.PrecisionBonus ?? common?.PrecisionBonus, specific?.OptimalRangePercent ?? common?.OptimalRangePercent, specific?.BurstPrecision ?? common?.BurstPrecision, specific?.ExtraBurstRounds ?? common?.ExtraBurstRounds, specific?.ReloadCostPercent ?? common?.ReloadCostPercent, specific?.DamageMin ?? common?.DamageMin, specific?.DamageMax ?? common?.DamageMax);
+                specific?.PrecisionBonus ?? common?.PrecisionBonus, specific?.OptimalRangePercent ?? common?.OptimalRangePercent, specific?.BurstPrecision ?? common?.BurstPrecision, specific?.ExtraBurstRounds ?? common?.ExtraBurstRounds, specific?.ReloadCostPercent ?? common?.ReloadCostPercent, specific?.DamageMin ?? common?.DamageMin, specific?.DamageMax ?? common?.DamageMax, specific?.DamageMin.HasValue==true?specific.ReferenceMin:common?.ReferenceMin, specific?.DamageMax.HasValue==true?specific.ReferenceMax:common?.ReferenceMax);
+        internal PistolSettings WithReference(int min,int max) =>
+            new PistolSettings(DamagePercent,BaseAttackAp,CriticalChance,CriticalBonus,PrecisionBonus,OptimalRangePercent,BurstPrecision,ExtraBurstRounds,ReloadCostPercent,DamageMin,DamageMax,min,max);
+        internal static int ScaleBound(int native,int target,int? reference)
+        {
+            if(!reference.HasValue)return target;
+            // Zero reference has no meaningful ratio; preserve the native delta.
+            double value=reference.Value==0?(double)native+target:native*(double)target/reference.Value;
+            return (int)Math.Min(int.MaxValue,Math.Max(0,Math.Round(value,MidpointRounding.AwayFromZero)));
+        }
         internal static PistolSettings Read(Stream stream)
         {
             if (stream.Length > 1024) throw new InvalidDataException("Pistol profile exceeds 1024 bytes.");

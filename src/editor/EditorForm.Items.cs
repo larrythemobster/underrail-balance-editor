@@ -4,6 +4,7 @@ namespace UnderrailBalance.Editor;
 
 internal sealed partial class EditorForm
 {
+    private static bool IsArmorItemSetting(string key)=>ItemReferences.Items.Any(i=>i.armor!=null&&key.StartsWith("item."+i.key+".",StringComparison.Ordinal));
     private void ShowItems(PanelSpec spec)
     {
         var outer=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=1,RowCount=4,Margin=new Padding(0)};
@@ -11,8 +12,8 @@ internal sealed partial class EditorForm
         outer.RowStyles.Add(new RowStyle(SizeType.Absolute,46));
         outer.RowStyles.Add(new RowStyle(SizeType.Absolute,42));
         outer.RowStyles.Add(new RowStyle(SizeType.Percent,100));
-        outer.Controls.Add(new Label{Text=spec.Title,Font=new Font("Segoe UI Semibold",22),ForeColor=Ink,Dock=DockStyle.Fill},0,0);
-        outer.Controls.Add(new Label{Text="Choose an item to change its weight, base value and supported equipment properties.",ForeColor=Muted,Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft},0,1);
+        outer.Controls.Add(new Label{Text=armorView?"Armor":spec.Title,Font=new Font("Segoe UI Semibold",22),ForeColor=Ink,Dock=DockStyle.Fill},0,0);
+        outer.Controls.Add(new Label{Text=armorView?"Choose predefined armor to change its damage resistances, thresholds, penalty, weight and value. Generated armor is not yet supported.":"Choose an item to change its weight and base value. Armor with combat statistics has its own page.",ForeColor=Muted,Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft},0,1);
         var controls=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=3,RowCount=1,Margin=new Padding(0)};
         controls.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,98));
         controls.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,42));
@@ -25,7 +26,9 @@ internal sealed partial class EditorForm
         var details=new TableLayoutPanel{Dock=DockStyle.Top,AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,ColumnCount=1,Margin=new Padding(0),Padding=new Padding(0,0,16,0)};
         details.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
         scroll.Controls.Add(details);outer.Controls.Add(scroll,0,3);page.Controls.Add(outer);page.Enabled=store!=null;
-        var duplicateNames=ItemReferences.Items.GroupBy(i=>i.name,StringComparer.CurrentCultureIgnoreCase).Where(g=>g.Count()>1).Select(g=>g.Key).ToHashSet(StringComparer.CurrentCultureIgnoreCase);
+        var pool=ItemReferences.Items.Where(i=>(i.armor!=null)==armorView).ToArray();
+        string view=armorView?"armor":spec.Id;
+        var duplicateNames=pool.GroupBy(i=>i.name,StringComparer.CurrentCultureIgnoreCase).Where(g=>g.Count()>1).Select(g=>g.Key).ToHashSet(StringComparer.CurrentCultureIgnoreCase);
         ItemReference[] visible=[];
         bool filling=false;
         void Add(Control control,int height)
@@ -46,13 +49,13 @@ internal sealed partial class EditorForm
                 return;
             }
             if(list.SelectedIndex<0){Text("No matching items. Try another search.",42);return;}
-            var item=visible[list.SelectedIndex];librarySelection[spec.Id]=item.key;
+            var item=visible[list.SelectedIndex];librarySelection[view]=item.key;
             Text(item.name,37,true);
             Text(item.Category,28);
             Add(DirectRow(spec,item.WeightField),86);
             if(item.PriceEditable)Add(DirectRow(spec,item.PriceField),86);
             var armor=item.ArmorFields().ToArray();
-            if(armor.Length>0){Text("Armor",38,true);foreach(var field in armor)Add(DirectRow(spec,field),86);}
+            if(armor.Length>0){Text("Armor combat stats",38,true);foreach(var field in armor)Add(DirectRow(spec,field),86);}
             Text("Original game statistics",38,true);
             if(!item.PriceEditable&&item.baseValue is double basePrice)Text("Base item value: "+basePrice.ToString("0.##",CultureInfo.CurrentCulture),27);
             if(item.baseValue!=item.value)Text("Value per item: "+item.value.ToString("N0",CultureInfo.CurrentCulture),27);
@@ -64,8 +67,8 @@ internal sealed partial class EditorForm
         void Fill()
         {
             var query=search.Text.Trim();
-            visible=ItemReferences.Items.Where(i=>i.name.Contains(query,StringComparison.CurrentCultureIgnoreCase)||i.Category.Contains(query,StringComparison.CurrentCultureIgnoreCase)).ToArray();
-            var prior=librarySelection.GetValueOrDefault(spec.Id);
+            visible=pool.Where(i=>i.name.Contains(query,StringComparison.CurrentCultureIgnoreCase)||i.Category.Contains(query,StringComparison.CurrentCultureIgnoreCase)).ToArray();
+            var prior=librarySelection.GetValueOrDefault(view);
             filling=true;list.BeginUpdate();
             try
             {

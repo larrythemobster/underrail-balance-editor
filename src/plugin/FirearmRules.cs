@@ -131,6 +131,12 @@ namespace UnderrailBalance.Plugin
             return result;
         }
 
+#if !NET10_0_OR_GREATER
+        internal void BindDamageReferences(string catalogPath)
+        {
+            CraftedDamageReferences.Bind(sections,catalogPath);
+        }
+#endif
         internal Dictionary<object, PistolSettings> Bind(Type enumType)
         {
             var bound = new Dictionary<object, PistolSettings>();

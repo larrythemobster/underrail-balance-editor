@@ -33,7 +33,9 @@ namespace WeaponModFixture
                 "schemaVersion=1\ndamagePercent=150\nbaseAttackAp=12\n");
             if (modern)
                 File.WriteAllText(Path.Combine(Paths.ConfigPath, "underrailbalance.firearms.cfg"),
-                    "schemaVersion=1\n[category:pistol]\ndamagePercent=125\nbaseAttackAp=14\ncriticalChance=25\ncriticalDamageBonus=150\nprecisionBonus=-20\n[subtype:Pistol_5]\ndamagePercent=150\nbaseAttackAp=12\n[category:smg]\ndamagePercent=200\n[subtype:Smg_762]\nbaseAttackAp=9\n[category:assaultRifle]\nbaseAttackAp=18\n[subtype:Sniper_86]\ndamagePercent=50\n[model:Hawker]\ndamagePercent=175\n[model:Reaper]\nbaseAttackAp=27\n");
+                    "schemaVersion=1\n[category:pistol]\ndamagePercent=125\nbaseAttackAp=14\ncriticalChance=25\ncriticalDamageBonus=150\nprecisionBonus=-20\n[subtype:Pistol_5]\ndamagePercent=150\nbaseAttackAp=12\n[category:smg]\ndamagePercent=200\n[subtype:Smg_762]\nbaseAttackAp=9\n[category:assaultRifle]\nbaseAttackAp=18\n[subtype:Sniper_86]\ndamagePercent=50\n[model:Hawker]\ndamagePercent=175\n[variant:Hawker@Pistol_5]\ndamageMin=8\ndamageMax=20\n[model:Reaper]\nbaseAttackAp=27\n");
+            if(modern)
+                File.WriteAllText(Path.Combine(Paths.ConfigPath,"underrailbalance.weapon-catalog.json"),@"{""ok"":true,""suite"":""catalog"",""build"":""c76248ff1082ce852fbcec25349cd2e15a80696bcee3f1b7e1d74bb19daa8a7c"",""results"":[{""model"":""Hawker"",""subtype"":""Pistol_5"",""visual"":""pistol.1.1"",""damage"":""11-19 Mechanical""}]}");
             var plugin = new PistolPlugin();
             plugin.Load();
 
@@ -79,7 +81,7 @@ namespace WeaponModFixture
                     {
                         setVisual.Invoke(definition, new object[] { model });
                         var want = build.RangeConstructor.Invoke(new[] { build.Mechanical,
-                            (object)PistolReadPatch.Scale(values[0], 175), PistolReadPatch.Scale(values[1], 175) });
+                            (object)PistolSettings.ScaleBound(values[0],8,11), PistolSettings.ScaleBound(values[1],20,19) });
                         Check(want.Equals(((IList)readDamage.Invoke(null, new[] { definition }))[0]), "Model override " + model);
                         Check((int)readAp.Invoke(null, new[] { definition }) == 12, "Inherited AP");
                     }

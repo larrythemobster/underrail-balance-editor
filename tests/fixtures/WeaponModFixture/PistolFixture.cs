@@ -56,6 +56,21 @@ namespace WeaponModFixture
             Invalid("schemaVersion=1\nunknown=1");
             Assert(PistolReadPatch.Scale(int.MaxValue, 300) == int.MaxValue, "Overflow");
             RunReadTests(settings);
+            PistolReadPatch.Uninstall(new Harmony("underrailbalance.pistol.fixture"));
+            var scaled=new PistolSettings(null,null,damageMin:8,damageMax:20,referenceMin:11,referenceMax:19);
+            var t=typeof(PistolDefinition);var r=typeof(DamageRange);
+            var harmony=new Harmony("underrailbalance.pistol.fixture.scaled");
+            PistolReadPatch.Install(harmony,M(t,"GetDamage"),M(t,"GetAp"),M(t,"GetSubtype"),M(r,"GetDamageType"),M(r,"GetMinimum"),M(r,"GetMaximum"),
+                r.GetConstructor(new[]{typeof(DamageType),typeof(int),typeof(int)}),PistolSubtype.Pistol5,DamageType.Mechanical,scaled,
+                new PistolReadPatch.Site(M(typeof(PistolFixture),"Display"),1,0),new PistolReadPatch.Site(M(typeof(PistolFixture),"Attack"),0,1));
+            foreach(var sample in new[]{new[]{6,10,4,11},new[]{11,19,8,20},new[]{22,38,16,40}})
+            {
+                var def=new PistolDefinition();def.Ranges.Add(new DamageRange(DamageType.Mechanical,sample[0],sample[1]));
+                var result=Display(def);
+                Assert(result[0].Minimum==sample[2]&&result[0].Maximum==sample[3],"Scaled independent bounds");
+                Assert(def.Ranges[0].Minimum==sample[0]&&def.Ranges[0].Maximum==sample[1],"Native stored range unchanged");
+            }
+            PistolReadPatch.Uninstall(harmony);
             Console.WriteLine("PistolFixture passed");
         }
 

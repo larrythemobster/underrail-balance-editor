@@ -7,7 +7,7 @@ using BepInEx.NET.Common;
 
 namespace UnderrailBalance.Plugin
 {
-    [BepInPlugin("underrailbalance.pistol", "Underrail Balance: Weapon Read Rules", "0.11.0")]
+    [BepInPlugin("underrailbalance.pistol", "Underrail Balance: Weapon Read Rules", "0.12.0")]
     public sealed class PistolPlugin : BasePlugin
     {
         public override void Load()
@@ -49,6 +49,9 @@ namespace UnderrailBalance.Plugin
                     using (var input = File.OpenRead(meleeConfig)) meleeProfile=MeleeRules.Read(input);
                     foreach(var pair in meleeProfile.Bind(enumType))rules.Add(pair.Key,pair.Value);
                 }
+                var catalogPath=Path.Combine(Paths.ConfigPath,"underrailbalance.weapon-catalog.json");
+                if(profile!=null)profile.BindDamageReferences(catalogPath);
+                if(meleeProfile!=null)meleeProfile.BindDamageReferences(catalogPath);
                 Func<object, object, PistolSettings, PistolSettings> modelResolver = null;
                 if ((modern && profile.HasModels) || (meleeProfile!=null && meleeProfile.HasNamed))
                 {
