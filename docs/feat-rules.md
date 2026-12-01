@@ -210,3 +210,32 @@ Limitations: this does not establish full campaign combat or weapon
 switching behavior. Numeric description parameters update, but the
 localized eligibility wording is still original. Bullet Time eligibility
 and generated armor remain unimplemented.
+
+## 0.29: Bullet Time eligibility, Blitz and Fast Metabolism
+
+Bullet Time's native status effect consumer ejr.in(ll), token
+06008D8B, SHA-256
+c29c9045a61bc29d1e21f5ef57bbc7564f3858c8434bebf93d0dc151ac5fbff0,
+now has optional per-weapon category selection. The reviewed local
+gate is replaced with a category check and the original conventional
+pistol subtype predicate. The native AP multiplier and existing
+specialization, cooldown and minimum AP behavior are unchanged.
+No global weapon classifications are changed. Status duration is
+unchanged. Numeric descriptions use the configured numeric values;
+localized weapon-category wording is still vanilla.
+
+Blitz maximum AP and cooldown patch cn3.a and cn3.bq as well as
+bk8.at. Fast Metabolism healing patches b8s.cy and b8s.at.
+The native movement conversion, specialization and psi-booster
+bonus are unchanged. These three numeric settings passed the
+exact-assembly probe and detached native engine calls.
+
+The 0.29 modified DOMINATING regression used eight weapons at
+DEX 5/10/15. With conventional pistols disabled and five additional
+categories enabled, Bullet Time applied a .6 attack AP factor
+to SMGs, assault rifles, sniper rifles, shotguns and crossbows.
+Pistol, laser pistol and knife were unaffected. Native status
+construction, actual effect application, AP calculations and
+the cooldown object were exercised. Blitz returned cap 30 AP
+and cooldown 6 turns; Fast Metabolism constructed a .4 healing
+effect. This is not a full queued-attack or campaign test.

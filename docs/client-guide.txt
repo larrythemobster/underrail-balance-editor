@@ -1,4 +1,4 @@
-UNDERRAIL BALANCE EDITOR - 0.28 PREVIEW
+UNDERRAIL BALANCE EDITOR - 0.29 PREVIEW
 =======================================
 
 UPDATING FROM 0.19 THROUGH 0.24
@@ -111,12 +111,12 @@ Loot
 
 Feats
   Change supported attribute and skill requirements, selected
-  feat effects, cooldowns and AP modifiers. Gunslinger and Sharpshooter
-  have independent weapon-type checkboxes. Gunslinger also supports AP
-  reduction and initiative changes. Bullet Time has editable AP reduction
-  and cooldown, but retains its original weapon restriction. Sprint,
-  Pack Rathound, Nimble, Snipe, Versatility, Critical Power, Suppressive
-  Fire and Spec Ops have numeric effect controls. The original game
+  feat effects, cooldowns and AP modifiers. Gunslinger, Sharpshooter
+  and Bullet Time have independent weapon-type checkboxes. Gunslinger
+  also supports AP reduction and initiative changes. Bullet Time has
+  editable AP reduction and cooldown. Sprint, Pack Rathound, Nimble,
+  Snipe, Versatility, Critical Power, Suppressive Fire, Spec Ops,
+  Blitz and Fast Metabolism have numeric effect controls. The original game
   description may still name the original eligible weapon types.
   The game derives minimum level from prerequisites. The editor shows
   the original level and the numeric prerequisite estimate after edits;

@@ -9,7 +9,7 @@ namespace UnderrailBalance.Plugin
             internal Rule(string feat,string key,string label,int original,int min,int max,string unit,string detail)
             {Feat=feat;Key=key;Label=label;Original=original;Min=min;Max=max;Unit=unit;Detail=detail;}
         }
-        internal static bool WeaponToggle(Rule r)=>(r.Feat=="b03"||r.Feat=="dtc")&&r.Min==0&&r.Max==1;
+        internal static bool WeaponToggle(Rule r)=>(r.Feat=="b03"||r.Feat=="dtc"||r.Feat=="q1")&&r.Min==0&&r.Max==1;
         internal static bool WeaponToggle(string key)=>System.Array.Exists(Rules,r=>r.Key==key&&WeaponToggle(r));
         internal static readonly Rule[] Rules={
             new Rule("alw","sprintMovement","Movement point bonus",30,0,1000,"MP","Base bonus; native specialization still applies."),
@@ -31,8 +31,17 @@ namespace UnderrailBalance.Plugin
             new Rule("be1","suppressiveDuration","Duration",1,1,100,"turns","Duration of suppression."),
             new Rule("m6","specOpsBurstReduction","Burst AP reduction",100,0,200,"%","Subtracts this many percentage points from the normal SMG burst multiplier."),
             new Rule("m6","specOpsGrenadeReduction","Grenade cooldown reduction",1,0,10,"turns","Reduction for eligible tactical grenades; native minimum still applies."),
-            new Rule("q1","bulletTimeReduction","AP cost reduction",30,0,100,"%","Base reduction for eligible firearm pistols. Native minimum AP and specialization still apply."),
+            new Rule("q1","bulletTimeReduction","AP cost reduction",30,0,100,"%","Base reduction for eligible weapon types. Native minimum AP and specialization still apply."),
             new Rule("q1","bulletTimeCooldown","Cooldown",10,1,100,"turns","Time before Bullet Time can be activated again."),
+            new Rule("q1","bulletTimePistols","Firearm pistols",1,0,1,"","Original conventional-firearm eligibility."),
+            new Rule("q1","bulletTimeSmgs","Submachine guns",0,0,1,"","Allows Bullet Time AP reduction with SMGs."),
+            new Rule("q1","bulletTimeRifles","Assault rifles",0,0,1,"","Allows Bullet Time AP reduction with assault rifles."),
+            new Rule("q1","bulletTimeSnipers","Sniper rifles",0,0,1,"","Allows Bullet Time AP reduction with sniper rifles."),
+            new Rule("q1","bulletTimeShotguns","Shotguns",0,0,1,"","Allows Bullet Time AP reduction with shotguns."),
+            new Rule("q1","bulletTimeCrossbows","Crossbows",0,0,1,"","Allows Bullet Time AP reduction with crossbows."),
+            new Rule("b8s","fastMetabolismHealing","Healing bonus",25,0,200,"%", "Base healing bonus before specialization."),
+            new Rule("bk8","blitzAp","Maximum AP gain",20,0,100,"AP","Native movement-point conversion and specialization still apply."),
+            new Rule("bk8","blitzCooldown","Cooldown",10,1,100,"turns","Native specialization still applies."),
             new Rule("dtc","gunslingerApReduction","AP cost reduction",3,0,50,"AP","Base attack AP reduction for eligible weapons; the native minimum still applies."),
             new Rule("dtc","gunslingerInitiative","Initiative bonus",7,0,100,"points","Base bonus while wielding an eligible weapon; specialization still applies."),
             new Rule("dtc","gunslingerPistols","Firearm pistols",1,0,1,"","Original firearm-pistol eligibility."),

@@ -28,7 +28,7 @@ if(!$SkipSelfTest){
  $old=$env:DOTNET_ROOT;$old64=$env:DOTNET_ROOT_X64
  try{
   Remove-Item Env:DOTNET_ROOT,Env:DOTNET_ROOT_X64 -ErrorAction SilentlyContinue
-  $proc=Start-Process -FilePath $exe -ArgumentList @('--self-test',('"'+$report+'"')) -Wait -PassThru
+  $proc=Start-Process -FilePath $exe -ArgumentList @('--self-test',('"'+$report+'"')) -WindowStyle Hidden -Wait -PassThru
   if($proc.ExitCode -ne 0){throw "Portable self-test failed with exit code $($proc.ExitCode)."}
   Get-Content -LiteralPath $report
  }finally{$env:DOTNET_ROOT=$old;$env:DOTNET_ROOT_X64=$old64}

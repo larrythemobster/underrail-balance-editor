@@ -214,6 +214,7 @@ namespace UnderrailBalance.Testing
             if (command == "psi-damage") return PsiDamage();
             if (command == "armor") return Armor();
             if (command == "armor-scaling") return Armor(true);
+            if (command == "armor-scaling-core") return Armor(true,false);
             if (command == "armor-interactions") return ArmorInteractions();
             if (command == "merchant-direct") return MerchantDirect();
             if (command == "catalog") return WeaponCatalog();
@@ -223,6 +224,7 @@ namespace UnderrailBalance.Testing
             if (command == "weapon-attributes") return WeaponAttributes();
             if (command == "combat-attributes") return CombatAttributes();
             if (command == "combined-feats") return CombinedFeats();
+            if (command == "bullet-time") return BulletTimeCheck();
             if (command == "balance-catalog") return BalanceCatalog();
             if (command == "recipe-actor-catalog") return BalanceCatalog(true);
             if (command != "weapons" && command != "combat" && command != "stats" && command != "range" && command != "actions") return Error("Allowed commands: ping, weapons, combat, matrix, stats, range, actions, economy, restock, stock, loot, crafting, materials, melee, feats.");

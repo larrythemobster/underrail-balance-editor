@@ -8,7 +8,7 @@ namespace UnderrailBalance.Testing
 {
     public sealed partial class Runner
     {
-        private static string Armor(bool generated=false)
+        private static string Armor(bool generated=false,bool includeTooltip=true)
         {
             var create=Map(0x06008903,"2230a9bcf0a95e8c3a1240312e5e019e83a57463edc021f1adc7995493823f6b","ez2","a");
             var aggregate=Map(0x06009C6A,"fc560d7d33d1ff1fc070639575abe074a6787dfb3a9f7f81f8c7433cf19d4cc1","nw","a");
@@ -48,12 +48,16 @@ namespace UnderrailBalance.Testing
                 aggregate.Invoke(defense,new[]{item});
                 var dictionary=(IDictionary)M(T("nw"),"af").Invoke(defense,null);
                 var applied=dictionary.Keys.Cast<object>().Select(k=>new DictionaryEntry(k,dictionary[k])).Where(x=>(int)M(T("du2"),"a").Invoke(x.Value,null)!=0||(double)M(T("du2"),"c").Invoke(x.Value,null)!=0).Select(x=>new {type=x.Key.ToString(),threshold=M(T("du2"),"a").Invoke(x.Value,null),resistance=M(T("du2"),"c").Invoke(x.Value,null)}).ToArray();
-                var body=Activator.CreateInstance(T("ecs"));
-                tip.Invoke(null,new[]{body,item});penaltyTip.Invoke(null,new[]{body,item,null});
-                var tooltip=(string)M(T("ecs"),"a").Invoke(body,null);
+                string tooltip=null;
+                if(includeTooltip)
+                {
+                    var body=Activator.CreateInstance(T("ecs"));
+                    tip.Invoke(null,new[]{body,item});penaltyTip.Invoke(null,new[]{body,item,null});
+                    tooltip=(string)M(T("ecs"),"a").Invoke(body,null);
+                }
                 rows.Add(new {path,quality=spec.Item2,definitionType=def.GetType().FullName,provider=T("coh").GetProperty("DefinitionProvider").GetValue(item,null).GetType().FullName,visual=M(T("bk3"),"a3").Invoke(def,null),raw,rawPenalty,applied,penalty=M(T("nw"),"aj").Invoke(defense,null),tooltip});
             }
-            return Json(new {ok=true,suite=generated?"armor-scaling":"armor",results=rows});
+            return Json(new {ok=true,suite=includeTooltip?(generated?"armor-scaling":"armor"):"armor-scaling-core",results=rows});
         }
     }
 }

@@ -7,7 +7,7 @@ internal sealed partial class EditorForm
         var rules=FeatEffects.Rules.Where(r=>r.Feat==feat&&FeatEffects.WeaponToggle(r)).ToArray();
         var panel=new TableLayoutPanel{Dock=DockStyle.Fill,BackColor=Color.White,ColumnCount=1,RowCount=3,Padding=new Padding(12,8,12,8),Margin=new Padding(0,0,0,6)};
         panel.RowStyles.Add(new RowStyle(SizeType.Absolute,33));panel.RowStyles.Add(new RowStyle(SizeType.Percent,100));panel.RowStyles.Add(new RowStyle(SizeType.Absolute,29));
-        panel.Controls.Add(new Label{Text=feat=="b03"?"Select weapon types that receive the critical damage bonus.":"Select weapon types that receive the AP and initiative bonuses.",ForeColor=Muted,Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft},0,0);
+        panel.Controls.Add(new Label{Text=feat=="b03"?"Select weapon types that receive the critical damage bonus.":feat=="q1"?"Select weapon types that receive the Bullet Time AP reduction.":"Select weapon types that receive the AP and initiative bonuses.",ForeColor=Muted,Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft},0,0);
         var grid=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=3,RowCount=2,Margin=new Padding(0)};
         for(int i=0;i<3;i++)grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100f/3));
         grid.RowStyles.Add(new RowStyle(SizeType.Percent,50));grid.RowStyles.Add(new RowStyle(SizeType.Percent,50));

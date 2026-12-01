@@ -35,13 +35,18 @@ namespace WeaponModFixture
             Check(factor()==.3d&&originalDuration>0&&Convert.ToInt32(desc()[0])==3&&Convert.ToInt32(desc()[1])==7,"Unexpected native base");
             var sprintMovement=game.ResolveMethod(0x0600B63A);
             Check((int)sprintMovement.Invoke(null,new object[]{null})==30,"Original Sprint movement");
-            var cfg="schemaVersion=1\nsprintMovement=55\nsprintDuration=12\nsprintCooldown=4\npackRathoundCapacity=90\nnimblePenaltyReduction=25\nnimbleDefenseBonus=40\nbulletTimeReduction=45\nbulletTimeCooldown=4\ngunslingerApReduction=5\ngunslingerInitiative=12\ngunslingerPistols=0\ngunslingerRifles=1\nsnipeDamagePercent=300\nsnipeStealthPercent=2\nsnipeCooldown=5\nversatilityPercent=80\ncriticalPowerStep=2\ncriticalPowerThreshold=80\ncriticalPowerBonus=3\nsuppressiveAccuracy=20\nsuppressiveAp=8\nsuppressiveMovement=15\nsuppressiveDuration=2\nspecOpsBurstReduction=125\nspecOpsGrenadeReduction=2\n";
+            var cfg="schemaVersion=1\nsprintMovement=55\nsprintDuration=12\nsprintCooldown=4\npackRathoundCapacity=90\nnimblePenaltyReduction=25\nnimbleDefenseBonus=40\nbulletTimeReduction=45\nbulletTimeCooldown=4\nbulletTimePistols=0\nbulletTimeRifles=1\nfastMetabolismHealing=40\nblitzAp=30\nblitzCooldown=6\ngunslingerApReduction=5\ngunslingerInitiative=12\ngunslingerPistols=0\ngunslingerRifles=1\nsnipeDamagePercent=300\nsnipeStealthPercent=2\nsnipeCooldown=5\nversatilityPercent=80\ncriticalPowerStep=2\ncriticalPowerThreshold=80\ncriticalPowerBonus=3\nsuppressiveAccuracy=20\nsuppressiveAp=8\nsuppressiveMovement=15\nsuppressiveDuration=2\nspecOpsBurstReduction=125\nspecOpsGrenadeReduction=2\n";
             var settings=FeatSettings.Read(new MemoryStream(Encoding.UTF8.GetBytes(cfg)));
             var harmony=new Harmony("underrailbalance.fixture.feat-mappings");
             var patched=new List<MethodInfo>();
             try{
                 FeatEffects.Install(harmony,game,settings,patched);
                 Check((int)sprintMovement.Invoke(null,new object[]{null})==55,"Sprint native movement");
+                Check(Harmony.GetPatchInfo(game.ResolveMethod(0x06008D8B))!=null,"Bullet Time native effect consumer patched");
+                Check((int)game.ResolveMethod(0x0600B4A2).Invoke(null,new object[]{null})==30,"Blitz AP cap");
+                var blitz=(IList)game.ResolveMethod(0x0600B49E).Invoke(FormatterServices.GetUninitializedObject(a.GetType("cn3",true)),new object[]{null,turn});
+                Check((int)a.GetType("cfd",true).GetField("b").GetValue(blitz[0])==30000,"Blitz cooldown");
+                Check(Harmony.GetPatchInfo(game.ResolveMethod(0x0600A017))!=null,"Fast Metabolism consumer patched");
                 Check(Math.Abs(factor()-.45d)<1e-9,"Bullet Time native AP reduction");
                 Check(duration()==originalDuration*4/10,"Bullet Time native cooldown");
                 Check(Convert.ToInt32(desc()[0])==5&&Convert.ToInt32(desc()[1])==12,"Gunslinger description");
@@ -52,6 +57,7 @@ namespace WeaponModFixture
                     return (object[])m.Invoke(FormatterServices.GetUninitializedObject(m.DeclaringType),null);
                 }
                 Check(Convert.ToInt32(Description(0x0600A076)[0])==90,"Pack Rathound description");
+                Check(Convert.ToInt32(Description(0x0600A016)[0])==40,"Fast Metabolism description");
                 var nimble=Description(0x0600A28C);
                 Check(Convert.ToInt32(nimble[0])==25&&Convert.ToInt32(nimble[1])==40,"Nimble description");
                 Check(Convert.ToInt32(Description(0x0600A110)[0])==80,"Versatility description");

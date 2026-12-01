@@ -52,6 +52,9 @@ namespace UnderrailBalance.Plugin
         private static readonly ReadSite NimbleDesc=new ReadSite(0x0600A28C,"0e64f20521f5fbec3ec7aa85355cbdc372fe5749e33adf9d1df85e7410c2539f","enb","at");
         private static readonly ReadSite NimbleEffect=new ReadSite(0x0600A28B,"c66a31a7fab3aab859be16b7c5bc8453fbb345490abcb1a1295e4851756e4c00","enb","cy");
         private static readonly NumericMapping[] NumericMappings={
+            new NumericMapping("fastMetabolismHealing","b8s","a",.25d,n=>n/100d,new ReadSite(0x0600A016,"3b379944b969534fecd48d13d390e2bc21f457ecf637c12ed4faf2a91f12e857","b8s","at"),new ReadSite(0x0600A017,"b7b0449b5e7e914a3ea197c8769fa3fb1b728cb97cff0c3528879a938edae42d","b8s","cy")),
+            new NumericMapping("blitzAp","cn3","d",20,n=>n,new ReadSite(0x06009E4E,"38a9ff479818d69841137ee0433534723e844b4df747955423d451a8ad2908db","bk8","at"),new ReadSite(0x0600B4A2,"c9f224a9792ebdd1e281e089ac5840298cc44031d567e6344d7ebbef7e60cc8a","cn3","a")),
+            new NumericMapping("blitzCooldown","cn3","b",10,n=>n,new ReadSite(0x06009E4E,"38a9ff479818d69841137ee0433534723e844b4df747955423d451a8ad2908db","bk8","at"),new ReadSite(0x0600B49E,"f9a88642b3daf78d98982d13a86b51f90da0ec30a21ddb78dbc2ec251ffe9e19","cn3","bq")),
             new NumericMapping("sprintMovement","bbc","e",30,n=>n,SprintDesc,new ReadSite(0x0600B63A,"09cfb9dab11955fd9c1f5fc89d8048e4f95d5dc5be1e7494db457af9166eda83","bbc","b")),
             new NumericMapping("sprintDuration","bbc","f",7000,n=>n*1000,SprintDesc,new ReadSite(0x0600B639,"374ae37b9b3b5c7385bf7400d2bcc4c569f26647055b932c6a731584f5685a74","bbc","bo"),new ReadSite(0x0600B63D,"abe300e13cdd734fe3909956a9a8da22b09f69c40508849c1523e1b51a7f9236","bbc","a")),
             new NumericMapping("sprintCooldown","bbc","d",50000,n=>n*5000,SprintDesc,new ReadSite(0x0600B63B,"6dba817c1e259e88aef6ff6523614a6ede509447b58f59f70a0d764b2c6d17e0","bbc","bq")),
@@ -145,6 +148,7 @@ namespace UnderrailBalance.Plugin
                 harmony.Patch(method,transpiler:new HarmonyMethod(typeof(FeatEffects).GetMethod(nameof(Rewrite),BindingFlags.Static|BindingFlags.NonPublic)));
             }
             GunslingerEligibility.Install(harmony,module,settings,patched);
+            BulletTimeEligibility.Install(harmony,module,settings,patched);
         }
         private static int SharpshooterCategory(object def)
         {
