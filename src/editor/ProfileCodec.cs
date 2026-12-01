@@ -63,6 +63,7 @@ internal static class ProfileCodec
             min=0;max=ItemSettings.MaximumWeight;
             if(ItemSettings.PriceKey(key,out _)){max=ItemSettings.MaximumPrice;return true;}
             if(ItemSettings.ArmorKey(key,out _,out _,out int armorMax)){max=armorMax;return true;}
+            if(ItemSettings.GeneratedArmorKey(key)){max=300;return true;}
             return ItemSettings.WeightKey(key,out _);
         }
         min=max=0;return false;

@@ -50,7 +50,7 @@ internal sealed partial class EditorForm : Form
         foreach(var weapon in Catalog.Panels.Where(p=>p.Sectioned))selections[weapon]=weapon.Selectors[0];
         side.RowStyles.Add(new RowStyle(SizeType.Percent,100));side.RowStyles.Add(new RowStyle(SizeType.Absolute,48));side.RowStyles.Add(new RowStyle(SizeType.Absolute,30));
         side.Controls.Add(summary,0,12);
-        side.Controls.Add(new Label{Text="Balance editor | 0.26 preview",ForeColor=Color.FromArgb(165,183,193),Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft},0,13);
+        side.Controls.Add(new Label{Text="Balance editor | 0.27 preview",ForeColor=Color.FromArgb(165,183,193),Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft},0,13);
         var main=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=1,RowCount=4,Padding=new Padding(22,14,22,12),Margin=new Padding(0)};
         main.RowStyles.Add(new RowStyle(SizeType.Absolute,82));main.RowStyles.Add(new RowStyle(SizeType.Absolute,36));main.RowStyles.Add(new RowStyle(SizeType.Percent,100));main.RowStyles.Add(new RowStyle(SizeType.Absolute,76));
         var toolbar=new FlowLayoutPanel{Dock=DockStyle.Fill,WrapContents=true,AutoScroll=true,Margin=new Padding(0)};
@@ -650,7 +650,7 @@ internal sealed partial class EditorForm : Form
         var spec=Catalog.Panels.Single(p=>p.Id==id);
         if(spec.Sectioned)selections[spec]=section;
         else if(id=="crafting"||id=="feats"||id=="economy")librarySelection[id]=section==""?"global":section;
-        else if(id is "items" or "loot" or "psi"){if(id=="items")armorView=ItemReferences.Items.Any(i=>i.key==section&&i.armor!=null);librarySelection[armorView&&id=="items"?"armor":id]=section;}
+        else if(id is "items" or "loot" or "psi"){if(id=="items")armorView=section.StartsWith("generatedArmor.",StringComparison.Ordinal)||ItemReferences.Items.Any(i=>i.key==section&&i.armor!=null);librarySelection[armorView&&id=="items"?"armor":id]=section;}
         if(id=="progression"&&ProgressionSettings.Limits.Any(r=>r.Key==key))showProgressionLimits=true;
         advanced=true;ShowPage(spec);
         var controls=Children(page).ToArray();

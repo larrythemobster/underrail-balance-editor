@@ -41,7 +41,7 @@ namespace UnderrailBalance.Plugin
                     patched.Add(m);
                     HarmonyInstance.Patch(m,transpiler:new HarmonyMethod(typeof(ArmorPlugin).GetMethod(nameof(Rewrite),BindingFlags.Static|BindingFlags.NonPublic)));
                 }
-                Log.LogInfo("Individual armor rules loaded: "+rules.Count);
+                Log.LogInfo("Armor rules loaded: "+rules.Count);
             }
             catch(Exception e)
             {
@@ -85,30 +85,68 @@ namespace UnderrailBalance.Plugin
             var source=provider.Invoke(item,null);
             if(source==null)return null;
             var t=source.GetType();
-            if(!t.IsGenericType||t.GetGenericTypeDefinition().FullName!="TimelapseVertigo.Rules.Items.LibraryItemDefinitionProvider`1")return null;
+            if(!t.IsGenericType)return null;
+            string providerName=t.GetGenericTypeDefinition().FullName;
+            if(providerName=="TimelapseVertigo.Rules.Items.IndependentItemDefinitionProvider`1")
+            {
+                if(t.GetGenericArguments()[0]!=definition.GetType())return null;
+                // Exact native armor definition types: body, head, footwear.
+                switch(definition.GetType().FullName)
+                {
+                    case "c43":return "generatedArmor.body.";
+                    case "bqu":return "generatedArmor.head.";
+                    case "c5s":return "generatedArmor.feet.";
+                    default:return null;
+                }
+            }
+            if(providerName!="TimelapseVertigo.Rules.Items.LibraryItemDefinitionProvider`1")return null;
             var field=paths.GetOrAdd(t,x=>x.GetField("a",BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.DeclaredOnly));
             string key=(string)field.GetValue(source);
             return ItemSettings.IsLibraryPath(key)&&key.StartsWith("armor\\",StringComparison.OrdinalIgnoreCase)?"item."+key+".":null;
         }
+        private static bool Generated(string id)=>id!=null&&id.StartsWith("generatedArmor.",StringComparison.Ordinal);
+        private static int ScalePercent(string id,string property)
+        {
+            if(rules.TryGetValue(id+property,out int value)||rules.TryGetValue("generatedArmor.all."+property,out value))return value;
+            return 100;
+        }
         private static double ReadPenalty(object definition,object item)
         {
             var id=Identity(definition,item);
+            double native=(double)stats.Penalty.Invoke(definition,null);
+            if(Generated(id))
+            {
+                int percent=ScalePercent(id,"penaltyPercent");
+                return percent==100?native:Math.Min(1,native*percent/100);
+            }
             if(id!=null&&rules.TryGetValue(id+"armorPenalty",out int value))return value*.01;
-            return (double)stats.Penalty.Invoke(definition,null);
+            return native;
         }
         private static T ReadResistance<T>(object definition,object item) where T:class
         {
             var original=(T)stats.Resistances.Invoke(definition,null);
             var id=Identity(definition,item);
             if(id==null||!(original is IList native))return original;
+            bool generated=Generated(id);
+            int thresholdPercent=generated?ScalePercent(id,"thresholdPercent"):100;
+            int resistancePercent=generated?ScalePercent(id,"resistancePercent"):100;
+            if(generated&&thresholdPercent==100&&resistancePercent==100)return original;
             var list=(IList)Activator.CreateInstance(typeof(T));bool changed=false;
             foreach(var range in native)
             {
                 var type=stats.DamageType.Invoke(range,null);
                 int threshold=(int)stats.Threshold.Invoke(range,null);
                 double resistance=(double)stats.Resistance.Invoke(range,null);
-                if(rules.TryGetValue(id+"threshold"+type,out int t)){threshold=t;changed=true;}
-                if(rules.TryGetValue(id+"resistance"+type,out int r)){resistance=r*.01;changed=true;}
+                if(generated)
+                {
+                    if(thresholdPercent!=100){threshold=(int)Math.Min(int.MaxValue,Math.Round(threshold*(double)thresholdPercent/100,MidpointRounding.AwayFromZero));changed=true;}
+                    if(resistancePercent!=100){resistance=Math.Min(1,resistance*resistancePercent/100);changed=true;}
+                }
+                else
+                {
+                    if(rules.TryGetValue(id+"threshold"+type,out int t)){threshold=t;changed=true;}
+                    if(rules.TryGetValue(id+"resistance"+type,out int r)){resistance=r*.01;changed=true;}
+                }
                 list.Add(stats.Constructor.Invoke(new[]{type,(object)threshold,resistance}));
             }
             return changed?(T)list:original;

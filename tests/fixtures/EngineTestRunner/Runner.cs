@@ -213,6 +213,7 @@ namespace UnderrailBalance.Testing
             if (command == "psi-catalog") return PsiCatalog();
             if (command == "psi-damage") return PsiDamage();
             if (command == "armor") return Armor();
+            if (command == "armor-scaling") return Armor(true);
             if (command == "merchant-direct") return MerchantDirect();
             if (command == "catalog") return WeaponCatalog();
             if (command == "named") return NamedWeapons();
@@ -486,6 +487,7 @@ namespace UnderrailBalance.Testing
                 if(part==null)throw new InvalidOperationException("Missing component "+spec.Item3[i]);
                 T("fv").GetProperty("QualityLevel").SetValue(part,quality,null);
                 if(spec.Item4==6 && spec.Item2[i]=="barrel")T("coh").GetProperty("Stacks").SetValue(part,6,null);
+                if(spec.Item2[i]=="soles")T("coh").GetProperty("Stacks").SetValue(part,2,null);
                 components[spec.Item2[i]]=part;
             }
             var output=Map(0x060097d2,"0232b5bdb256d2366484995aa3803ceb4452f85a26c0813065a98b2e588d6164","cwp","a").Invoke(recipe,new object[]{null,components});

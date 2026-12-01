@@ -1,4 +1,4 @@
-UNDERRAIL BALANCE EDITOR - 0.26 PREVIEW
+UNDERRAIL BALANCE EDITOR - 0.27 PREVIEW
 =======================================
 
 UPDATING FROM 0.19 THROUGH 0.24
@@ -76,8 +76,13 @@ Weapons
 
 Armor
   Select predefined armor to edit damage resistance, damage thresholds,
-  armor penalty, weight and eligible trade values. Generated armor is
-  not yet supported.
+  armor penalty, weight and eligible trade values. For generated armor,
+  choose All generated armor, body armor, headgear or footwear and set
+  resistance, threshold and penalty multipliers. These preserve native
+  quality, material and component differences. Slot-specific fields
+  override the shared multiplier; 100% preserves the original value.
+  Generated material combinations do not have individual absolute
+  damage resistance or threshold editors.
 
 Items
   Search other individual items and adjust weight and eligible base

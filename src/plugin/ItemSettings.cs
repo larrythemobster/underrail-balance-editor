@@ -52,11 +52,18 @@ namespace UnderrailBalance.Plugin
             max=property.StartsWith("resistance",StringComparison.Ordinal)?100:500;
             return true;
         }
+        internal static readonly string[] GeneratedArmorGroups={"all","body","head","feet"};
+        internal static readonly string[] GeneratedArmorProperties={"resistancePercent","thresholdPercent","penaltyPercent"};
+        internal static bool GeneratedArmorKey(string key)
+        {
+            var parts=key.Split('.');
+            return parts.Length==3&&parts[0]=="generatedArmor"&&Array.IndexOf(GeneratedArmorGroups,parts[1])>=0&&Array.IndexOf(GeneratedArmorProperties,parts[2])>=0;
+        }
         internal static Dictionary<string,int> ReadArmor(Stream stream)
         {
             var all=ReadAll(stream);
             var values=new Dictionary<string,int>(StringComparer.OrdinalIgnoreCase);
-            foreach(var p in all)if(ArmorKey(p.Key,out _,out _,out _))values.Add(p.Key,p.Value);
+            foreach(var p in all)if(ArmorKey(p.Key,out _,out _,out _)||GeneratedArmorKey(p.Key))values.Add(p.Key,p.Value);
             return values;
         }
         internal static Dictionary<string,double> Read(Stream stream)=>Read(stream,false);
@@ -95,6 +102,7 @@ namespace UnderrailBalance.Plugin
                     var key=line.Substring(0,eq).Trim();
                     bool isPrice=PriceKey(key,out string path);
                     bool isArmor=ArmorKey(key,out _,out _,out int armorMax);
+                    if(GeneratedArmorKey(key)){isArmor=true;armorMax=300;}
                     if(!isPrice&&!isArmor&&!WeightKey(key,out path))throw new InvalidDataException("Unrecognized item setting.");
                     int max=isArmor?armorMax:isPrice?MaximumPrice:MaximumWeight;
                     if(!int.TryParse(line.Substring(eq+1).Trim(),NumberStyles.None,CultureInfo.InvariantCulture,out int value)||value<0||value>max)

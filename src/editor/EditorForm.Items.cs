@@ -1,10 +1,11 @@
 using System.Globalization;
+using UnderrailBalance.Plugin;
 
 namespace UnderrailBalance.Editor;
 
 internal sealed partial class EditorForm
 {
-    private static bool IsArmorItemSetting(string key)=>ItemReferences.Items.Any(i=>i.armor!=null&&key.StartsWith("item."+i.key+".",StringComparison.Ordinal));
+    private static bool IsArmorItemSetting(string key)=>ItemSettings.GeneratedArmorKey(key)||ItemReferences.Items.Any(i=>i.armor!=null&&key.StartsWith("item."+i.key+".",StringComparison.Ordinal));
     private void ShowItems(PanelSpec spec)
     {
         var outer=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=1,RowCount=4,Margin=new Padding(0)};
@@ -13,7 +14,7 @@ internal sealed partial class EditorForm
         outer.RowStyles.Add(new RowStyle(SizeType.Absolute,42));
         outer.RowStyles.Add(new RowStyle(SizeType.Percent,100));
         outer.Controls.Add(new Label{Text=armorView?"Armor":spec.Title,Font=new Font("Segoe UI Semibold",22),ForeColor=Ink,Dock=DockStyle.Fill},0,0);
-        outer.Controls.Add(new Label{Text=armorView?"Choose predefined armor to change its damage resistances, thresholds, penalty, weight and value. Generated armor is not yet supported.":"Choose an item to change its weight and base value. Armor with combat statistics has its own page.",ForeColor=Muted,Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft},0,1);
+        outer.Controls.Add(new Label{Text=armorView?"Choose generated armor to scale native stats, or predefined armor to edit its individual base values.":"Choose an item to change its weight and base value. Armor with combat statistics has its own page.",ForeColor=Muted,Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft},0,1);
         var controls=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=3,RowCount=1,Margin=new Padding(0)};
         controls.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,98));
         controls.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,42));
@@ -30,6 +31,8 @@ internal sealed partial class EditorForm
         string view=armorView?"armor":spec.Id;
         var duplicateNames=pool.GroupBy(i=>i.name,StringComparer.CurrentCultureIgnoreCase).Where(g=>g.Count()>1).Select(g=>g.Key).ToHashSet(StringComparer.CurrentCultureIgnoreCase);
         ItemReference[] visible=[];
+        string[] generated=[];
+        string GroupLabel(string group)=>group switch{"all"=>"All generated armor","body"=>"Generated body armor","head"=>"Generated headgear",_=>"Generated footwear"};
         bool filling=false;
         void Add(Control control,int height)
         {
@@ -42,6 +45,21 @@ internal sealed partial class EditorForm
         {
             foreach(Control child in details.Controls.Cast<Control>().ToArray())child.Dispose();
             details.RowStyles.Clear();details.RowCount=0;
+            if(list.SelectedIndex>=0&&list.SelectedIndex<generated.Length)
+            {
+                string group=generated[list.SelectedIndex];
+                librarySelection[view]="generatedArmor."+group;
+                Text(GroupLabel(group),37,true);
+                Text("Scales original armor defenses without replacing quality, material or component differences. Slot-specific settings override All generated armor.",64);
+                foreach(string property in ItemSettings.GeneratedArmorProperties)
+                {
+                    string label=property=="resistancePercent"?"Damage resistance multiplier":property=="thresholdPercent"?"Damage threshold multiplier":"Armor penalty multiplier";
+                    string detail=property=="penaltyPercent"?"100% = original; 50% halves native penalty before character modifiers.":"100% = original; 150% adds 50% to each native damage type. Zero stays zero.";
+                    Add(DirectRow(spec,new DirectField(new Field("generatedArmor."+group+"."+property,label,0,300,detail),100,"100%","%")),86);
+                }
+                scroll.AutoScrollPosition=Point.Empty;
+                return;
+            }
             if(ItemReferences.Items.Length==0)
             {
                 Text("Item list not ready",34,true);
@@ -49,7 +67,7 @@ internal sealed partial class EditorForm
                 return;
             }
             if(list.SelectedIndex<0){Text("No matching items. Try another search.",42);return;}
-            var item=visible[list.SelectedIndex];librarySelection[view]=item.key;
+            var item=visible[list.SelectedIndex-generated.Length];librarySelection[view]=item.key;
             Text(item.name,37,true);
             Text(item.Category,28);
             Add(DirectRow(spec,item.WeightField),86);
@@ -68,25 +86,28 @@ internal sealed partial class EditorForm
         {
             var query=search.Text.Trim();
             visible=pool.Where(i=>i.name.Contains(query,StringComparison.CurrentCultureIgnoreCase)||i.Category.Contains(query,StringComparison.CurrentCultureIgnoreCase)).ToArray();
+            generated=armorView?ItemSettings.GeneratedArmorGroups.Where(g=>GroupLabel(g).Contains(query,StringComparison.CurrentCultureIgnoreCase)).ToArray():[];
             var prior=librarySelection.GetValueOrDefault(view);
             filling=true;list.BeginUpdate();
             try
             {
                 list.Items.Clear();
+                foreach(string group in generated)list.Items.Add(GroupLabel(group));
                 foreach(var item in visible)
                 {
                     string label=duplicateNames.Contains(item.name)?$"{item.name} ({item.Category}, value {item.value:N0}, weight {item.weight:0.00})":item.name;
                     list.Items.Add(label);
                 }
+                int groupIndex=Array.FindIndex(generated,g=>"generatedArmor."+g==prior);
                 int index=Array.FindIndex(visible,i=>i.key==prior);
-                list.SelectedIndex=index>=0?index:visible.Length>0?0:-1;
+                list.SelectedIndex=groupIndex>=0?groupIndex:index>=0?index+generated.Length:list.Items.Count>0?0:-1;
             }
             finally{list.EndUpdate();filling=false;}
             Render();
         }
         list.SelectedIndexChanged+=(s,e)=>{if(!filling)Render();};
         search.TextChanged+=(s,e)=>Fill();
-        search.Enabled=list.Enabled=ItemReferences.Items.Length>0;
+        search.Enabled=list.Enabled=armorView||ItemReferences.Items.Length>0;
         Fill();
     }
 }

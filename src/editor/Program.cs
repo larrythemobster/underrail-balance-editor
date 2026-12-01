@@ -155,6 +155,16 @@ internal static class Program
                     form.TestControl(items.Id,priced.key,priced.PriceKey,250);
                     if(ProfileCodec.Decode(items,form.TestCollect()[items.FileName])[("",priced.PriceKey)]!="250")throw new InvalidDataException("Item value did not serialize.");
                     form.TestControl(items.Id,priced.key,priced.PriceKey,null);
+                    foreach(string group in UnderrailBalance.Plugin.ItemSettings.GeneratedArmorGroups)
+                    foreach(string property in UnderrailBalance.Plugin.ItemSettings.GeneratedArmorProperties)
+                    {
+                        string key="generatedArmor."+group+"."+property;
+                        form.TestControl("items","generatedArmor."+group,key,150);
+                        if(ProfileCodec.Decode(items,form.TestCollect()[items.FileName])[("",key)]!="150")throw new InvalidDataException("Generated armor control roundtrip failed.");
+                        form.TestControl("items","generatedArmor."+group,key,null);
+                        var generatedReset=form.TestCollect()[items.FileName];
+                        if(generatedReset!=null&&ProfileCodec.Decode(items,generatedReset).ContainsKey(("",key)))throw new InvalidDataException("Generated armor control reset failed.");
+                    }
                     var armor=ItemReferences.Items.SelectMany(i=>i.ArmorFields()).ToArray();
                     if(armor.Length==0)throw new InvalidDataException("Armor references missing.");
                     var armorMap=armor.ToDictionary(f=>("",f.Field.Key),f=>f.Original.ToString(System.Globalization.CultureInfo.InvariantCulture));
