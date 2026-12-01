@@ -222,6 +222,7 @@ namespace UnderrailBalance.Testing
             if (command == "crafted-check") return CraftedCheck();
             if (command == "weapon-attributes") return WeaponAttributes();
             if (command == "combat-attributes") return CombatAttributes();
+            if (command == "combined-feats") return CombinedFeats();
             if (command == "balance-catalog") return BalanceCatalog();
             if (command == "recipe-actor-catalog") return BalanceCatalog(true);
             if (command != "weapons" && command != "combat" && command != "stats" && command != "range" && command != "actions") return Error("Allowed commands: ping, weapons, combat, matrix, stats, range, actions, economy, restock, stock, loot, crafting, materials, melee, feats.");
