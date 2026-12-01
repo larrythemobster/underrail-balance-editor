@@ -23,6 +23,7 @@ $plugin=Join-Path $payload 'UnderrailBalance.Plugin.dll'
 Copy-Item -LiteralPath (Join-Path $build 'UnderrailBalance.Plugin.dll') -Destination $plugin
 (Get-FileHash -LiteralPath $plugin -Algorithm SHA256).Hash|Set-Content -Encoding ascii -LiteralPath "$plugin.sha256"
 Copy-Item -LiteralPath (Join-Path $RepositoryRoot 'docs/client-guide.txt') -Destination (Join-Path $artifact 'START HERE.txt')
+Copy-Item -LiteralPath (Join-Path $RepositoryRoot 'LICENSE'),(Join-Path $RepositoryRoot 'NOTICE') -Destination $artifact
 $archive=Join-Path $LocalTools 'downloads/BepInEx-NET.Framework-net40-win-x86-6.0.0-pre.2.zip'
 $exe=Join-Path $artifact 'UnderrailBalanceEditor.exe'
 $report=Join-Path $artifact 'setup-self-test.txt'
