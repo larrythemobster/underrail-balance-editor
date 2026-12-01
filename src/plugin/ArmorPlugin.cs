@@ -20,6 +20,7 @@ namespace UnderrailBalance.Plugin
         private static FieldInfo quest;
         private static readonly System.Collections.Concurrent.ConcurrentDictionary<Type,FieldInfo> paths=new System.Collections.Concurrent.ConcurrentDictionary<Type,FieldInfo>();
         private static MethodInfo aggregate,tooltipDefense,tooltipPenalty;
+        private static readonly HashSet<MethodBase> specialDefense=new HashSet<MethodBase>();
         public override void Load()
         {
             var patched=new List<MethodInfo>();
@@ -36,7 +37,21 @@ namespace UnderrailBalance.Plugin
                 aggregate=Map(module,0x06009C6A,"fc560d7d33d1ff1fc070639575abe074a6787dfb3a9f7f81f8c7433cf19d4cc1","nw","a",false,"cgk");
                 tooltipDefense=Map(module,0x0600BEE8,"e4978b0f126258d2d904b4245293fa90b47048541f8fb925417400cd52ad2ac0","cq4","e",true,"ecs","coh");
                 tooltipPenalty=Map(module,0x0600BEE9,"17981c57b1c4ce90e3b77344bafdc97a8ff4386783016bb887f0ab4bbd2467c8","cq4","l",true,"ecs","coh","efk");
-                foreach(var m in new[]{aggregate,tooltipDefense,tooltipPenalty})
+                specialDefense.Clear();
+                var dictionary=typeof(Dictionary<,>).MakeGenericType(stats.DamageType.ReturnType,stats.Range);
+                foreach(var site in new[]{
+                    new {Token=0x06009717,Hash="8c05e1c0353fcb5d101e46a9bf68fa8440fa17739a0ab5ef4a667f5941cbdb32",Type="d8j"},
+                    new {Token=0x06009734,Hash="be14516da76c5eacead9da321cf44e4466faa04e809b5af9b46ee7088e1e2173",Type="ctt"},
+                    new {Token=0x0600978C,Hash="b69118cda5945f273483675769f73b2d9e426f88ca5a1028ab7fbfd58010383a",Type="dwb"},
+                    new {Token=0x06009798,Hash="33811d633ecbc28c52297294ad4bc15546cb1cd3dd92101fd4d296147c6b09be",Type="eey"}})
+                {
+                    var method=SteamBuild.Verify(module,site.Token,site.Hash) as MethodInfo;
+                    if(method==null||method.DeclaringType.FullName!=site.Type||method.Name!="ah7"||method.IsStatic||method.ReturnType!=typeof(void)||
+                        !method.GetParameters().Select(p=>p.ParameterType).SequenceEqual(new[]{dictionary,module.Assembly.GetType("cwt",true),module.Assembly.GetType("cgk",true),module.Assembly.GetType("efk",true)}))
+                        throw new InvalidDataException("Unexpected special armor defense mapping.");
+                    specialDefense.Add(method);
+                }
+                foreach(var m in new[]{aggregate,tooltipDefense,tooltipPenalty}.Concat(specialDefense.Cast<MethodInfo>()))
                 {
                     patched.Add(m);
                     HarmonyInstance.Patch(m,transpiler:new HarmonyMethod(typeof(ArmorPlugin).GetMethod(nameof(Rewrite),BindingFlags.Static|BindingFlags.NonPublic)));
@@ -66,7 +81,7 @@ namespace UnderrailBalance.Plugin
                 if(i.opcode==OpCodes.Callvirt&&(Equals(i.operand,stats.Resistances)||Equals(i.operand,stats.Penalty)))
                 {
                     bool resistance=Equals(i.operand,stats.Resistances);
-                    var load=new CodeInstruction(OpCodes.Ldarg_1);
+                    var load=new CodeInstruction(specialDefense.Contains(__originalMethod)?OpCodes.Ldarg_3:OpCodes.Ldarg_1);
                     load.labels.AddRange(i.labels);i.labels.Clear();
                     load.blocks.AddRange(i.blocks);i.blocks.Clear();
                     code.Add(load);
@@ -75,7 +90,7 @@ namespace UnderrailBalance.Plugin
                 }
                 code.Add(i);
             }
-            if(resistances!=(__originalMethod==aggregate?2:__originalMethod==tooltipDefense?3:0)||penalty!=( __originalMethod==aggregate?1:__originalMethod==tooltipPenalty?2:0))
+            if(resistances!=(__originalMethod==aggregate?2:__originalMethod==tooltipDefense?3:specialDefense.Contains(__originalMethod)?1:0)||penalty!=( __originalMethod==aggregate?1:__originalMethod==tooltipPenalty?2:0))
                 throw new InvalidDataException("Unexpected armor read count.");
             return code;
         }

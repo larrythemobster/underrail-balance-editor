@@ -214,6 +214,7 @@ namespace UnderrailBalance.Testing
             if (command == "psi-damage") return PsiDamage();
             if (command == "armor") return Armor();
             if (command == "armor-scaling") return Armor(true);
+            if (command == "armor-interactions") return ArmorInteractions();
             if (command == "merchant-direct") return MerchantDirect();
             if (command == "catalog") return WeaponCatalog();
             if (command == "named") return NamedWeapons();
