@@ -176,3 +176,37 @@ as complete.
 The optional preset assembly fixture uses the customer's locally
 provided preset, locally generated original catalog and recorded
 native quality matrix. It does not distribute or commit those inputs.
+
+
+## 0.25: expanded feat effects and Gunslinger eligibility
+
+Sprint exposes native movement, status duration (seconds), and cooldown
+(turns). Pack Rathound exposes carry capacity. Nimble exposes armor
+penalty reduction and dodge/evasion bonus. The table-driven mappings
+verify the original field values and exact method IL fingerprints; numeric
+description parameters use the same overrides as the gameplay consumers.
+
+Gunslinger independently selects conventional firearm pistols, SMGs,
+assault rifles, sniper rifles, shotguns and crossbows. The patched feat
+consumer checks the equipped category and constructs the AP modifier
+with that category, rather than retaining the original pistol-only filter.
+The original firearm predicate is preserved for pistols. No weapon is
+globally reclassified. Without an override the original code is used.
+
+Disposable native DOMINATING regression (vanilla, modified, restored):
+Sprint 30/55 MP, 7/12 seconds, 10/4 cooldown turns; Pack Rathound 50/90;
+Nimble 15/25% penalty reduction and 15/40% dodge/evasion. For Gunslinger,
+the conventional pistol was disabled and five other categories enabled:
+the engine applied a 5 AP reduction and +12 initiative to each selected
+weapon. The pistol, laser pistol and knife received neither bonus.
+Eight weapon cases were tested using native effect construction and
+application to detached actors. Unrelated feat results were unchanged
+and the restored report was byte-identical to vanilla.
+
+Run tests/verify-engine-expanded-feats.ps1 with the vanilla, modified
+and restored feat-effects report paths to verify this scenario.
+
+Limitations: this does not establish full campaign combat or weapon
+switching behavior. Numeric description parameters update, but the
+localized eligibility wording is still original. Bullet Time eligibility
+and generated armor remain unimplemented.

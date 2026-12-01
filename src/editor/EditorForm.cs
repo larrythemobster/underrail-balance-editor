@@ -50,7 +50,7 @@ internal sealed partial class EditorForm : Form
         foreach(var weapon in Catalog.Panels.Where(p=>p.Sectioned))selections[weapon]=weapon.Selectors[0];
         side.RowStyles.Add(new RowStyle(SizeType.Percent,100));side.RowStyles.Add(new RowStyle(SizeType.Absolute,48));side.RowStyles.Add(new RowStyle(SizeType.Absolute,30));
         side.Controls.Add(summary,0,12);
-        side.Controls.Add(new Label{Text="Balance editor | 0.24 preview",ForeColor=Color.FromArgb(165,183,193),Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft},0,13);
+        side.Controls.Add(new Label{Text="Balance editor | 0.25 preview",ForeColor=Color.FromArgb(165,183,193),Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft},0,13);
         var main=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=1,RowCount=4,Padding=new Padding(22,14,22,12),Margin=new Padding(0)};
         main.RowStyles.Add(new RowStyle(SizeType.Absolute,82));main.RowStyles.Add(new RowStyle(SizeType.Absolute,36));main.RowStyles.Add(new RowStyle(SizeType.Percent,100));main.RowStyles.Add(new RowStyle(SizeType.Absolute,76));
         var toolbar=new FlowLayoutPanel{Dock=DockStyle.Fill,WrapContents=true,AutoScroll=true,Margin=new Padding(0)};
@@ -312,9 +312,10 @@ internal sealed partial class EditorForm : Form
                     heading.Controls.Add(original,0,1);heading.SetColumnSpan(original,2);Add(heading,116);
                     void Section(string title){Add(new Label{Text=title,Font=new Font("Segoe UI Semibold",12),ForeColor=Ink,Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft},34);}
                     if(effects.Length>0){Section("Effects");foreach(var field in effects)Add(DirectRow(spec,field),86);}
-                    if(f.id=="b03"){Section("Weapon eligibility");Add(SharpshooterWeaponsRow(spec),148);}
+                    bool hasWeaponRules=fields.Any(x=>FeatEffects.WeaponToggle(x.Field.Key));
+                    if(hasWeaponRules){Section("Weapon eligibility");Add(FeatWeaponsRow(spec,f.id),148);}
                     if(prerequisites.Length>0){Section("Requirements");foreach(var field in prerequisites)Add(DirectRow(spec,field,UpdateLevel),120);}
-                    if(effects.Length==0&&f.id!="b03"&&fields.Length>0)Add(new Label{Text="Only prerequisites are editable for this feat. Its effects and weapon eligibility are unchanged.",ForeColor=Muted,Dock=DockStyle.Fill},58);
+                    if(effects.Length==0&&!hasWeaponRules&&fields.Length>0)Add(new Label{Text="Only prerequisites are editable for this feat. Its effects and weapon eligibility are unchanged.",ForeColor=Muted,Dock=DockStyle.Fill},58);
                     if(fields.Length==0)Add(new Label{Text="This feat has no editable settings.",ForeColor=Muted,Dock=DockStyle.Fill},38);
                     if(featDetails||fields.Length==0)
                     {

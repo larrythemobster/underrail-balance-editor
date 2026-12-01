@@ -46,7 +46,18 @@ namespace UnderrailBalance.Plugin
         private static readonly ReadSite SpecOpsBurst=new ReadSite(0x0600B203,"7dc73878ca6cdb88820aef876d75422877fcf84dde76b1e201ffd9bcfa08f157","c91","hi");
         private static readonly ReadSite SpecOpsGrenade1=new ReadSite(0x0600BC56,"6e5dccf1ea6ca143c648aceb0bc4b75311a57634bafe1f50a3ee7f954fdbab6e","e0d","a");
         private static readonly ReadSite SpecOpsGrenade2=new ReadSite(0x0600BCA7,"5feb41e421e0fb08560debf633f3bb9b88dc47e5a3b526cfb4630a9efa27d50d","c0p","a");
+        private static readonly ReadSite SprintDesc=new ReadSite(0x0600AA47,"3f30e2a7aeea571dfbb88306b138c678baab6e745ee88c3b68172e94a001614c","alw","at");
+        private static readonly ReadSite PackRathoundDesc=new ReadSite(0x0600A076,"efcf8cfdcb89ece46ead1a5903a993158cd603964529af8cb74d71baf75c45f4","bnj","at");
+        private static readonly ReadSite PackRathoundEffect=new ReadSite(0x0600A077,"3fc25655f33a0787110300b75e01b86b695ff96018043885caa0d4fd2dd2fb0a","bnj","cy");
+        private static readonly ReadSite NimbleDesc=new ReadSite(0x0600A28C,"0e64f20521f5fbec3ec7aa85355cbdc372fe5749e33adf9d1df85e7410c2539f","enb","at");
+        private static readonly ReadSite NimbleEffect=new ReadSite(0x0600A28B,"c66a31a7fab3aab859be16b7c5bc8453fbb345490abcb1a1295e4851756e4c00","enb","cy");
         private static readonly NumericMapping[] NumericMappings={
+            new NumericMapping("sprintMovement","bbc","e",30,n=>n,SprintDesc,new ReadSite(0x0600B63A,"09cfb9dab11955fd9c1f5fc89d8048e4f95d5dc5be1e7494db457af9166eda83","bbc","b")),
+            new NumericMapping("sprintDuration","bbc","f",7000,n=>n*1000,SprintDesc,new ReadSite(0x0600B639,"374ae37b9b3b5c7385bf7400d2bcc4c569f26647055b932c6a731584f5685a74","bbc","bo"),new ReadSite(0x0600B63D,"abe300e13cdd734fe3909956a9a8da22b09f69c40508849c1523e1b51a7f9236","bbc","a")),
+            new NumericMapping("sprintCooldown","bbc","d",50000,n=>n*5000,SprintDesc,new ReadSite(0x0600B63B,"6dba817c1e259e88aef6ff6523614a6ede509447b58f59f70a0d764b2c6d17e0","bbc","bq")),
+            new NumericMapping("packRathoundCapacity","bnj","a",50,n=>n,PackRathoundDesc,PackRathoundEffect),
+            new NumericMapping("nimblePenaltyReduction","enb","b",.15d,n=>n/100d,NimbleDesc,NimbleEffect),
+            new NumericMapping("nimbleDefenseBonus","enb","a",.15d,n=>n/100d,NimbleDesc,NimbleEffect),
             new NumericMapping("bulletTimeReduction","cyc","c",.3d,n=>n/100d,BulletTimeDescription,new ReadSite(0x0600B299,"7bf6ba3e1c19162096a7af0689fdcd36f3157e58d64955870da649fa22c60078","cyc","a")),
             new NumericMapping("bulletTimeCooldown","cyc","b",10,n=>n,BulletTimeDescription,new ReadSite(0x0600B296,"4a83fa9fd7c5e3ee71685aab43b8be09012344c809786dd52dfcde370ea5ca30","cyc","bq")),
             new NumericMapping("gunslingerApReduction","dtc","a",3,n=>n,GunslingerDescription,GunslingerEffect),
@@ -67,6 +78,7 @@ namespace UnderrailBalance.Plugin
         };
         internal static void Install(Harmony harmony,Module module,FeatSettings settings,List<MethodInfo> patched)
         {
+            Changes.Clear();SharpshooterWeapons.Clear();rifleMethod=null;
             var a=module.Assembly;
             MethodInfo Map(int token,string hash,string type,string name)
             {
@@ -105,14 +117,14 @@ namespace UnderrailBalance.Plugin
                 Add("pointShotCooldown","d5j","b",5000,n=>n*5000,description,Map(0x0600B10F,"65de71fe9ead84c9ca1d5e1f8a6be4f9a15c83ed01758b6d288f340d70c6c1a2","d5j","bq"));
                 Add("pointShotApPercent","d5j","c",.5d,n=>n/100d,description,Map(0x0600B10E,"f79123894115c88c8447132b2737fe671098f56e6ed88eef8096e584a13cd685","d5j","a"));
             }
-            bool weaponOverride=Rules.Any(r=>WeaponToggle(r)&&settings.Has(r.Key));
+            bool weaponOverride=Rules.Any(r=>r.Feat=="b03"&&WeaponToggle(r)&&settings.Has(r.Key));
             if(settings.Has("sharpshooterBonus")||weaponOverride)
             {
                 var effect=Map(0x0600AA1B,"6c0abf1587ac0bb13a6fcf417288a883978a44476514028d034e70082c28a648","b03","cy");
                 Add("sharpshooterBonus","b03","a",.3f,n=>n/100f,effect,Map(0x0600AA1A,"546d8653c9fb9b904fc4a2950b7e65505a019df3ad457d568d051bca69e0146c","b03","at"));
                 if(weaponOverride)
                 {
-                    foreach(var r in Rules.Where(WeaponToggle))SharpshooterWeapons.Add(r.Key,settings.Get(r.Key,r.Original)==1);
+                    foreach(var r in Rules.Where(r=>r.Feat=="b03"&&WeaponToggle(r)))SharpshooterWeapons.Add(r.Key,settings.Get(r.Key,r.Original)==1);
                     rifleMethod=effect;
                     var def=a.GetType("bke",true);
                     category=def.GetMethod("e",Type.EmptyTypes);subtype=def.GetMethod("ae",Type.EmptyTypes);
@@ -132,6 +144,7 @@ namespace UnderrailBalance.Plugin
                 patched.Add((MethodInfo)method);
                 harmony.Patch(method,transpiler:new HarmonyMethod(typeof(FeatEffects).GetMethod(nameof(Rewrite),BindingFlags.Static|BindingFlags.NonPublic)));
             }
+            GunslingerEligibility.Install(harmony,module,settings,patched);
         }
         private static int SharpshooterCategory(object def)
         {

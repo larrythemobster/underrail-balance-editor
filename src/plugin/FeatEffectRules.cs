@@ -9,9 +9,15 @@ namespace UnderrailBalance.Plugin
             internal Rule(string feat,string key,string label,int original,int min,int max,string unit,string detail)
             {Feat=feat;Key=key;Label=label;Original=original;Min=min;Max=max;Unit=unit;Detail=detail;}
         }
-        internal static bool WeaponToggle(Rule r)=>r.Feat=="b03"&&r.Min==0&&r.Max==1;
+        internal static bool WeaponToggle(Rule r)=>(r.Feat=="b03"||r.Feat=="dtc")&&r.Min==0&&r.Max==1;
         internal static bool WeaponToggle(string key)=>System.Array.Exists(Rules,r=>r.Key==key&&WeaponToggle(r));
         internal static readonly Rule[] Rules={
+            new Rule("alw","sprintMovement","Movement point bonus",30,0,1000,"MP","Base bonus; native specialization still applies."),
+            new Rule("alw","sprintDuration","Duration",7,1,600,"seconds","Native status duration, including Expert Sprint."),
+            new Rule("alw","sprintCooldown","Cooldown",10,1,100,"turns","Base cooldown; native cooldown modifiers still apply."),
+            new Rule("bnj","packRathoundCapacity","Carry capacity bonus",50,0,10000,"points","Extra carrying capacity before specialization."),
+            new Rule("enb","nimblePenaltyReduction","Armor penalty reduction",15,0,100,"%","Percentage points removed from armor penalty."),
+            new Rule("enb","nimbleDefenseBonus","Dodge and evasion bonus",15,0,1000,"%","Applies only at zero armor penalty, retaining native specialization."),
             new Rule("bbn","snipeDamagePercent","Base damage multiplier",225,100,1000,"%","Base Snipe damage before stealth and specialization."),
             new Rule("bbn","snipeStealthPercent","Bonus per stealth point",1,0,20,"%","Additional damage per stealth skill point."),
             new Rule("bbn","snipeCooldown","Cooldown",3,1,100,"turns","Time before Snipe can be used again."),
@@ -27,8 +33,14 @@ namespace UnderrailBalance.Plugin
             new Rule("m6","specOpsGrenadeReduction","Grenade cooldown reduction",1,0,10,"turns","Reduction for eligible tactical grenades; native minimum still applies."),
             new Rule("q1","bulletTimeReduction","AP cost reduction",30,0,100,"%","Base reduction for eligible firearm pistols. Native minimum AP and specialization still apply."),
             new Rule("q1","bulletTimeCooldown","Cooldown",10,1,100,"turns","Time before Bullet Time can be activated again."),
-            new Rule("dtc","gunslingerApReduction","AP cost reduction",3,0,50,"AP","Base pistol attack AP reduction; the native minimum still applies."),
-            new Rule("dtc","gunslingerInitiative","Initiative bonus",7,0,100,"points","Base bonus while wielding an eligible pistol; specialization still applies."),
+            new Rule("dtc","gunslingerApReduction","AP cost reduction",3,0,50,"AP","Base attack AP reduction for eligible weapons; the native minimum still applies."),
+            new Rule("dtc","gunslingerInitiative","Initiative bonus",7,0,100,"points","Base bonus while wielding an eligible weapon; specialization still applies."),
+            new Rule("dtc","gunslingerPistols","Firearm pistols",1,0,1,"","Original firearm-pistol eligibility."),
+            new Rule("dtc","gunslingerSmgs","Submachine guns",0,0,1,"","Allows the Gunslinger AP and initiative bonus with SMGs."),
+            new Rule("dtc","gunslingerRifles","Assault rifles",0,0,1,"","Allows the Gunslinger AP and initiative bonus with assault rifles."),
+            new Rule("dtc","gunslingerSnipers","Sniper rifles",0,0,1,"","Allows the Gunslinger AP and initiative bonus with sniper rifles."),
+            new Rule("dtc","gunslingerShotguns","Shotguns",0,0,1,"","Allows the Gunslinger AP and initiative bonus with shotguns."),
+            new Rule("dtc","gunslingerCrossbows","Crossbows",0,0,1,"","Allows the Gunslinger AP and initiative bonus with crossbows."),
             new Rule("avk","aimedShotCooldown","Cooldown",3,1,12,"turns","Time before Aimed Shot can be used again."),
             new Rule("elo","rapidFireCooldown","Cooldown",2,1,12,"turns","Time before Rapid Fire can be used again."),
             new Rule("elo","rapidFireApPercent","AP cost",150,100,300,"%","Percentage of a normal attack cost. Specialization still applies."),

@@ -12,13 +12,13 @@ internal sealed partial class EditorForm
         var rows=new TableLayoutPanel{Dock=DockStyle.Top,ColumnCount=1,AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,Padding=new Padding(0,0,16,0)};
         rows.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
         rows.RowStyles.Add(new RowStyle(SizeType.Absolute,36));
-        rows.Controls.Add(new Label{Text="Fishing",Font=new Font("Segoe UI Semibold",12),Dock=DockStyle.Fill},0,rows.RowCount++);
-        foreach(var rule in FishingSettings.Rules)
+        rows.Controls.Add(new Label{Text="Taser (combat utility)",Font=new Font("Segoe UI Semibold",12),Dock=DockStyle.Fill},0,rows.RowCount++);
+        foreach(var rule in FishingSettings.Rules.OrderBy(r=>r.Key.StartsWith("fishing",StringComparison.Ordinal)))
         {
-            if(rule.Key=="taserAp")
+            if(rule.Key=="fishingWaitSeconds")
             {
                 rows.RowStyles.Add(new RowStyle(SizeType.Absolute,36));
-                rows.Controls.Add(new Label{Text="Taser (combat utility)",Font=new Font("Segoe UI Semibold",12),Dock=DockStyle.Fill},0,rows.RowCount++);
+                rows.Controls.Add(new Label{Text="Fishing",Font=new Font("Segoe UI Semibold",12),Dock=DockStyle.Fill},0,rows.RowCount++);
             }
             string unit=rule.Key.StartsWith("fishing")?"seconds":rule.Key.EndsWith("Percent")?"%":rule.Key=="taserAp"?"AP":"turns";
             rows.RowStyles.Add(new RowStyle(SizeType.Absolute,120));

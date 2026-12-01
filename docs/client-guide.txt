@@ -1,7 +1,7 @@
-UNDERRAIL BALANCE EDITOR - 0.24 PREVIEW
+UNDERRAIL BALANCE EDITOR - 0.25 PREVIEW
 =======================================
 
-UPDATING FROM 0.19 THROUGH 0.23
+UPDATING FROM 0.19 THROUGH 0.24
 
 Close the game and old editor. Extract this ZIP into a NEW folder.
 Open the new editor and click Open prepared copy. Select your existing
@@ -98,11 +98,13 @@ Loot
 
 Feats
   Change supported attribute and skill requirements, selected
-  feat effects, cooldowns, AP modifiers and Sharpshooter weapon types.
-  Bullet Time has editable AP reduction and cooldown. Gunslinger has
-  editable AP reduction and initiative bonus. Snipe, Versatility,
-  Critical Power, Suppressive Fire and Spec Ops have additional numeric
-  effect controls. Weapon eligibility for these feats is unchanged.
+  feat effects, cooldowns and AP modifiers. Gunslinger and Sharpshooter
+  have independent weapon-type checkboxes. Gunslinger also supports AP
+  reduction and initiative changes. Bullet Time has editable AP reduction
+  and cooldown, but retains its original weapon restriction. Sprint,
+  Pack Rathound, Nimble, Snipe, Versatility, Critical Power, Suppressive
+  Fire and Spec Ops have numeric effect controls. The original game
+  description may still name the original eligible weapon types.
   The game derives minimum level from prerequisites. The editor shows
   the original level and the numeric prerequisite estimate after edits;
   other prerequisites can still apply. Most feats only expose prerequisites.
@@ -112,11 +114,10 @@ Psionics
   Change supported abilities' action point costs, psi costs and
   cooldowns, plus base damage ranges for selected abilities.
 
-Gameplay
-  Adjust the fishing bite-check delay and the time allowed to reel in
-  a catch. The Taser combat utility is also on this page: AP cost,
-  cooldown, stun duration and quality-preserving damage and energy
-  multipliers.
+Taser & gameplay
+  Find the Taser controls at the top of this page: AP cost, cooldown,
+  stun duration and quality-preserving damage and energy multipliers.
+  Fishing bite-check delay and time to reel in a catch are below.
 
 USING THE EDITOR
 
