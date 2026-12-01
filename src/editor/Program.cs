@@ -16,6 +16,29 @@ internal static class Program
             try{SetupSelfTest.Run(args[1]);File.WriteAllText(args[2],"PASS: Steam and standalone source validation, incompatible build rejection, nested file copying, overlap and overwrite protection, verified loader checksum and x86 launcher, unchanged source.");return 0;}
             catch(Exception error){File.WriteAllText(args[2],error.ToString());return 1;}
         }
+        if(args.Length==4&&args[0]=="--verify-preset")
+        {
+            try
+            {
+                var store=new ProfileStore(args[1]);var before=store.Snapshot();
+                using var form=new EditorForm();form.TestLoad(store);
+                var preset=ProfileBundle.Decode(File.ReadAllBytes(args[2]));
+                var roundtrip=ProfileBundle.Decode(ProfileBundle.Encode(preset));
+                int count=0;
+                foreach(var spec in Catalog.Panels)
+                {
+                    var source=preset[spec.FileName];var target=roundtrip[spec.FileName];
+                    if(source==null){if(target!=null)throw new InvalidDataException("Unexpected profile");continue;}
+                    var a=ProfileCodec.Decode(spec,source);var b=ProfileCodec.Decode(spec,target);
+                    if(a.Count!=b.Count||a.Any(k=>!b.TryGetValue(k.Key,out var v)||v!=k.Value))throw new InvalidDataException("Preset values changed: "+spec.Id);
+                    count+=a.Count;
+                }
+                store.CheckCurrent(before);
+                File.WriteAllText(args[3],"PASS: "+count+" settings preserved through actual preset import/export codec; no profiles changed.");
+                return 0;
+            }
+            catch(Exception error){File.WriteAllText(args[3],error.ToString());return 1;}
+        }
         if(args.Length==3&&args[0]=="--verify-copy")
         {
             try

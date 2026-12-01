@@ -32,11 +32,38 @@ namespace UnderrailBalance.Plugin
         private static readonly ReadSite BulletTimeDescription=new ReadSite(0x06009E07,"8e7b25c526770601a8b81883bc8a2837b52cf9871e9c311dfe8ebde80a53841d","q1","at");
         private static readonly ReadSite GunslingerDescription=new ReadSite(0x0600AA29,"97b2908b9e67136c791bed52e17d4a6706cb68b142fda729a61d9d0640bffb08","dtc","at");
         private static readonly ReadSite GunslingerEffect=new ReadSite(0x0600AA28,"0b85baa48c502a06b8977cfd7864ce51c921d2f9996acc0427471b2c6fa8f081","dtc","cy");
+        private static readonly ReadSite SnipeDesc=new ReadSite(0x0600A9E3,"2d2337664f24d1fc7822795120c82ec6a90b5e6dab3d2195ab782562a5fa0400","bbn","at");
+        private static readonly ReadSite SnipeEffect=new ReadSite(0x0600B279,"2f7489c008a8f8efdedee8c8dcbb3d20dcc7a3b033050b174eace16a512bb5ad","cit","a");
+        private static readonly ReadSite SnipeCooldown=new ReadSite(0x0600B277,"8829373b4ea1bf9e2535868680740b44898d438895fae7417b390e0c7fbd26f7","cit","bq");
+        private static readonly ReadSite VersatilityDesc=new ReadSite(0x0600A110,"9d74250bb446c1d3de8ac4634984bc4a5fa9430f04373d74aad7a572b94f83a3","a3p","at");
+        private static readonly ReadSite VersatilityEffect=new ReadSite(0x06008ED4,"8c379d18f2b2148e92803f993ccc548d49cffa0ac59f0a46f80294fcd92db24e","dtp","in");
+        private static readonly ReadSite CriticalPowerDesc=new ReadSite(0x0600A03F,"e08932e76656a6cc3d3a455819b6fc1479c473f1dd07b4d98b1068f58d9e10a8","cd7","at");
+        private static readonly ReadSite CriticalPowerEffect=new ReadSite(0x06008FF1,"db40e4c288623b1c8a576407239b33f8e6e82337b19bcda89e9718d9fde26211","ade","in");
+        private static readonly ReadSite SuppressiveDesc=new ReadSite(0x0600A0A8,"6b569e91ed1d6ebe2baa89a34790f0b41d8374d0cdbe42160ae0ade8b30266af","be1","at");
+        private static readonly ReadSite SuppressiveEffect=new ReadSite(0x06007A8C,"663d27c753ecc5ae3b5a480e9e6ba44f5c1560a67af8d7d5148eec2a2e23276d","avt","a");
+        private static readonly ReadSite SuppressiveStatus=new ReadSite(0x06008CC7,"aa24c1f74f26f80b3e1a49e1bdf9f783fe48b98b75b6902821d95b5de2c04667","tz","b2");
+        private static readonly ReadSite SpecOpsDesc=new ReadSite(0x0600A0AD,"aaf3da627d375d85696490011a3a6e702ab9e8e75f6533f72d742de4febc6ee7","m6","at");
+        private static readonly ReadSite SpecOpsBurst=new ReadSite(0x0600B203,"7dc73878ca6cdb88820aef876d75422877fcf84dde76b1e201ffd9bcfa08f157","c91","hi");
+        private static readonly ReadSite SpecOpsGrenade1=new ReadSite(0x0600BC56,"6e5dccf1ea6ca143c648aceb0bc4b75311a57634bafe1f50a3ee7f954fdbab6e","e0d","a");
+        private static readonly ReadSite SpecOpsGrenade2=new ReadSite(0x0600BCA7,"5feb41e421e0fb08560debf633f3bb9b88dc47e5a3b526cfb4630a9efa27d50d","c0p","a");
         private static readonly NumericMapping[] NumericMappings={
             new NumericMapping("bulletTimeReduction","cyc","c",.3d,n=>n/100d,BulletTimeDescription,new ReadSite(0x0600B299,"7bf6ba3e1c19162096a7af0689fdcd36f3157e58d64955870da649fa22c60078","cyc","a")),
             new NumericMapping("bulletTimeCooldown","cyc","b",10,n=>n,BulletTimeDescription,new ReadSite(0x0600B296,"4a83fa9fd7c5e3ee71685aab43b8be09012344c809786dd52dfcde370ea5ca30","cyc","bq")),
             new NumericMapping("gunslingerApReduction","dtc","a",3,n=>n,GunslingerDescription,GunslingerEffect),
-            new NumericMapping("gunslingerInitiative","dtc","b",7,n=>n,GunslingerDescription,GunslingerEffect)
+            new NumericMapping("gunslingerInitiative","dtc","b",7,n=>n,GunslingerDescription,GunslingerEffect),
+            new NumericMapping("snipeDamagePercent","cit","c",1.25d,n=>n/100d-1,SnipeDesc,SnipeEffect),
+            new NumericMapping("snipeStealthPercent","cit","d",.01d,n=>n/100d,SnipeDesc,SnipeEffect),
+            new NumericMapping("snipeCooldown","cit","b",15000,n=>n*5000,SnipeDesc,SnipeCooldown),
+            new NumericMapping("versatilityPercent","a3p","a",.6d,n=>n/100d,VersatilityDesc,VersatilityEffect),
+            new NumericMapping("criticalPowerStep","cd7","b",.01d,n=>n/100d,CriticalPowerDesc,CriticalPowerEffect),
+            new NumericMapping("criticalPowerThreshold","cd7","c",1d,n=>n/100d,CriticalPowerDesc,CriticalPowerEffect),
+            new NumericMapping("criticalPowerBonus","cd7","a",.01d,n=>n/100d,CriticalPowerDesc,CriticalPowerEffect),
+            new NumericMapping("suppressiveAccuracy","be1","a",.1d,n=>n/100d,SuppressiveDesc,SuppressiveEffect,SuppressiveStatus),
+            new NumericMapping("suppressiveAp","be1","b",5,n=>n,SuppressiveDesc,SuppressiveEffect,SuppressiveStatus),
+            new NumericMapping("suppressiveMovement","be1","c",10,n=>n,SuppressiveDesc,SuppressiveEffect,SuppressiveStatus),
+            new NumericMapping("suppressiveDuration","be1","d",1,n=>n,SuppressiveDesc,SuppressiveEffect,SuppressiveStatus),
+            new NumericMapping("specOpsBurstReduction","m6","a",1d,n=>n/100d,SpecOpsDesc,SpecOpsBurst),
+            new NumericMapping("specOpsGrenadeReduction","m6","b",1,n=>n,SpecOpsDesc,SpecOpsGrenade1,SpecOpsGrenade2)
         };
         internal static void Install(Harmony harmony,Module module,FeatSettings settings,List<MethodInfo> patched)
         {

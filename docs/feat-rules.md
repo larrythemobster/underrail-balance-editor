@@ -161,3 +161,18 @@ and cooldown before, during and after patching; Gunslinger's description
 values, patched effect method and untouched static fields are also
 checked. Full Gunslinger combat and feat weapon eligibility require
 additional tests.
+
+## Expanded reviewed mappings (0.23 editor)
+
+Thirteen additional numeric effect fields: Snipe damage, stealth scaling
+and cooldown; Versatility effectiveness; Critical Power step, threshold
+and bonus; Suppressive Fire accuracy, AP, MP and duration; Spec Ops burst
+and grenade cooldown reduction. The exact-assembly fixture verifies
+the reviewed method fingerprints, installation, changed description
+parameters and preservation of original constants. Full gameplay and
+weapon eligibility changes remain unverified and are not represented
+as complete.
+
+The optional preset assembly fixture uses the customer's locally
+provided preset, locally generated original catalog and recorded
+native quality matrix. It does not distribute or commit those inputs.

@@ -33,7 +33,7 @@ namespace WeaponModFixture
             Func<object[]> desc=()=> (object[])description.Invoke(gunslinger,null);
             int originalDuration=duration();
             Check(factor()==.3d&&originalDuration>0&&Convert.ToInt32(desc()[0])==3&&Convert.ToInt32(desc()[1])==7,"Unexpected native base");
-            var cfg="schemaVersion=1\nbulletTimeReduction=45\nbulletTimeCooldown=4\ngunslingerApReduction=5\ngunslingerInitiative=12\n";
+            var cfg="schemaVersion=1\nbulletTimeReduction=45\nbulletTimeCooldown=4\ngunslingerApReduction=5\ngunslingerInitiative=12\nsnipeDamagePercent=300\nsnipeStealthPercent=2\nsnipeCooldown=5\nversatilityPercent=80\ncriticalPowerStep=2\ncriticalPowerThreshold=80\ncriticalPowerBonus=3\nsuppressiveAccuracy=20\nsuppressiveAp=8\nsuppressiveMovement=15\nsuppressiveDuration=2\nspecOpsBurstReduction=125\nspecOpsGrenadeReduction=2\n";
             var settings=FeatSettings.Read(new MemoryStream(Encoding.UTF8.GetBytes(cfg)));
             var harmony=new Harmony("underrailbalance.fixture.feat-mappings");
             var patched=new List<MethodInfo>();
@@ -43,6 +43,23 @@ namespace WeaponModFixture
                 Check(duration()==originalDuration*4/10,"Bullet Time native cooldown");
                 Check(Convert.ToInt32(desc()[0])==5&&Convert.ToInt32(desc()[1])==12,"Gunslinger description");
                 Check(Harmony.GetPatchInfo(game.ResolveMethod(0x0600AA28))!=null,"Gunslinger effect consumer patched");
+                object[] Description(int token)
+                {
+                    var m=game.ResolveMethod(token);
+                    return (object[])m.Invoke(FormatterServices.GetUninitializedObject(m.DeclaringType),null);
+                }
+                Check(Convert.ToInt32(Description(0x0600A110)[0])==80,"Versatility description");
+                var critical=Description(0x0600A03F);
+                Check(Convert.ToInt32(critical[0])==2&&Convert.ToInt32(critical[1])==80&&Convert.ToInt32(critical[2])==3,"Critical Power description");
+                var suppression=Description(0x0600A0A8);
+                Check(Convert.ToInt32(suppression[0])==20&&Convert.ToInt32(suppression[1])==8&&Convert.ToInt32(suppression[2])==15,"Suppressive Fire description");
+                var snipe=Description(0x0600A9E3);
+                Check(Convert.ToInt32(snipe[0])==300&&Convert.ToDouble(snipe[1])==2,"Snipe description");
+                var spec=Description(0x0600A0AD);
+                Check(Convert.ToInt32(spec[1])==175,"Spec Ops description");
+                foreach(var token in new[]{0x0600B279,0x0600B277,0x06008ED4,0x06008FF1,0x06007A8C,0x06008CC7,0x0600B203,0x0600BC56,0x0600BCA7})
+                    Check(Harmony.GetPatchInfo(game.ResolveMethod(token))!=null,"Effect consumer unpatched: "+token.ToString("x8"));
+
                 Check((double)a.GetType("cyc",true).GetField("c").GetValue(null)==.3d&&
                     (int)a.GetType("dtc",true).GetField("a").GetValue(null)==3,"Native static values mutated");
             }

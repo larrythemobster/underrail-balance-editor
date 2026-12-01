@@ -1,7 +1,7 @@
-UNDERRAIL BALANCE EDITOR - 0.22 PREVIEW
+UNDERRAIL BALANCE EDITOR - 0.23 PREVIEW
 =======================================
 
-UPDATING FROM 0.19, 0.20 OR 0.21
+UPDATING FROM 0.19, 0.20, 0.21 OR 0.22
 
 Close the game and old editor. Extract this ZIP into a NEW folder.
 Open the new editor and click Open prepared copy. Select your existing
@@ -100,7 +100,9 @@ Feats
   Change supported attribute and skill requirements, selected
   feat effects, cooldowns, AP modifiers and Sharpshooter weapon types.
   Bullet Time has editable AP reduction and cooldown. Gunslinger has
-  editable AP reduction and initiative bonus; weapon types are unchanged.
+  editable AP reduction and initiative bonus. Snipe, Versatility,
+  Critical Power, Suppressive Fire and Spec Ops have additional numeric
+  effect controls. Weapon eligibility for these feats is unchanged.
   The game derives minimum level from prerequisites. The editor shows
   the original level and the numeric prerequisite estimate after edits;
   other prerequisites can still apply. Most feats only expose prerequisites.

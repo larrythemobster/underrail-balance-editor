@@ -12,6 +12,19 @@ namespace UnderrailBalance.Plugin
         internal static bool WeaponToggle(Rule r)=>r.Feat=="b03"&&r.Min==0&&r.Max==1;
         internal static bool WeaponToggle(string key)=>System.Array.Exists(Rules,r=>r.Key==key&&WeaponToggle(r));
         internal static readonly Rule[] Rules={
+            new Rule("bbn","snipeDamagePercent","Base damage multiplier",225,100,1000,"%","Base Snipe damage before stealth and specialization."),
+            new Rule("bbn","snipeStealthPercent","Bonus per stealth point",1,0,20,"%","Additional damage per stealth skill point."),
+            new Rule("bbn","snipeCooldown","Cooldown",3,1,100,"turns","Time before Snipe can be used again."),
+            new Rule("a3p","versatilityPercent","Skill effectiveness",60,0,100,"%","Minimum effective skill relative to the highest eligible combat skill."),
+            new Rule("cd7","criticalPowerStep","Critical damage step",1,1,100,"%","Additional bonus is awarded for each step above the threshold."),
+            new Rule("cd7","criticalPowerThreshold","Critical damage threshold",100,0,500,"%","Only the portion of critical damage above this threshold counts."),
+            new Rule("cd7","criticalPowerBonus","Bonus per step",1,0,100,"%","Additional critical damage for each step."),
+            new Rule("be1","suppressiveAccuracy","Accuracy penalty",10,0,100,"%","Base ranged accuracy penalty on affected enemies."),
+            new Rule("be1","suppressiveAp","Action point penalty",5,0,100,"AP","Base action point reduction."),
+            new Rule("be1","suppressiveMovement","Movement point penalty",10,0,100,"MP","Base movement point reduction."),
+            new Rule("be1","suppressiveDuration","Duration",1,1,100,"turns","Duration of suppression."),
+            new Rule("m6","specOpsBurstReduction","Burst AP reduction",100,0,200,"%","Subtracts this many percentage points from the normal SMG burst multiplier."),
+            new Rule("m6","specOpsGrenadeReduction","Grenade cooldown reduction",1,0,10,"turns","Reduction for eligible tactical grenades; native minimum still applies."),
             new Rule("q1","bulletTimeReduction","AP cost reduction",30,0,100,"%","Base reduction for eligible firearm pistols. Native minimum AP and specialization still apply."),
             new Rule("q1","bulletTimeCooldown","Cooldown",10,1,100,"turns","Time before Bullet Time can be activated again."),
             new Rule("dtc","gunslingerApReduction","AP cost reduction",3,0,50,"AP","Base pistol attack AP reduction; the native minimum still applies."),

@@ -1,7 +1,10 @@
 param(
     [Parameter(Mandatory = $true)][string]$DotNet,
     [Parameter(Mandatory = $true)][string]$LoaderRoot,
-    [string]$GameAssembly
+    [string]$GameAssembly,
+    [string]$Preset,
+    [string]$WeaponCatalog,
+    [string]$Matrix
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -76,6 +79,14 @@ try {
         Invoke-LauncherSmoke 'GameAssemblyProbe passed' '--probe-game-assembly'
         Invoke-LauncherSmoke 'FirearmGameProbe passed' '--probe-firearm-assembly'
         Invoke-LauncherSmoke 'FeatAssemblyProbe passed' '--probe-feat-assembly'
+        if($Preset){
+            if(!$WeaponCatalog -or !$Matrix){throw 'Preset probe requires original catalog and native baseline matrix.'}
+            Copy-Item -LiteralPath $Preset -Destination (Join-Path $run 'preset.json')
+            Copy-Item -LiteralPath $WeaponCatalog -Destination (Join-Path $run 'weapon-catalog.json')
+            Copy-Item -LiteralPath $Matrix -Destination (Join-Path $run 'matrix.json')
+            Invoke-LauncherSmoke 'PresetAssemblyProbe passed' '--probe-preset-assembly'
+            Write-Host 'Actual preset: all selected weapon fields resolved and native read hooks checked.'
+        }
         Write-Host 'Production weapon and pistol patches passed controlled probes using the exact game assembly; neither the game entry point nor game assets were loaded.'
     }
 }
