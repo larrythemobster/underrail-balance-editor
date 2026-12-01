@@ -1,4 +1,4 @@
-UNDERRAIL BALANCE EDITOR - 0.29 PREVIEW
+UNDERRAIL BALANCE EDITOR - 0.30 PREVIEW
 =======================================
 
 UPDATING FROM 0.19 THROUGH 0.24
@@ -131,6 +131,10 @@ Taser & gameplay
   Find the Taser controls at the top of this page: AP cost, cooldown,
   stun duration and quality-preserving damage and energy multipliers.
   Fishing bite-check delay and time to reel in a catch are below.
+  More random dungeons and side quests: set to 1 before starting a NEW
+  campaign. Uses native generation and respects difficulty, DLC, available
+  entrances and prerequisites. Does not guarantee every possible dungeon,
+  mutually exclusive quest, or random event. Existing campaigns are unchanged.
 
 USING THE EDITOR
 

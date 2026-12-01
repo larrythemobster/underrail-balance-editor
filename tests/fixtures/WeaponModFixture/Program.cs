@@ -86,7 +86,7 @@ namespace WeaponModFixture
 
         private static void Main(string[] args)
         {
-            if(args.Length==1&&args[0]=="--probe-armor-assembly"){ArmorAssemblyProbe.Run();return;}
+            if(args.Length==1&&args[0]=="--probe-world-assembly"){WorldAssemblyProbe.Run();return;}if(args.Length==1&&args[0]=="--probe-armor-assembly"){ArmorAssemblyProbe.Run();return;}
             if(args.Length==1&&args[0]=="--probe-taser-assembly"){TaserAssemblyProbe.Run();return;}
             if(args.Length==1&&args[0]=="--probe-preset-assembly"){PresetAssemblyProbe.Run();return;}
             if(args.Length==1&&args[0]=="--probe-feat-assembly"){FeatAssemblyProbe.Run();return;}

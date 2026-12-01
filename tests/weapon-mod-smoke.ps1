@@ -81,6 +81,7 @@ try {
         Invoke-LauncherSmoke 'FeatAssemblyProbe passed' '--probe-feat-assembly'
         Invoke-LauncherSmoke 'TaserAssemblyProbe passed' '--probe-taser-assembly'
         Invoke-LauncherSmoke 'ArmorAssemblyProbe passed' '--probe-armor-assembly'
+        Invoke-LauncherSmoke 'WorldAssemblyProbe passed' '--probe-world-assembly'
         if($Preset){
             if(!$WeaponCatalog -or !$Matrix){throw 'Preset probe requires original catalog and native baseline matrix.'}
             Copy-Item -LiteralPath $Preset -Destination (Join-Path $run 'preset.json')
