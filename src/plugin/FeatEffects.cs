@@ -13,6 +13,31 @@ namespace UnderrailBalance.Plugin
         private static readonly Dictionary<MethodBase,Dictionary<FieldInfo,object>> Changes=new Dictionary<MethodBase,Dictionary<FieldInfo,object>>();
         private static MethodInfo rifleMethod,category,subtype;
         private static readonly Dictionary<string,bool> SharpshooterWeapons=new Dictionary<string,bool>(StringComparer.Ordinal);
+        private sealed class ReadSite
+        {
+            internal readonly int Token;
+            internal readonly string Hash,Type,Method;
+            internal ReadSite(int token,string hash,string type,string method)
+            {Token=token;Hash=hash;Type=type;Method=method;}
+        }
+        private sealed class NumericMapping
+        {
+            internal readonly string Key,Type,Field;
+            internal readonly object Original;
+            internal readonly Func<int,object> Convert;
+            internal readonly ReadSite[] Sites;
+            internal NumericMapping(string key,string type,string field,object original,Func<int,object> convert,params ReadSite[] sites)
+            {Key=key;Type=type;Field=field;Original=original;Convert=convert;Sites=sites;}
+        }
+        private static readonly ReadSite BulletTimeDescription=new ReadSite(0x06009E07,"8e7b25c526770601a8b81883bc8a2837b52cf9871e9c311dfe8ebde80a53841d","q1","at");
+        private static readonly ReadSite GunslingerDescription=new ReadSite(0x0600AA29,"97b2908b9e67136c791bed52e17d4a6706cb68b142fda729a61d9d0640bffb08","dtc","at");
+        private static readonly ReadSite GunslingerEffect=new ReadSite(0x0600AA28,"0b85baa48c502a06b8977cfd7864ce51c921d2f9996acc0427471b2c6fa8f081","dtc","cy");
+        private static readonly NumericMapping[] NumericMappings={
+            new NumericMapping("bulletTimeReduction","cyc","c",.3d,n=>n/100d,BulletTimeDescription,new ReadSite(0x0600B299,"7bf6ba3e1c19162096a7af0689fdcd36f3157e58d64955870da649fa22c60078","cyc","a")),
+            new NumericMapping("bulletTimeCooldown","cyc","b",10,n=>n,BulletTimeDescription,new ReadSite(0x0600B296,"4a83fa9fd7c5e3ee71685aab43b8be09012344c809786dd52dfcde370ea5ca30","cyc","bq")),
+            new NumericMapping("gunslingerApReduction","dtc","a",3,n=>n,GunslingerDescription,GunslingerEffect),
+            new NumericMapping("gunslingerInitiative","dtc","b",7,n=>n,GunslingerDescription,GunslingerEffect)
+        };
         internal static void Install(Harmony harmony,Module module,FeatSettings settings,List<MethodInfo> patched)
         {
             var a=module.Assembly;
@@ -32,6 +57,12 @@ namespace UnderrailBalance.Plugin
                     if(!Changes.TryGetValue(method,out var fields)){fields=new Dictionary<FieldInfo,object>();Changes.Add(method,fields);}
                     fields.Add(field,convert(settings.Values[key]));
                 }
+            }
+            foreach(var mapping in NumericMappings)
+            {
+                if(!settings.Has(mapping.Key))continue;
+                Add(mapping.Key,mapping.Type,mapping.Field,mapping.Original,mapping.Convert,
+                    mapping.Sites.Select(site=>Map(site.Token,site.Hash,site.Type,site.Method)).ToArray());
             }
             if(settings.Has("aimedShotCooldown"))
                 Add("aimedShotCooldown","e77","b",15000,n=>n*5000,Map(0x0600A9EB,"4c528ff3522636b04c3e8f6df094ef991e7cc2481b36ecda802e8dc0d4764398","avk","at"),Map(0x0600B289,"7b047c15d6d2be90ad33f99d538553a752e9297fbd32d565b043d5e5671d11a8","e77","bq"));

@@ -1,7 +1,7 @@
-UNDERRAIL BALANCE EDITOR - 0.21 PREVIEW
+UNDERRAIL BALANCE EDITOR - 0.22 PREVIEW
 =======================================
 
-UPDATING FROM 0.19 OR 0.20
+UPDATING FROM 0.19, 0.20 OR 0.21
 
 Close the game and old editor. Extract this ZIP into a NEW folder.
 Open the new editor and click Open prepared copy. Select your existing
@@ -66,13 +66,20 @@ Weapons
   Change supported damage ranges, action point costs, critical chance,
   critical damage, accuracy, effective range, burst and reload settings.
   Weapon rules apply to both you and enemies using matching weapons.
-  Damage multiplier preserves quality scaling; fixed damage bounds
-  replace the matching base values at every quality.
+  Damage multiplier preserves quality scaling. For generated weapon
+  models, individual minimum/maximum values now set the quality-40
+  reference and scale independently with the original weapon damage.
+  Existing settings are preserved and use the new behavior automatically.
+  Named predefined weapons retain their individual base overrides.
+
+Armor
+  Select predefined armor to edit damage resistance, damage thresholds,
+  armor penalty, weight and eligible trade values. Generated armor is
+  not yet supported.
 
 Items
-  Search individual items and adjust weight and eligible base trade
-  values. Supported predefined armor also has damage resistance,
-  damage threshold and armor penalty controls.
+  Search other individual items and adjust weight and eligible base
+  trade values.
 
 Crafting
   Change supported recipe ingredient quantities, crafting skill
@@ -92,6 +99,8 @@ Loot
 Feats
   Change supported attribute and skill requirements, selected
   feat effects, cooldowns, AP modifiers and Sharpshooter weapon types.
+  Bullet Time has editable AP reduction and cooldown. Gunslinger has
+  editable AP reduction and initiative bonus; weapon types are unchanged.
   The game derives minimum level from prerequisites. The editor shows
   the original level and the numeric prerequisite estimate after edits;
   other prerequisites can still apply. Most feats only expose prerequisites.

@@ -12,6 +12,10 @@ namespace UnderrailBalance.Plugin
         internal static bool WeaponToggle(Rule r)=>r.Feat=="b03"&&r.Min==0&&r.Max==1;
         internal static bool WeaponToggle(string key)=>System.Array.Exists(Rules,r=>r.Key==key&&WeaponToggle(r));
         internal static readonly Rule[] Rules={
+            new Rule("q1","bulletTimeReduction","AP cost reduction",30,0,100,"%","Base reduction for eligible firearm pistols. Native minimum AP and specialization still apply."),
+            new Rule("q1","bulletTimeCooldown","Cooldown",10,1,100,"turns","Time before Bullet Time can be activated again."),
+            new Rule("dtc","gunslingerApReduction","AP cost reduction",3,0,50,"AP","Base pistol attack AP reduction; the native minimum still applies."),
+            new Rule("dtc","gunslingerInitiative","Initiative bonus",7,0,100,"points","Base bonus while wielding an eligible pistol; specialization still applies."),
             new Rule("avk","aimedShotCooldown","Cooldown",3,1,12,"turns","Time before Aimed Shot can be used again."),
             new Rule("elo","rapidFireCooldown","Cooldown",2,1,12,"turns","Time before Rapid Fire can be used again."),
             new Rule("elo","rapidFireApPercent","AP cost",150,100,300,"%","Percentage of a normal attack cost. Specialization still applies."),

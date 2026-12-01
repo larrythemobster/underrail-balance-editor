@@ -75,6 +75,7 @@ try {
         }
         Invoke-LauncherSmoke 'GameAssemblyProbe passed' '--probe-game-assembly'
         Invoke-LauncherSmoke 'FirearmGameProbe passed' '--probe-firearm-assembly'
+        Invoke-LauncherSmoke 'FeatAssemblyProbe passed' '--probe-feat-assembly'
         Write-Host 'Production weapon and pistol patches passed controlled probes using the exact game assembly; neither the game entry point nor game assets were loaded.'
     }
 }

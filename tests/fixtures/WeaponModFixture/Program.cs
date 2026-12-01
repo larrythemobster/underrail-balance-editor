@@ -86,6 +86,7 @@ namespace WeaponModFixture
 
         private static void Main(string[] args)
         {
+            if(args.Length==1&&args[0]=="--probe-feat-assembly"){FeatAssemblyProbe.Run();return;}
             if (args.Length == 1 && (args[0] == "--probe-game-assembly" || args[0] == "--probe-firearm-assembly"))
             {
                 GameAssemblyProbe.Run(args[0] == "--probe-firearm-assembly");

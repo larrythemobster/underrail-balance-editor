@@ -1,4 +1,4 @@
-﻿# Individual feat rules (FeatPlugin 0.1.0)
+# Individual feat rules (FeatPlugin 0.1.0)
 
 Independent opt-in BepInEx/config/underrailbalance.feats.cfg:
 
@@ -139,3 +139,25 @@ shotguns and crossbows enabled. Native effect objects, original
 categories, cooldowns, AP factors, and reset passed.
 Use -WeaponSelection with the expanded verifier for this profile.
 The localized in-game weapon-class description remains original.
+
+
+## Reviewed numeric mapping table (0.5.0)
+
+The first table-driven additions are Bullet Time's base AP reduction and
+cooldown and Gunslinger's base AP reduction and initiative bonus. They
+patch reviewed static-field reads in the descriptions and native
+consumers, preserving the original fields and specialization logic.
+Weapon eligibility remains unchanged.
+
+The local read-only script scripts/audit-feat-mappings.py inventories
+numeric static fields read by feat descriptions and lists other readers.
+For the supported local catalog it found candidates in 166 of 194
+selectable feats, covering 327 distinct fields. These are candidates,
+not automatically safe gameplay mappings: shared constants and indirect
+consumers must be reviewed. Keep its report outside tracked files.
+
+The exact-assembly probe checks Bullet Time's native base AP factor
+and cooldown before, during and after patching; Gunslinger's description
+values, patched effect method and untouched static fields are also
+checked. Full Gunslinger combat and feat weapon eligibility require
+additional tests.
