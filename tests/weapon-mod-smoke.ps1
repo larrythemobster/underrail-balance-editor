@@ -50,7 +50,7 @@ try {
         $stdout = Join-Path $temp 'stdout.txt'
         $stderr = Join-Path $temp 'stderr.txt'
         $start = @{ FilePath = (Join-Path $run 'BepInEx.NET.Framework.Launcher.exe'); WorkingDirectory = $run
-                    PassThru = $true; RedirectStandardOutput = $stdout; RedirectStandardError = $stderr }
+                    PassThru = $true; NoNewWindow = $true; RedirectStandardOutput = $stdout; RedirectStandardError = $stderr }
         if ($Argument) { $start.ArgumentList = $Argument }
         $process = Start-Process @start
         try {
@@ -80,6 +80,7 @@ try {
         Invoke-LauncherSmoke 'FirearmGameProbe passed' '--probe-firearm-assembly'
         Invoke-LauncherSmoke 'FeatAssemblyProbe passed' '--probe-feat-assembly'
         Invoke-LauncherSmoke 'TaserAssemblyProbe passed' '--probe-taser-assembly'
+        Invoke-LauncherSmoke 'ArmorAssemblyProbe passed' '--probe-armor-assembly'
         if($Preset){
             if(!$WeaponCatalog -or !$Matrix){throw 'Preset probe requires original catalog and native baseline matrix.'}
             Copy-Item -LiteralPath $Preset -Destination (Join-Path $run 'preset.json')
@@ -88,7 +89,7 @@ try {
             Invoke-LauncherSmoke 'PresetAssemblyProbe passed' '--probe-preset-assembly'
             Write-Host 'Actual preset: all selected weapon fields resolved and native read hooks checked.'
         }
-        Write-Host 'Production weapon and pistol patches passed controlled probes using the exact game assembly; neither the game entry point nor game assets were loaded.'
+        Write-Host 'Production weapon, armor, feat and taser patches passed controlled probes using the exact game assembly; neither the game entry point nor game assets were loaded.'
     }
 }
 finally {

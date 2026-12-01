@@ -86,6 +86,7 @@ namespace WeaponModFixture
 
         private static void Main(string[] args)
         {
+            if(args.Length==1&&args[0]=="--probe-armor-assembly"){ArmorAssemblyProbe.Run();return;}
             if(args.Length==1&&args[0]=="--probe-taser-assembly"){TaserAssemblyProbe.Run();return;}
             if(args.Length==1&&args[0]=="--probe-preset-assembly"){PresetAssemblyProbe.Run();return;}
             if(args.Length==1&&args[0]=="--probe-feat-assembly"){FeatAssemblyProbe.Run();return;}
@@ -95,7 +96,7 @@ namespace WeaponModFixture
                 return;
             }
 
-            FirearmRuleFixture.Run(); EconomyFixture.Run(); LootFixture.Run(); CraftingFixture.Run(); MeleeFixture.Run(); FeatFixture.Run();
+            GeneratedArmorFixture.Run(); FirearmRuleFixture.Run(); EconomyFixture.Run(); LootFixture.Run(); CraftingFixture.Run(); MeleeFixture.Run(); FeatFixture.Run();
             const string valid = "schemaVersion=2\n[jackknife]\nminimumDamage=30\nmaximumDamage=45\n[boningknife]\nbaseAttackAp=20\n";
             var rules = WeaponSettings.Read(new MemoryStream(Encoding.UTF8.GetBytes(valid)));
             ExpectInvalidConfig(valid.Replace("schemaVersion=2", "schemaVersion=1"));

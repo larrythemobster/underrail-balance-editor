@@ -52,7 +52,54 @@ namespace UnderrailBalance.Plugin
             max=property.StartsWith("resistance",StringComparison.Ordinal)?100:500;
             return true;
         }
-        internal static readonly string[] GeneratedArmorGroups={"all","body","head","feet"};
+        internal static readonly string[] GeneratedArmorGroups={"all","body","head","feet","leather","metal","tacticalVest","riotGear","metalHelmet","balaclava","greaves","boots","tabi"};
+        internal static string GeneratedArmorSlot(string group)
+        {
+            switch(group)
+            {
+                case "body":case "leather":case "metal":case "tacticalVest":case "riotGear":return "body";
+                case "head":case "metalHelmet":case "balaclava":return "head";
+                case "feet":case "greaves":case "boots":case "tabi":return "feet";
+                default:return null;
+            }
+        }
+        // The pinned recipes construct these visual families. Restrict them
+        // to the native definition slot; unknown appearances use slot rules.
+        internal static string GeneratedArmorGroup(string slot,string visual)
+        {
+            if(string.IsNullOrEmpty(visual))return slot;
+            bool Prefix(string prefix)=>visual.Length>prefix.Length&&visual.StartsWith(prefix,StringComparison.Ordinal);
+            switch(slot)
+            {
+                case "body":
+                    if(Prefix("Armor.Leather."))return "leather";
+                    if(Prefix("Armor.Metal."))return "metal";
+                    if(Prefix("Armor.Vest."))return "tacticalVest";
+                    if(Prefix("riotGearVest.")||Prefix("riotGearCoat."))return "riotGear";
+                    break;
+                case "head":
+                    if(Prefix("Helmet.Metal."))return "metalHelmet";
+                    if(Prefix("balaclava."))return "balaclava";
+                    break;
+                case "feet":
+                    if(Prefix("Greaves."))return "greaves";
+                    if(Prefix("Boots."))return "boots";
+                    // The cloth recipe also emits a numeric atlas identifier.
+                    // Match only the observed black-cloth variant, not the
+                    // entire shared Armors atlas or speculative index ranges.
+                    if(Prefix("TabiBoots.")||visual=="Armors.210")return "tabi";
+                    break;
+            }
+            return slot;
+        }
+        internal static int ResolveGeneratedArmorPercent(Dictionary<string,int> values,string group,string property,int fallback=100)
+        {
+            int value;
+            if(values.TryGetValue("generatedArmor."+group+"."+property,out value))return value;
+            var slot=GeneratedArmorSlot(group);
+            if(slot!=null&&slot!=group&&values.TryGetValue("generatedArmor."+slot+"."+property,out value))return value;
+            return values.TryGetValue("generatedArmor.all."+property,out value)?value:fallback;
+        }
         internal static readonly string[] GeneratedArmorProperties={"resistancePercent","thresholdPercent","penaltyPercent"};
         internal static bool GeneratedArmorKey(string key)
         {

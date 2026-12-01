@@ -32,7 +32,11 @@ internal sealed partial class EditorForm
         var duplicateNames=pool.GroupBy(i=>i.name,StringComparer.CurrentCultureIgnoreCase).Where(g=>g.Count()>1).Select(g=>g.Key).ToHashSet(StringComparer.CurrentCultureIgnoreCase);
         ItemReference[] visible=[];
         string[] generated=[];
-        string GroupLabel(string group)=>group switch{"all"=>"All generated armor","body"=>"Generated body armor","head"=>"Generated headgear",_=>"Generated footwear"};
+        string GroupLabel(string group)=>group switch{
+            "all"=>"All generated armor","body"=>"All generated body armor","head"=>"All generated headgear","feet"=>"All generated footwear",
+            "leather"=>"Crafted leather armor","metal"=>"Crafted metal armor","tacticalVest"=>"Crafted tactical vests","riotGear"=>"Crafted riot gear",
+            "metalHelmet"=>"Crafted metal helmets","balaclava"=>"Crafted balaclavas","greaves"=>"Crafted greaves","boots"=>"Crafted boots",
+            "tabi"=>"Crafted tabi boots (recognized models)",_=>group};
         bool filling=false;
         void Add(Control control,int height)
         {
@@ -50,12 +54,17 @@ internal sealed partial class EditorForm
                 string group=generated[list.SelectedIndex];
                 librarySelection[view]="generatedArmor."+group;
                 Text(GroupLabel(group),37,true);
-                Text("Scales original armor defenses without replacing quality, material or component differences. Slot-specific settings override All generated armor.",64);
+                Text("Scales original defenses while preserving quality, materials and components. Individual armor types override their slot, which overrides All generated armor. Reset a field to inherit broader settings.",64);
+                if(group=="tabi")Text("Recognized tabi appearances only; other variants inherit the footwear settings.",42);
                 foreach(string property in ItemSettings.GeneratedArmorProperties)
                 {
                     string label=property=="resistancePercent"?"Damage resistance multiplier":property=="thresholdPercent"?"Damage threshold multiplier":"Armor penalty multiplier";
                     string detail=property=="penaltyPercent"?"100% = original; 50% halves native penalty before character modifiers.":"100% = original; 150% adds 50% to each native damage type. Zero stays zero.";
-                    Add(DirectRow(spec,new DirectField(new Field("generatedArmor."+group+"."+property,label,0,300,detail),100,"100%","%")),86);
+                    var inheritedValues=values[spec].Where(p=>ItemSettings.GeneratedArmorKey(p.Key.Item2)&&p.Key.Item2!="generatedArmor."+group+"."+property)
+                        .ToDictionary(p=>p.Key.Item2,p=>int.Parse(p.Value,CultureInfo.InvariantCulture),StringComparer.OrdinalIgnoreCase);
+                    int inherited=ItemSettings.ResolveGeneratedArmorPercent(inheritedValues,group,property);
+                    if(inherited!=100)detail+=" Inherited when reset: "+inherited+"%.";
+                    Add(DirectRow(spec,new DirectField(new Field("generatedArmor."+group+"."+property,label,0,300,detail),inherited,"100% (native)","%")),86);
                 }
                 scroll.AutoScrollPosition=Point.Empty;
                 return;

@@ -77,10 +77,12 @@ Weapons
 Armor
   Select predefined armor to edit damage resistance, damage thresholds,
   armor penalty, weight and eligible trade values. For generated armor,
-  choose All generated armor, body armor, headgear or footwear and set
+  choose All generated armor, a slot or a recognized armor type and set
   resistance, threshold and penalty multipliers. These preserve native
-  quality, material and component differences. Slot-specific fields
-  override the shared multiplier; 100% preserves the original value.
+  quality, material and component differences. Armor-type fields override
+  slot fields, which override the shared multiplier. Reset to inherit;
+  explicitly setting 100% preserves the original value. Unrecognized
+  generated appearances use the slot rules.
   Generated material combinations do not have individual absolute
   damage resistance or threshold editors.
 

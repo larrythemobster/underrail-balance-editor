@@ -16,7 +16,7 @@ namespace UnderrailBalance.Plugin
     {
         private static NativeArmorStats stats;
         private static Dictionary<string,int> rules;
-        private static MethodInfo provider;
+        private static MethodInfo provider,visual;
         private static FieldInfo quest;
         private static readonly System.Collections.Concurrent.ConcurrentDictionary<Type,FieldInfo> paths=new System.Collections.Concurrent.ConcurrentDictionary<Type,FieldInfo>();
         private static MethodInfo aggregate,tooltipDefense,tooltipPenalty;
@@ -34,6 +34,9 @@ namespace UnderrailBalance.Plugin
                 stats=new NativeArmorStats(module);
                 provider=SteamBuild.Verify(module,0x060000C2,"1b921c0466887e4d1e3e6262b5996f7a950ffd95a276e8b76ff4d75ba60ccc10") as MethodInfo;
                 quest=module.Assembly.GetType("bk3",true).GetField("v");
+                visual=SteamBuild.Verify(module,0x060089DE,"f2c628b39c5cbf77aac3565ff7a6980da3f8bf421b1b1fbb49bcd7c91ecee85f") as MethodInfo;
+                if(visual==null||visual.DeclaringType.FullName!="bk3"||visual.Name!="a3"||visual.IsStatic||visual.ReturnType!=typeof(string)||visual.GetParameters().Length!=0)
+                    throw new InvalidDataException("Unexpected armor visual mapping.");
                 aggregate=Map(module,0x06009C6A,"fc560d7d33d1ff1fc070639575abe074a6787dfb3a9f7f81f8c7433cf19d4cc1","nw","a",false,"cgk");
                 tooltipDefense=Map(module,0x0600BEE8,"e4978b0f126258d2d904b4245293fa90b47048541f8fb925417400cd52ad2ac0","cq4","e",true,"ecs","coh");
                 tooltipPenalty=Map(module,0x0600BEE9,"17981c57b1c4ce90e3b77344bafdc97a8ff4386783016bb887f0ab4bbd2467c8","cq4","l",true,"ecs","coh","efk");
@@ -106,13 +109,15 @@ namespace UnderrailBalance.Plugin
             {
                 if(t.GetGenericArguments()[0]!=definition.GetType())return null;
                 // Exact native armor definition types: body, head, footwear.
+                string slot;
                 switch(definition.GetType().FullName)
                 {
-                    case "c43":return "generatedArmor.body.";
-                    case "bqu":return "generatedArmor.head.";
-                    case "c5s":return "generatedArmor.feet.";
+                    case "c43":slot="body";break;
+                    case "bqu":slot="head";break;
+                    case "c5s":slot="feet";break;
                     default:return null;
                 }
+                return "generatedArmor."+ItemSettings.GeneratedArmorGroup(slot,(string)visual.Invoke(definition,null))+".";
             }
             if(providerName!="TimelapseVertigo.Rules.Items.LibraryItemDefinitionProvider`1")return null;
             var field=paths.GetOrAdd(t,x=>x.GetField("a",BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.DeclaredOnly));
@@ -122,8 +127,8 @@ namespace UnderrailBalance.Plugin
         private static bool Generated(string id)=>id!=null&&id.StartsWith("generatedArmor.",StringComparison.Ordinal);
         private static int ScalePercent(string id,string property)
         {
-            if(rules.TryGetValue(id+property,out int value)||rules.TryGetValue("generatedArmor.all."+property,out value))return value;
-            return 100;
+            string group=id.Substring("generatedArmor.".Length,id.Length-"generatedArmor.".Length-1);
+            return ItemSettings.ResolveGeneratedArmorPercent(rules,group,property);
         }
         private static double ReadPenalty(object definition,object item)
         {
