@@ -52,7 +52,7 @@ internal static class Friendly
     }
     internal static string Title(Field f)=>f.Key switch
     {
-        "damageMin"=>"Minimum damage","damageMax"=>"Maximum damage","damagePercent"=>"Damage multiplier (keeps quality scaling)","baseAttackAp"=>"Action points per attack","criticalChance"=>"Critical hit chance","criticalDamageBonus"=>"Critical hit damage bonus",
+        "damageMin"=>"Minimum damage","damageMax"=>"Maximum damage","damagePercent"=>"Damage multiplier (keeps quality scaling)","baseAttackAp"=>"Base action points per attack","criticalChance"=>"Critical hit chance","criticalDamageBonus"=>"Critical hit damage bonus",
         "precisionBonus"=>"Weapon accuracy bonus","optimalRangePercent"=>"Effective shooting range","burstPrecision"=>"Burst fire accuracy bonus",
         "extraBurstRounds"=>"Additional rounds per burst","reloadCostPercent"=>"Reload action point cost",
         "buyPricePercent"=>"Prices you pay","sellPricePercent"=>"Money you receive","restockIntervalPercent"=>"Time between restocks",
@@ -68,7 +68,7 @@ internal static class Friendly
     internal static string Explain(Field f)=>f.Key switch
     {
         "damageMin"=>"Sets the lower base damage. Generated weapons scale this value relative to the original reference.","damageMax"=>"Sets the upper base damage. Generated weapons scale this value relative to the original reference.","damagePercent"=>"Scales each weapon?s own base damage. 100% is unchanged; 150% adds 50%. Individual damage bounds take priority.",
-        "baseAttackAp"=>"Action points for one normal attack, before character bonuses.",
+        "baseAttackAp"=>"Base AP shown on the item. The actual attack cost still uses Dexterity for eligible weapons, feats and the native minimum AP.",
         "criticalChance"=>"Base critical hit chance before character bonuses.",
         "criticalDamageBonus"=>"Extra critical hit damage. 100% means double damage.",
         "precisionBonus"=>"Base accuracy modifier. Negative values reduce accuracy.",

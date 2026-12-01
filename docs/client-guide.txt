@@ -1,4 +1,4 @@
-UNDERRAIL BALANCE EDITOR - 0.25 PREVIEW
+UNDERRAIL BALANCE EDITOR - 0.26 PREVIEW
 =======================================
 
 UPDATING FROM 0.19 THROUGH 0.24
@@ -71,6 +71,8 @@ Weapons
   reference and scale independently with the original weapon damage.
   Existing settings are preserved and use the new behavior automatically.
   Named predefined weapons retain their individual base overrides.
+  Base AP is the value shown on an item tooltip. Actual attack costs
+  still use native Dexterity eligibility, feats and minimum AP.
 
 Armor
   Select predefined armor to edit damage resistance, damage thresholds,
