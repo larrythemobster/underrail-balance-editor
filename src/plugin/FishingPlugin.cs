@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
@@ -22,7 +22,7 @@ namespace UnderrailBalance.Plugin
                 var path=Path.Combine(Paths.ConfigPath,FishingSettings.FileName);
                 if(!File.Exists(path))return;
                 using(var stream=File.OpenRead(path))rules=FishingSettings.Read(stream);
-                if(rules.Count==0)return;
+                if(!rules.Keys.Any(k=>k.StartsWith("fishing",StringComparison.Ordinal)))return;
                 var module=SteamBuild.Resolve(Paths.ExecutablePath).GetDamage.Module;
                 if(rules.ContainsKey("fishingWaitSeconds"))Install(module,0x06006C1A,"353febccb80e624cd35eb9a426105a7ec955f34aa5112275550281776c8012c8","h",nameof(Wait),originals);
                 if(rules.ContainsKey("fishingReelSeconds"))Install(module,0x06006C1B,"6c4a0385f1d6a7cb12cba82677aa27045d1700cd3269ce2a379ab2fc6c2b17bf","g",nameof(Reel),originals);

@@ -1,7 +1,7 @@
-UNDERRAIL BALANCE EDITOR - 0.23 PREVIEW
+UNDERRAIL BALANCE EDITOR - 0.24 PREVIEW
 =======================================
 
-UPDATING FROM 0.19, 0.20, 0.21 OR 0.22
+UPDATING FROM 0.19 THROUGH 0.23
 
 Close the game and old editor. Extract this ZIP into a NEW folder.
 Open the new editor and click Open prepared copy. Select your existing
@@ -114,7 +114,9 @@ Psionics
 
 Gameplay
   Adjust the fishing bite-check delay and the time allowed to reel in
-  a catch.
+  a catch. The Taser combat utility is also on this page: AP cost,
+  cooldown, stun duration and quality-preserving damage and energy
+  multipliers.
 
 USING THE EDITOR
 

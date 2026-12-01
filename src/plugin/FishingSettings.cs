@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -10,7 +10,12 @@ namespace UnderrailBalance.Plugin
         internal const string FileName="underrailbalance.gameplay.cfg";
         internal static readonly ProgressionSettings.Rule[] Rules={
             new ProgressionSettings.Rule("fishingWaitSeconds","Time between bite checks",5,1,30,"Average seconds between checks. A bite is not guaranteed."),
-            new ProgressionSettings.Rule("fishingReelSeconds","Time to reel in a fish",4,1,60,"Average seconds a fish remains on the line. Fish selection and catch conditions are unchanged.")
+            new ProgressionSettings.Rule("fishingReelSeconds","Time to reel in a fish",4,1,60,"Average seconds a fish remains on the line. Fish selection and catch conditions are unchanged."),
+            new ProgressionSettings.Rule("taserAp","Taser action point cost",10,1,100,"Base AP cost before other game modifiers."),
+            new ProgressionSettings.Rule("taserCooldown","Taser cooldown",3,1,100,"Turns before using the taser again."),
+            new ProgressionSettings.Rule("taserStun","Taser stun duration",1,1,100,"Base duration of the taser stun; native immunity rules remain."),
+            new ProgressionSettings.Rule("taserDamagePercent","Taser damage multiplier",100,0,1000,"Percent of native electrical damage; retains component quality scaling."),
+            new ProgressionSettings.Rule("taserEnergyPercent","Taser energy cost multiplier",100,0,1000,"Percent of native battery charge consumption; retains component quality scaling.")
         };
         internal static Dictionary<string,int> Read(Stream stream)
         {
