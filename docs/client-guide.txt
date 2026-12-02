@@ -1,4 +1,4 @@
-UNDERRAIL BALANCE EDITOR - 0.31 PREVIEW
+UNDERRAIL BALANCE EDITOR - 0.32 PREVIEW
 =======================================
 
 UPDATING FROM 0.19 THROUGH 0.24
@@ -174,3 +174,17 @@ difficulty calculations. A full campaign playthrough has not been
 completed. To report a crash or a setting that does not work, include
 the setting you changed, the error message, and the steps to reproduce:
 https://github.com/larrythemobster/underrail-balance-editor/issues
+
+ATTRIBUTE EFFECTS AND ADDITIONAL ENHANCEMENTS
+- Character Progression: customize carrying capacity, Dexterity AP reduction,
+  Agility movement, fortitude attribute weights, and contributions of
+  Strength, Dexterity, Agility, Perception, Will and Intelligence to skills.
+  Skill effect 100% = original; 200% doubles the contribution (including
+  negative contributions below the native threshold). Applies to NPCs too.
+- Crafting > Global balancing: enable up to 5 optional enhancement slots for
+  pistols, SMGs, assault/sniper rifles, and metal armor (original 3 for armor).
+  Required components and native compatibility are unchanged. Other armor
+  recipes are unchanged. Existing items are not rewritten.
+- Preview: native recipe output and attribute engine tests passed. New
+  crafting screen layout, icons, disassembly and save/reload of expanded
+  combinations are not fully verified. Back up your saves before testing.

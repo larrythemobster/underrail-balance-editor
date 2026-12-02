@@ -43,6 +43,23 @@ namespace UnderrailBalance.Plugin
             new Rule("skillCapGrowth", "Increase in skill limit per level", 5, 0, int.MaxValue, "Added to the starting limit for each level after level 1.")
         };
 
+        internal static readonly string[] SkillAttributeNames={"Strength","Dexterity","Agility","Perception","Will","Intelligence"};
+        internal static readonly Rule[] SkillEffects=Array.ConvertAll(SkillAttributeNames,name=>
+            new Rule("skill"+name+"EffectPercent",name+": linked skill effect (%)",100,0,1000,
+                "100 = native effect, 200 = double native bonus or penalty, 0 = no attribute contribution. Native skill links and other bonuses remain. Only affects skills linked to this attribute."));
+        internal static readonly Rule[] Effects =
+        {
+            new Rule("constitutionFortitudeWeight","Constitution: fortitude weight (%)",60,0,200,"Original 60% of Constitution contributes to the native fortitude calculation."),
+            new Rule("willFortitudeWeight","Will: fortitude weight (%)",20,0,200,"Original 20% of Will contributes to the native fortitude calculation."),
+            new Rule("strengthFortitudeWeight","Strength: fortitude weight (%)",20,0,200,"Original 20% of Strength contributes to the native fortitude calculation."),
+            new Rule("strengthCarryBase","Strength: base carrying capacity",100,0,100000,"Base carry weight before Strength and difficulty modifiers."),
+            new Rule("strengthCarryPerPoint","Strength: carry weight per point",10,0,10000,"Original 10 per Strength point. Difficulty and equipment bonuses remain."),
+            new Rule("dexterityApThreshold","Dexterity: AP reduction threshold",5,0,30,"Only points above this value reduce AP for eligible light weapons."),
+            new Rule("dexterityApReduction","Dexterity: AP reduction per point (%)",3,0,100,"Percentage points per Dexterity above threshold. Native eligibility, minimum AP and feat modifiers remain."),
+            new Rule("agilityMovementThreshold","Agility: movement bonus threshold",5,0,30,"Only points above this value add movement points."),
+            new Rule("agilityMovementPerPoint","Agility: movement points per point",3,0,10000,"Bonus movement points per Agility above threshold. Armor penalties remain.")
+        };
+
         internal static Dictionary<string, int> Read(Stream stream)
         {
             if (stream.Length > 2048) throw new InvalidDataException("Character progression settings are too large.");
@@ -89,6 +106,7 @@ namespace UnderrailBalance.Plugin
             foreach (Rule rule in Creation) if (rule.Key == key) return rule;
             foreach (Rule rule in Leveling) if (rule.Key == key) return rule;
             foreach (Rule rule in Limits) if (rule.Key == key) return rule;
+            foreach (Rule rule in Effects) if (rule.Key == key) return rule; foreach (Rule rule in SkillEffects) if (rule.Key == key) return rule;
             return null;
         }
     }

@@ -1,0 +1,45 @@
+param([Parameter(Mandatory=$true)][string]$ReportDirectory)
+$ErrorActionPreference='Stop'
+function Assert($ok,$message){if(!$ok){throw $message}}
+function Read($name){
+    $r=Get-Content (Join-Path $ReportDirectory $name) -Raw|ConvertFrom-Json
+    Assert ($r.ok -and $r.difficulty -eq 'Dominating') "Invalid native report: $name"
+    return $r
+}
+$v=Read 'vanilla-attribute-enhancements.json'
+$m=Read 'modified-attribute-enhancements.json'
+foreach($stage in @($v,$m)){
+    $modified=$stage.slots.Count -eq 7
+    Assert ($stage.rows.Count -eq 5 -and $stage.skillRows.Count -eq 120) 'Incomplete attribute test matrix'
+    $ap=if($modified){@(13,13,12,9,5)}else{@(13,13,12,11,9)}
+    $fortitude=if($modified){@(9,12,13,18,25)}else{@(7,8,9,12,15)}
+    $skill=if($modified){@(103,152,174,262,373)}else{@(116,141,152,196,251)}
+    for($i=0;$i -lt 5;$i++){
+        $r=$stage.rows[$i];$n=@(3,5,6,10,15)[$i]
+        $carry=if($modified){200+20*$n}else{100+10*$n}
+        $movement=30+[Math]::Max(0,$n-5)*$(if($modified){6}else{3})
+        Assert ($r.stat -eq $n -and $r.ap -eq $ap[$i] -and $r.fortitude -eq $fortitude[$i] -and $r.carry -eq $carry -and $r.movement -eq $movement) 'Attribute formula mismatch'
+        $skills=@($stage.skillRows|Where-Object attribute -eq $n)
+        Assert ($skills.Count -eq 24 -and @($skills|Where-Object effective -ne $skill[$i]).Count -eq 0) 'Skill attribute contribution mismatch'
+    }
+    foreach($row in $stage.otherRecipes){
+        $base=if($row.type -eq 'coo'){3}else{2}
+        Assert ($row.valid -and $row.stats.components -eq ($base+$row.count)) "Craft result or consumed component mismatch: $($row.type)"
+        if($modified){Assert ($row.capacity -eq 5) 'Expanded slot count mismatch'}
+    }
+    Assert (@($stage.otherRecipes|Where-Object {$_.count -eq $_.capacity}).Count -eq 4) 'Missing full capacity recipe tests'
+    foreach($row in $stage.cases){
+        if($row.label -eq 'duplicate'){Assert (!$row.valid -and $row.error -like '*same type*') 'Duplicate enhancement accepted'}
+        else{Assert $row.valid "Pistol recipe failed: $($row.label)"}
+    }
+}
+$p=$m.cases|Where-Object label -eq 'four'
+Assert ($p.details.components -eq 6 -and $p.details.componentNames -contains 'Smart Module' -and $p.details.componentNames -contains 'Rapid Reloader') 'Missing pistol attachments'
+$a=$m.otherRecipes|Where-Object {$_.type -eq 'bdd' -and $_.count -eq 5}
+$def=$a.stats.defense|Where-Object type -eq 'Mechanical'
+Assert ($a.stats.weight -eq 30 -and $def.threshold -eq 17 -and [Math]::Abs($def.resistance-.37) -lt .0001) 'Extra armor plates not reflected in native stats'
+foreach($name in 'vanilla','modified'){
+    $r=Get-Content (Join-Path $ReportDirectory "$name-save-root.json") -Raw|ConvertFrom-Json
+    Assert ($r.ok -and !$r.steamManagerConnected -and $r.root -like '*BepInEx*test-game-data*Saves') 'Test save isolation failed'
+}
+'PASS: attribute formulas, 240 linked-skill cases, expanded pistol/SMG/rifle/metal armor recipes, duplicate rejection, saved component records and isolated save roots.'

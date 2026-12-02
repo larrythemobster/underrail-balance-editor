@@ -7,9 +7,9 @@ namespace UnderrailBalance.Plugin
 {
     internal sealed class CraftingSettings
     {
-        internal readonly int SkillPercent, FirearmQualityPercent, MaterialPercent;
+        internal readonly int SkillPercent, FirearmQualityPercent, MaterialPercent, PistolEnhancementSlots, RifleEnhancementSlots, MetalArmorEnhancementSlots;
         internal readonly Dictionary<string,int> Direct;
-        private CraftingSettings(int skill,int quality,int material,Dictionary<string,int> direct) { SkillPercent=skill; FirearmQualityPercent=quality; MaterialPercent=material; Direct=direct; }
+        private CraftingSettings(int skill,int quality,int material,Dictionary<string,int> direct,int pistolSlots,int rifleSlots,int armorSlots) { SkillPercent=skill; FirearmQualityPercent=quality; MaterialPercent=material; Direct=direct; PistolEnhancementSlots=pistolSlots; RifleEnhancementSlots=rifleSlots; MetalArmorEnhancementSlots=armorSlots; }
         internal bool Enabled => SkillPercent!=100 || FirearmQualityPercent!=100 || MaterialPercent!=100 || Direct.Count!=0;
         internal static CraftingSettings Read(Stream stream)
         {
@@ -33,6 +33,7 @@ namespace UnderrailBalance.Plugin
                         throw new InvalidDataException("Invalid crafting percentage: "+line);
                     var key=line.Substring(0,pos).Trim();
                     if(DirectRules.Recipe(key,out var min,out var max)){if(value<min||value>max||direct.ContainsKey(key))throw new InvalidDataException("Invalid recipe setting: "+key);direct.Add(key,value);continue;}
+                    if(key=="pistolEnhancementSlots"||key=="rifleEnhancementSlots"||key=="metalArmorEnhancementSlots"){if(value<(key=="metalArmorEnhancementSlots"?3:2)||value>5||fields.ContainsKey(key))throw new InvalidDataException("Invalid enhancement slot count.");fields.Add(key,value);continue;}
                     if(value<25||value>200||(key!="skillRequirementPercent" && key!="firearmQualityEffectPercent" && key!="consumableMaterialPercent") || fields.ContainsKey(key))
                         throw new InvalidDataException("Unknown or duplicate crafting setting: "+key);
                     fields.Add(key,value);
@@ -40,7 +41,7 @@ namespace UnderrailBalance.Plugin
             }
             if(!schema) throw new InvalidDataException("Missing crafting schema.");
             int skill,quality,material;
-            return new CraftingSettings(fields.TryGetValue("skillRequirementPercent",out skill)?skill:100,fields.TryGetValue("firearmQualityEffectPercent",out quality)?quality:100,fields.TryGetValue("consumableMaterialPercent",out material)?material:100,direct);
+            return new CraftingSettings(fields.TryGetValue("skillRequirementPercent",out skill)?skill:100,fields.TryGetValue("firearmQualityEffectPercent",out quality)?quality:100,fields.TryGetValue("consumableMaterialPercent",out material)?material:100,direct,fields.TryGetValue("pistolEnhancementSlots",out var pistolSlots)?pistolSlots:2,fields.TryGetValue("rifleEnhancementSlots",out var rifleSlots)?rifleSlots:2,fields.TryGetValue("metalArmorEnhancementSlots",out var armorSlots)?armorSlots:3);
         }
         internal static int ScaleRequirement(int value,int percent)
         {

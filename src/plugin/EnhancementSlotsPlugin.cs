@@ -1,0 +1,150 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Reflection.Emit;
+using BepInEx;
+using BepInEx.NET.Common;
+using HarmonyLib;
+
+namespace UnderrailBalance.Plugin
+{
+    [BepInPlugin("underrailbalance.enhancements","Underrail Balance: Additional crafting enhancements","0.2.0")]
+    public sealed class EnhancementSlotsPlugin:BasePlugin
+    {
+        private static readonly Dictionary<Type,int> limits=new Dictionary<Type,int>();
+        private static MethodInfo slots,match,definition,kind,armorApply;
+        private static FieldInfo optional,filter;
+        private static Type component;
+        private static readonly MethodInfo clone=typeof(object).GetMethod("MemberwiseClone",BindingFlags.Instance|BindingFlags.NonPublic);
+        public override void Load()
+        {
+            var originals=new List<MethodBase>();
+            try
+            {
+                var path=Path.Combine(Paths.ConfigPath,"underrailbalance.crafting.cfg");
+                if(!File.Exists(path))return;
+                CraftingSettings settings;
+                using(var stream=File.OpenRead(path))settings=CraftingSettings.Read(stream);
+                if(settings.PistolEnhancementSlots==2&&settings.RifleEnhancementSlots==2&&settings.MetalArmorEnhancementSlots==3)return;
+                var m=SteamBuild.Resolve(Paths.ExecutablePath).GetDamage.Module;
+                slots=(MethodInfo)SteamBuild.Verify(m,0x060097CD,"80cc699cbd95dc7eb167bb15668509a273427b339251207abef324e356f78c50");
+                SteamBuild.Verify(m,0x060097DF,"d95562c17a24b91efc0a4c3e3491dbc375e08bbd97793fa1c8071631f97fbd93");
+                SteamBuild.Verify(m,0x060097E0,"89a2db4183c189863c975248896cfe88044d81e9f1a1e30bcef8c01ed53a030d");
+                var a=m.Assembly;component=a.GetType("fv",true);
+                var slot=a.GetType("cgo",true);
+                optional=slot.GetField("b");filter=slot.GetFields(BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic).Single(f=>f.FieldType.FullName=="cb6");
+                match=a.GetType("cb6",true).GetMethod("ahb",new[]{a.GetType("coh",true)});
+                definition=component.GetMethods().Single(x=>x.Name=="fu"&&x.GetParameters().Length==0&&x.ReturnType.FullName=="a1k");
+                kind=a.GetType("a1k",true).GetMethod("i",Type.EmptyTypes);
+                if(slots.DeclaringType.FullName!="cwp"||!typeof(IDictionary).IsAssignableFrom(slots.ReturnType)||optional.FieldType!=typeof(bool)||match==null||match.ReturnType!=typeof(bool)||kind.ReturnType.FullName!="ms")
+                    throw new InvalidDataException("Unexpected enhancement slot mapping.");
+                if(settings.PistolEnhancementSlots>2)
+                    Install(m,"ezh",settings.PistolEnhancementSlots,0x06009B9B,"47dea1bc1152c1daec8e96a1433d010216884dc67fa8cc45e31c4786b80962c9",0x06009B9D,"a140c952e8da66d99d155238c1de9aa7085e4f63d0764009587f8f987a49d8ba",false,originals);
+                if(settings.RifleEnhancementSlots>2)
+                {
+                    Install(m,"d81",settings.RifleEnhancementSlots,0x06009B6C,"54f5da456cd30805b09a732433047533e7836e9f28d9d67f3aa20bc5a763f6b5",0x06009B6E,"594ebd98c7ef5bd909233f18dc519c2e64f81f3669c3d879ca04e7f7f105bbdb",false,originals);
+                    Install(m,"dp",settings.RifleEnhancementSlots,0x06009B0B,"6f34419eb67f5a2128ebcce2bccf6582d1bf0b38a713cd04d07053604c935bbe",0x06009B0D,"a9b3575d5c0b451c48f3f3fa2c76eac4692cfae9f2f0d97a07f34bf65d0493d0",false,originals);
+                    Install(m,"coo",settings.RifleEnhancementSlots,0x06009B8C,"9854d6d25333f85b32dcbc48ffc2035dbbcc36802d1d6611ec982d5a9ac8598d",0x06009B8E,"d5ebc48d7706f6a1eae037cd96b290b1014f16504479d895a77658b27e66b608",false,originals);
+                }
+                if(settings.MetalArmorEnhancementSlots>3)
+                {
+                    armorApply=(MethodInfo)SteamBuild.Verify(m,0x06009B7D,"c307f54e54e06f52baba68530e5f5a33a8bcd066b263df36779f1bd8fe7d1ae5");
+                    Install(m,"bdd",settings.MetalArmorEnhancementSlots,0x06009B7B,"0cab805fa03682e62708f350145c25f885bcdc3fef51d10217da4c24522db164",0x06009B7C,"b2670d2b26ca909ab04c49aeab871affe8489d4450cbd959ecb7222b09a98624",true,originals);
+                }
+                Log.LogInfo("Additional enhancement slots installed.");
+            }
+            catch(Exception error)
+            {
+                foreach(var original in originals)HarmonyInstance.Unpatch(original,HarmonyPatchType.All,HarmonyInstance.Id);
+                limits.Clear();
+                Log.LogError("Additional enhancement slots not enabled: "+error);
+            }
+        }
+        private void Install(Module m,string type,int maximum,int ctorToken,string ctorHash,int buildToken,string buildHash,bool armor,List<MethodBase> originals)
+        {
+            var ctor=(ConstructorInfo)SteamBuild.Verify(m,ctorToken,ctorHash);
+            var build=(MethodInfo)SteamBuild.Verify(m,buildToken,buildHash);
+            if(ctor.DeclaringType.FullName!=type||ctor.GetParameters().Length!=0||build.DeclaringType!=ctor.DeclaringType||build.Name!="by"||build.ReturnType.FullName!="coh"||
+                !build.GetParameters().Select(p=>p.ParameterType.FullName).SequenceEqual(new[]{"efk",typeof(Dictionary<,>).MakeGenericType(typeof(string),m.Assembly.GetType("coh",true)).FullName,"System.String&"}))
+                throw new InvalidDataException("Unexpected recipe mapping: "+type);
+            limits.Add(ctor.DeclaringType,maximum);
+            originals.Add(ctor);HarmonyInstance.Patch(ctor,postfix:Hook(nameof(AddSlots)));
+            originals.Add(build);HarmonyInstance.Patch(build,prefix:new HarmonyMethod(typeof(EnhancementSlotsPlugin).GetMethod(nameof(Validate),BindingFlags.Static|BindingFlags.NonPublic).MakeGenericMethod(build.ReturnType)),transpiler:Hook(armor?nameof(ExpandArmor):nameof(Expand)));
+        }
+        private static HarmonyMethod Hook(string name)=>new HarmonyMethod(typeof(EnhancementSlotsPlugin).GetMethod(name,BindingFlags.Static|BindingFlags.NonPublic));
+        private static void AddSlots(object __instance)
+        {
+            var type=__instance.GetType();
+            if(!limits.TryGetValue(type,out var maximum))return;
+            int original=type.FullName=="bdd"?3:2;
+            var table=(IDictionary)slots.Invoke(__instance,null);
+            if(!table.Contains("enhancement1")||!table.Contains("enhancement"+original)||!(bool)optional.GetValue(table["enhancement"+original]))
+                throw new InvalidDataException("Unexpected native enhancement slots.");
+            for(int i=original+1;i<=maximum;i++)table.Add("enhancement"+i,clone.Invoke(table["enhancement"+original],null));
+        }
+        private static bool Validate<T>(object __instance,IDictionary __1,ref string __2,ref T __result) where T:class
+        {
+            if(__1==null||!limits.TryGetValue(__instance.GetType(),out var maximum))return true;
+            bool armor=__instance.GetType().FullName=="bdd";
+            var table=(IDictionary)slots.Invoke(__instance,null);
+            var seen=new HashSet<object>();
+            for(int i=1;i<=maximum;i++)
+            {
+                string key="enhancement"+i;
+                var part=__1[key];if(part==null)continue;
+                if(!component.IsInstanceOfType(part)||!(bool)match.Invoke(filter.GetValue(table[key]),new[]{part}))
+                {__2="Incompatible enhancement.";__result=null;return false;}
+                if(!armor&&!seen.Add(kind.Invoke(definition.Invoke(part,null),null)))
+                {__2="Cannot use multiple enhancements of the same type.";__result=null;return false;}
+            }
+            return true;
+        }
+        private static T[] Parts<T>(object recipe,IDictionary items) where T:class
+        {
+            var result=new T[limits[recipe.GetType()]];
+            for(int i=0;i<result.Length;i++)result[i]=items["enhancement"+(i+1)] as T;
+            return result;
+        }
+        private static IEnumerable<CodeInstruction> Expand(IEnumerable<CodeInstruction> instructions)
+        {
+            var code=instructions.ToList();
+            var matches=code.Select((ins,i)=>new{c=ins,i}).Where(x=>x.c.opcode==OpCodes.Newarr&&Equals(x.c.operand,component)).ToArray();
+            if(matches.Length!=1)throw new InvalidDataException("Unexpected enhancement array count.");
+            int start=matches[0].i-1;
+            var c=code.Skip(start).Take(10).ToArray();
+            if(c.Length!=10||c[0].opcode!=OpCodes.Ldc_I4_2||c[1].opcode!=OpCodes.Newarr||c[2].opcode!=OpCodes.Dup||c[3].opcode!=OpCodes.Ldc_I4_0||
+                !IsLocal(c[4])||c[5].opcode!=OpCodes.Stelem_Ref||c[6].opcode!=OpCodes.Dup||c[7].opcode!=OpCodes.Ldc_I4_1||!IsLocal(c[8])||c[9].opcode!=OpCodes.Stelem_Ref||
+                c.Skip(1).Any(x=>x.labels.Count!=0||x.blocks.Count!=0))
+                throw new InvalidDataException("Unexpected native enhancement construction.");
+            var first=new CodeInstruction(OpCodes.Ldarg_0);first.labels.AddRange(c[0].labels);first.blocks.AddRange(c[0].blocks);
+            code.RemoveRange(start,10);
+            code.InsertRange(start,new[]{first,new CodeInstruction(OpCodes.Ldarg_2),new CodeInstruction(OpCodes.Call,typeof(EnhancementSlotsPlugin).GetMethod(nameof(Parts),BindingFlags.Static|BindingFlags.NonPublic).MakeGenericMethod(component))});
+            return code;
+        }
+        private static bool IsLocal(CodeInstruction c)=>c.opcode==OpCodes.Ldloc||c.opcode==OpCodes.Ldloc_S||c.opcode==OpCodes.Ldloc_0||c.opcode==OpCodes.Ldloc_1||c.opcode==OpCodes.Ldloc_2||c.opcode==OpCodes.Ldloc_3;
+        private static IEnumerable<CodeInstruction> ExpandArmor(IEnumerable<CodeInstruction> instructions)
+        {
+            var c=instructions.ToList();
+            var hits=c.Where(x=>x.opcode==OpCodes.Call&&Equals(x.operand,armorApply)).ToArray();
+            if(hits.Length!=3)throw new InvalidDataException("Unexpected armor enhancement application.");
+            int end=c.IndexOf(hits[2]);
+            var block=c.Skip(end-11).Take(12).ToArray();
+            var key=block[3];
+            if(block.Length!=12||block[0].opcode!=OpCodes.Ldarg_0||block[1].opcode!=OpCodes.Ldarg_1||block[2].opcode!=OpCodes.Ldarg_2||
+                key.opcode!=OpCodes.Ldsfld||!(key.operand is FieldInfo f)||f.DeclaringType.FullName!="bdd"||f.Name!="e"||
+                block.Any(x=>x.labels.Count!=0||x.blocks.Count!=0))
+                throw new InvalidDataException("Unexpected armor enhancement block.");
+            int maximum=limits[armorApply.DeclaringType];
+            for(int i=4;i<=maximum;i++)
+            {
+                var more=block.Select(x=>new CodeInstruction(x.opcode,x.operand)).ToArray();
+                more[3].opcode=OpCodes.Ldstr;more[3].operand="enhancement"+i;
+                c.InsertRange(end+1,more);end+=more.Length;
+            }
+            return c;
+        }
+    }
+}

@@ -50,7 +50,7 @@ internal sealed partial class EditorForm : Form
         foreach(var weapon in Catalog.Panels.Where(p=>p.Sectioned))selections[weapon]=weapon.Selectors[0];
         side.RowStyles.Add(new RowStyle(SizeType.Percent,100));side.RowStyles.Add(new RowStyle(SizeType.Absolute,48));side.RowStyles.Add(new RowStyle(SizeType.Absolute,30));
         side.Controls.Add(summary,0,12);
-        side.Controls.Add(new Label{Text="Balance editor | 0.31 preview",ForeColor=Color.FromArgb(165,183,193),Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft},0,13);
+        side.Controls.Add(new Label{Text="Balance editor | 0.32 preview",ForeColor=Color.FromArgb(165,183,193),Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft},0,13);
         var main=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=1,RowCount=4,Padding=new Padding(22,14,22,12),Margin=new Padding(0)};
         main.RowStyles.Add(new RowStyle(SizeType.Absolute,82));main.RowStyles.Add(new RowStyle(SizeType.Absolute,36));main.RowStyles.Add(new RowStyle(SizeType.Percent,100));main.RowStyles.Add(new RowStyle(SizeType.Absolute,76));
         var toolbar=new FlowLayoutPanel{Dock=DockStyle.Fill,WrapContents=true,AutoScroll=true,Margin=new Padding(0)};
@@ -210,7 +210,7 @@ internal sealed partial class EditorForm : Form
         outer.RowStyles.Add(new RowStyle(SizeType.Absolute,60));
         outer.RowStyles.Add(new RowStyle(SizeType.Percent,100));
         outer.Controls.Add(new Label{Text=spec.Title,Font=new Font("Segoe UI Semibold",22),Dock=DockStyle.Fill},0,0);
-        outer.Controls.Add(new Label{Text="Changes apply at creation or level-up. Extreme values can leave points unspendable; use a backup save. Reset affects future awards.",ForeColor=Muted,Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft},0,1);
+        outer.Controls.Add(new Label{Text="Progression awards apply at creation or level-up; attribute effects apply when stats recalculate after restarting. Use a backup save.",ForeColor=Muted,Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft},0,1);
         var scroll=new Panel{Dock=DockStyle.Fill,AutoScroll=true,Margin=new Padding(0)};
         var rows=new TableLayoutPanel{Dock=DockStyle.Top,AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,ColumnCount=1,Margin=new Padding(0),Padding=new Padding(0,0,16,0)};
         rows.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
@@ -230,6 +230,7 @@ internal sealed partial class EditorForm : Form
         }
         Group(rows,"New character",ProgressionSettings.Creation);
         Group(rows,"Level-up rewards",ProgressionSettings.Leveling);
+        Group(rows,"Attribute effects (player and NPCs)",ProgressionSettings.Effects); Group(rows,"Attribute contributions to linked skills",ProgressionSettings.SkillEffects);
         var limits=new CheckBox{Text="Show allocation limits",Checked=showProgressionLimits,Dock=DockStyle.Fill};
         Add(rows,limits,38);
         var limitRows=new TableLayoutPanel{ColumnCount=1,Dock=DockStyle.Top,AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,Visible=showProgressionLimits,Margin=new Padding(0)};
@@ -286,7 +287,7 @@ internal sealed partial class EditorForm : Form
                 if(id==global)
                 {
                     Note("Global balancing (optional)","Changes apply across recipes or feats. Individual settings take priority.",100);
-                    foreach(var f in spec.Fields)Add(SettingCard(spec,"",f),148);
+                    foreach(var f in spec.Fields)if(f.Key.EndsWith("EnhancementSlots",StringComparison.Ordinal)){int original=f.Key=="metalArmorEnhancementSlots"?3:2;Add(DirectRow(spec,new DirectField(f,original,original+" slots","slots")),148);}else Add(SettingCard(spec,"",f),148);
                 }
                 else if(feat)
                 {
