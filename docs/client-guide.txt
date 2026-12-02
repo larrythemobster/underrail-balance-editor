@@ -185,6 +185,9 @@ ATTRIBUTE EFFECTS AND ADDITIONAL ENHANCEMENTS
   pistols, SMGs, assault/sniper rifles, and metal armor (original 3 for armor).
   Required components and native compatibility are unchanged. Other armor
   recipes are unchanged. Existing items are not rewritten.
-- Preview: native recipe output and attribute engine tests passed. New
-  crafting screen visual layout, icons, inventory consumption and full campaign save/reload of expanded
-  combinations are not fully verified. Native crafting slot creation, item serialization and disassembly tests passed. Back up your saves before testing.
+- Preview: native recipe output, attribute engine, slot construction,
+  item serialization and disassembly tests passed. Live pistol crafting
+  with five enhancements passed, including inventory consumption, icon,
+  tooltip and campaign save/reload. Other supported equipment families
+  were tested through the native engine, not individual live sessions.
+  Back up your saves before testing.

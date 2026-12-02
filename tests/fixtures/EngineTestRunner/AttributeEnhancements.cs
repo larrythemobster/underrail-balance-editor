@@ -42,12 +42,18 @@ namespace UnderrailBalance.Testing
             const BindingFlags flags=BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic;
             var type=T("ahu");
             var panel=Activator.CreateInstance(type,new object[]{null});
-            type.GetField("b",flags).SetValue(panel,recipe);
-            type.GetMethod("c",flags,null,Type.EmptyTypes,null).Invoke(panel,null);
+
+            M(type,"a",T("cwp")).Invoke(panel,new[]{recipe});
             var required=(IList)type.GetField("c",flags).GetValue(panel);
             var optional=(IList)type.GetField("d",flags).GetValue(panel);
             var key=M(T("emy"),"d");
-            return new {required=required.Cast<object>().Select(x=>(string)key.Invoke(x,null)).ToArray(),
+            var children=((IEnumerable)M(T("euz"),"al").Invoke(panel,null)).Cast<object>().ToArray();
+            var all=required.Cast<object>().Concat(optional.Cast<object>()).ToArray();
+            if(all.Any(x=>!children.Contains(x)))throw new InvalidOperationException("Crafting layout omitted a slot.");
+            var position=M(T("euz"),"ah");
+            if(all.Select(x=>position.Invoke(x,null).ToString()).Distinct().Count()!=all.Length)
+                throw new InvalidOperationException("Crafting layout overlaps slot positions.");
+            return new {visibleControls=all.Length,required=required.Cast<object>().Select(x=>(string)key.Invoke(x,null)).ToArray(),
                 optional=optional.Cast<object>().Select(x=>(string)key.Invoke(x,null)).ToArray()};
         }
         private static string AttributeEnhancements()

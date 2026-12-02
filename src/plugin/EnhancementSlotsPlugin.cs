@@ -18,6 +18,9 @@ namespace UnderrailBalance.Plugin
         private static MethodInfo slots,match,definition,kind,armorApply;
         private static FieldInfo optional,filter;
         private static Type component;
+        private static FieldInfo layoutOptional,layoutRecipe,pointX,pointY,sizeWidth,sizeHeight;
+        private static MethodInfo placeSlot,slotPosition,slotSize;
+        private static ConstructorInfo pointConstructor;
         private static readonly MethodInfo clone=typeof(object).GetMethod("MemberwiseClone",BindingFlags.Instance|BindingFlags.NonPublic);
         public override void Load()
         {
@@ -54,6 +57,22 @@ namespace UnderrailBalance.Plugin
                     armorApply=(MethodInfo)SteamBuild.Verify(m,0x06009B7D,"c307f54e54e06f52baba68530e5f5a33a8bcd066b263df36779f1bd8fe7d1ae5");
                     Install(m,"bdd",settings.MetalArmorEnhancementSlots,0x06009B7B,"0cab805fa03682e62708f350145c25f885bcdc3fef51d10217da4c24522db164",0x06009B7C,"b2670d2b26ca909ab04c49aeab871affe8489d4450cbd959ecb7222b09a98624",true,originals);
                 }
+                var layout=(MethodInfo)SteamBuild.Verify(m,0x0600C466,"946c325436780ef297e5f3bca9c8b485a094b9318b9705e9cd1887f72e792a2c");
+                placeSlot=(MethodInfo)SteamBuild.Verify(m,0x0600C467,"db0c4c66a0b89649fd1f21928ce8490109ca7516b6e6bfc86058d41f882f67a7");
+                var panel=a.GetType("ahu",true);var emy=a.GetType("emy",true);
+                const BindingFlags flags=BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Instance;
+                layoutOptional=panel.GetField("d",flags);layoutRecipe=panel.GetField("b",flags);
+                var point=placeSlot.GetParameters()[0].ParameterType;
+                pointX=point.GetField("X");pointY=point.GetField("Y");pointConstructor=point.GetConstructor(new[]{typeof(int),typeof(int)});
+                slotPosition=a.GetType("euz",true).GetMethod("ah",Type.EmptyTypes);
+                slotSize=emy.GetMethod("a",BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Static,null,Type.EmptyTypes,null);
+                sizeWidth=slotSize.ReturnType.GetField("c");sizeHeight=slotSize.ReturnType.GetField("d");
+                if(layout.DeclaringType!=panel||layout.Name!="b"||layout.ReturnType!=typeof(void)||layout.GetParameters().Length!=0||
+                    placeSlot.DeclaringType!=panel||placeSlot.ReturnType!=typeof(void)||placeSlot.GetParameters()[1].ParameterType!=emy||
+                    slotPosition.ReturnType!=point||pointConstructor==null||sizeWidth.FieldType!=typeof(int)||sizeHeight.FieldType!=typeof(int)||
+                    !typeof(IList).IsAssignableFrom(layoutOptional.FieldType)||layoutRecipe.FieldType!=a.GetType("cwp",true))
+                    throw new InvalidDataException("Unexpected expanded crafting UI layout mapping.");
+                originals.Add(layout);HarmonyInstance.Patch(layout,postfix:Hook(nameof(PositionExtraSlots)));
                 Log.LogInfo("Additional enhancement slots installed.");
             }
             catch(Exception error)
@@ -73,6 +92,25 @@ namespace UnderrailBalance.Plugin
             limits.Add(ctor.DeclaringType,maximum);
             originals.Add(ctor);HarmonyInstance.Patch(ctor,postfix:Hook(nameof(AddSlots)));
             originals.Add(build);HarmonyInstance.Patch(build,prefix:new HarmonyMethod(typeof(EnhancementSlotsPlugin).GetMethod(nameof(Validate),BindingFlags.Static|BindingFlags.NonPublic).MakeGenericMethod(build.ReturnType)),transpiler:Hook(armor?nameof(ExpandArmor):nameof(Expand)));
+        }
+        private static void PositionExtraSlots(object __instance)
+        {
+            var recipe=layoutRecipe.GetValue(__instance);
+            if(recipe==null||!limits.ContainsKey(recipe.GetType()))return;
+            var list=(IList)layoutOptional.GetValue(__instance);
+            if(list.Count<=3)return;
+            // Vanilla registers only the first three optional controls. Reuse its
+            // native slot-placement helper, centering the extra row beneath them.
+            var middle=slotPosition.Invoke(list[1],null);
+            var right=slotPosition.Invoke(list[2],null);
+            var size=slotSize.Invoke(null,null);
+            int w=(int)sizeWidth.GetValue(size),h=(int)sizeHeight.GetValue(size);
+            int center=(int)pointX.GetValue(middle)+w/2;
+            int step=(int)pointX.GetValue(right)-(int)pointX.GetValue(middle);
+            int y=(int)pointY.GetValue(middle)+h/2+Math.Max(h+4,step);
+            int count=list.Count-3;
+            for(int i=0;i<count;i++)
+                placeSlot.Invoke(__instance,new[]{pointConstructor.Invoke(new object[]{center+(2*i-count+1)*step/2,y}),list[i+3]});
         }
         private static HarmonyMethod Hook(string name)=>new HarmonyMethod(typeof(EnhancementSlotsPlugin).GetMethod(name,BindingFlags.Static|BindingFlags.NonPublic));
         private static void AddSlots(object __instance)

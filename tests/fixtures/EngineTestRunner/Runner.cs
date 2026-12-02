@@ -228,6 +228,8 @@ namespace UnderrailBalance.Testing
             if (command == "world-fragments") return WorldFragments();
             if (command == "client-feedback") return ClientFeedback();
             if (command == "attribute-enhancements") return AttributeEnhancements();
+            if (command == "live-craft-seed") return LiveCraft(true);
+            if (command == "live-craft-inventory") return LiveCraft(false);
             if (command == "balance-catalog") return BalanceCatalog();
             if (command == "recipe-actor-catalog") return BalanceCatalog(true);
             if (command != "weapons" && command != "combat" && command != "stats" && command != "range" && command != "actions") return Error("Allowed commands: ping, weapons, combat, matrix, stats, range, actions, economy, restock, stock, loot, crafting, materials, melee, feats.");
