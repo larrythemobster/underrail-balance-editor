@@ -186,5 +186,5 @@ ATTRIBUTE EFFECTS AND ADDITIONAL ENHANCEMENTS
   Required components and native compatibility are unchanged. Other armor
   recipes are unchanged. Existing items are not rewritten.
 - Preview: native recipe output and attribute engine tests passed. New
-  crafting screen layout, icons, inventory consumption and full campaign save/reload of expanded
-  combinations are not fully verified. Detached native item serialization and disassembly tests passed. Back up your saves before testing.
+  crafting screen visual layout, icons, inventory consumption and full campaign save/reload of expanded
+  combinations are not fully verified. Native crafting slot creation, item serialization and disassembly tests passed. Back up your saves before testing.

@@ -29,6 +29,27 @@ namespace UnderrailBalance.Testing
             var returned=(IList)disassemble.Invoke(Activator.CreateInstance(T("gt")),args);
             return new {name=M(T("bk3"),"az").Invoke(def,null),components=components?.Count,returned=returned?.Count,error=args[2]};
         }
+        private static object CraftingInputs(object result, IDictionary inputs)
+        {
+            var requirements=(IDictionary)T("cfe").GetField("b").GetValue(result);
+            var selected=(IDictionary)T("cfe").GetField("c").GetValue(result);
+            return new {provided=inputs.Keys.Cast<string>().Where(key=>inputs[key]!=null).OrderBy(key=>key).ToArray(),
+                skills=requirements.Keys.Cast<string>().ToDictionary(key=>key,key=>(int)requirements[key]),
+                selected=selected==null?null:selected.Keys.Cast<string>().OrderBy(key=>key).ToArray()};
+        }
+        private static object CraftingControls(object recipe)
+        {
+            const BindingFlags flags=BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic;
+            var type=T("ahu");
+            var panel=Activator.CreateInstance(type,new object[]{null});
+            type.GetField("b",flags).SetValue(panel,recipe);
+            type.GetMethod("c",flags,null,Type.EmptyTypes,null).Invoke(panel,null);
+            var required=(IList)type.GetField("c",flags).GetValue(panel);
+            var optional=(IList)type.GetField("d",flags).GetValue(panel);
+            var key=M(T("emy"),"d");
+            return new {required=required.Cast<object>().Select(x=>(string)key.Invoke(x,null)).ToArray(),
+                optional=optional.Cast<object>().Select(x=>(string)key.Invoke(x,null)).ToArray()};
+        }
         private static string AttributeEnhancements()
         {
             var rows=new List<object>(); var skillRows=new List<object>();
@@ -84,6 +105,7 @@ namespace UnderrailBalance.Testing
                 new{label="two",parts=new[]{"LaserSight","ExtendedPistolMagazine"}},
                 new{label="three",parts=new[]{"LaserSight","ExtendedPistolMagazine","RapidReloader"}},
                 new{label="four",parts=new[]{"LaserSight","ExtendedPistolMagazine","RapidReloader","SmartModule"}},
+                new{label="five",parts=new[]{"LaserSight","ExtendedPistolMagazine","RapidReloader","SmartModule","Silencer"}},
                 new{label="duplicate",parts=new[]{"LaserSight","ExtendedPistolMagazine","LaserSight"}},
                 new{label="gap",parts=new[]{null,null,"ExtendedPistolMagazine"}}
             })
@@ -111,8 +133,9 @@ namespace UnderrailBalance.Testing
                     var components=props.GetType().GetProperty("Item").GetValue(props,new object[]{"Components"}) as IList;
                     details=new {name=M(T("bk3"),"az").Invoke(def,null),model=M(T("bk3"),"a3").Invoke(def,null),damage=M(T("bke"),"v").Invoke(def,null),components=components?.Count,roundtrip=RoundtripEnhancements(item),componentNames=components?.Cast<object>().Select(c=>M(T("bk3"),"az").Invoke(definition.GetValue(c,null),null)).ToArray()};
                 }
-                cases.Add(new {spec.label,valid,error=T("cfe").GetField("e").GetValue(result),details});
+                cases.Add(new {spec.label,valid,inputs=CraftingInputs(result,inputs),error=T("cfe").GetField("e").GetValue(result),details});
             }
+            var controls=new List<object>{new {type="ezh",slots=CraftingControls(recipe)}};
             var otherRecipes=new List<object>();
             var slotType=T("cgo");
             var filter=slotType.GetFields(BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic).Single(f=>f.FieldType.FullName=="cb6");
@@ -121,6 +144,7 @@ namespace UnderrailBalance.Testing
             {
                 var r=Activator.CreateInstance(T(type));
                 var table=(IDictionary)T("cwp").GetProperty("Slots").GetValue(r,null);
+                controls.Add(new {type,slots=CraftingControls(r)});
                 bool armor=type=="bdd";
                 var candidatePaths=armor?new[]{"MetalPlates\\Steel"}:new[]{"Weapons\\LaserSight","Weapons\\ExtendedPistolMagazine","Weapons\\ExtendedRifleMagazine","Weapons\\RapidReloader","Weapons\\SmartModule","Weapons\\BarrelCompensator","Weapons\\ReflexSight","Weapons\\Silencer","Weapons\\Bipod","Weapons\\RifleBarrelRetractor","Weapons\\AnatomicallyAwareScope"};
                 var candidates=candidatePaths.Select(p=>load.Invoke(null,new object[]{p})).Where(p=>p!=null&&(bool)match.Invoke(filter.GetValue(table["enhancement1"]),new[]{p})).ToArray();
@@ -167,10 +191,10 @@ namespace UnderrailBalance.Testing
                         stats=new {name=M(T("bk3"),"az").Invoke(def,null),components=records?.Count,roundtrip=RoundtripEnhancements(item),weight=M(T("bk3"),"a4").Invoke(def,null),
                             defense=armor?((IEnumerable)M(T("eya"),"i").Invoke(def,null)).Cast<object>().Select(x=>new {type=M(T("du2"),"b").Invoke(x,null).ToString(),threshold=M(T("du2"),"a").Invoke(x,null),resistance=M(T("du2"),"c").Invoke(x,null)}).ToArray():null};
                     }
-                    otherRecipes.Add(new {type,capacity,count,compatible=compatible.Count,valid,error=T("cfe").GetField("e").GetValue(result),stats});
+                    otherRecipes.Add(new {type,capacity,count,compatible=compatible.Count,valid,inputs=CraftingInputs(result,input),error=T("cfe").GetField("e").GetValue(result),stats});
                 }
             }
-            return Json(new {ok=true,suite="attribute-enhancements",rows,skillRows,slots=slots.Keys.Cast<string>().ToArray(),cases,otherRecipes});
+            return Json(new {ok=true,suite="attribute-enhancements",rows,skillRows,slots=slots.Keys.Cast<string>().ToArray(),cases,otherRecipes,controls});
         }
     }
 }

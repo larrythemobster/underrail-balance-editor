@@ -25,10 +25,17 @@ foreach($stage in @($v,$m)){
         $skills=@($stage.skillRows|Where-Object attribute -eq $n)
         Assert ($skills.Count -eq 24 -and @($skills|Where-Object effective -ne $skill[$i]).Count -eq 0) 'Skill attribute contribution mismatch'
     }
+    Assert ($stage.controls.Count -eq 5) 'Missing crafting UI control checks'
+    foreach($control in $stage.controls){
+        $expected=if($modified){5}elseif($control.type -eq 'bdd'){3}else{2}
+        $required=if($control.type -eq 'coo'){@('frame','barrel','scope')}elseif($control.type -eq 'bdd'){@('metalPlate','carrier')}else{@('frame','barrel')}
+        Assert (($control.slots.required -join ',') -eq ($required -join ',') -and ($control.slots.optional -join ',') -eq ((1..$expected|ForEach-Object {"enhancement$_"}) -join ',')) "Native crafting control mismatch: $($control.type)"
+    }
     foreach($row in $stage.otherRecipes){
         $base=if($row.type -eq 'coo'){3}else{2}
         Assert ($row.valid -and $row.stats.components -eq ($base+$row.count)) "Craft result or consumed component mismatch: $($row.type)"
         Assert ($row.stats.roundtrip.name -eq $row.stats.name -and $row.stats.roundtrip.components -eq $row.stats.components -and $row.stats.roundtrip.returned -eq $row.stats.components -and !$row.stats.roundtrip.error) "Native serialization or disassembly mismatch: $($row.type)"
+        Assert ($row.inputs.provided.Count -eq $row.stats.components) "Component input count mismatch: $($row.type)"
         if($modified){Assert ($row.capacity -eq 5) 'Expanded slot count mismatch'}
     }
     Assert (@($stage.otherRecipes|Where-Object {$_.count -eq $_.capacity}).Count -eq 4) 'Missing full capacity recipe tests'
@@ -37,6 +44,9 @@ foreach($stage in @($v,$m)){
         else{Assert $row.valid "Pistol recipe failed: $($row.label)";Assert ($row.details.roundtrip.name -eq $row.details.name -and $row.details.roundtrip.components -eq $row.details.components -and $row.details.roundtrip.returned -eq $row.details.components -and !$row.details.roundtrip.error) "Pistol serialization or disassembly mismatch: $($row.label)"}
     }
 }
+$five=$m.cases|Where-Object label -eq 'five'
+Assert ($five.valid -and $five.details.components -eq 7 -and $five.inputs.provided.Count -eq 7 -and $five.details.componentNames -contains 'Silencer' -and $five.details.roundtrip.returned -eq 7) 'Five enhancement pistol regression failed'
+Assert ($five.inputs.skills.Mechanics -eq 50 -and $five.inputs.skills.Electronics -eq 30) 'Native crafting skill requirements changed'
 $p=$m.cases|Where-Object label -eq 'four'
 Assert ($p.details.components -eq 6 -and $p.details.componentNames -contains 'Smart Module' -and $p.details.componentNames -contains 'Rapid Reloader') 'Missing pistol attachments'
 $a=$m.otherRecipes|Where-Object {$_.type -eq 'bdd' -and $_.count -eq 5}
