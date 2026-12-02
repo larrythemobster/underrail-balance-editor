@@ -24,6 +24,15 @@ namespace WeaponModFixture
             Check(Parse(header+"merchantCurrencyPercent=200\nmerchantDemandPercent=50\n").CurrencyPercent==200);
             Check(Parse(header+"merchantDemandPercent=50").DemandPercent==50);
             Check(MerchantStockPatch.ScaleQuantity(-1,200)==-1 && MerchantStockPatch.ScaleQuantity(0,200)==0 && MerchantStockPatch.ScaleQuantity(1,25)==1 && MerchantStockPatch.ScaleQuantity(3,150)==4 && MerchantStockPatch.ScaleQuantity(20,200)==40);
+            Check(Parse(header+"merchantCurrencyPercent=1000\nmerchantDemandPercent=1000\n").CurrencyPercent==1000);
+            Check(Parse(header+"merchantCurrencyPercent=500\nmerchantDemandPercent=1000\n").DemandPercent==1000);
+            Check(Parse(header+"merchant.test.currency=1000\nmerchant.test.demand=500\n").Value("test","currency",100)==1000);
+            Check(Parse(header+"merchant.test.demand=1000\n").Value("test","demand",100)==1000);
+            foreach(var key in new[]{"merchantCurrencyPercent","merchantDemandPercent","merchant.test.currency","merchant.test.demand"})
+            {
+                bool rejected=false;try{Parse(header+key+"=1001");}catch(InvalidDataException){rejected=true;}Check(rejected);
+            }
+            Check(MerchantStockPatch.ScaleQuantity(20,1000)==200&&MerchantStockPatch.ScaleQuantity(-1,1000)==-1&&MerchantStockPatch.ScaleQuantity(int.MaxValue,1000)==int.MaxValue);
             Console.WriteLine("EconomyFixture passed");
         }
     }

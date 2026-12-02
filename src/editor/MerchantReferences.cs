@@ -21,7 +21,8 @@ internal sealed record MerchantReference(string id,int? restock)
         foreach(var pair in new[]{("buy","Purchase prices","Price paid by the player, relative to the normal quote."),("sell","Sale prices","Price received by the player, relative to the normal quote."),("currency","Currency stock","Newly generated accepted currency. Native purchasing-power modifiers remain."),("demand","Purchase limits","New finite purchase limits. Zero and unlimited categories remain unchanged.")})
         {
             var key="merchant."+id+"."+pair.Item1;
-            yield return new(new Field(key,pair.Item2,25,300,pair.Item3+" Overrides the global modifier for this store."),100,"100% of native value","%");
+            if(!EconomySettings.Direct(key,out int min,out int max))throw new InvalidDataException("Invalid merchant key.");
+            yield return new(new Field(key,pair.Item2,min,max,pair.Item3+" Overrides the global modifier for this store."),100,"100% of native value","%");
         }
         if(restock is int minutes&&minutes>0&&minutes<=1440)
             yield return new(new Field("merchant."+id+".restock","Restock interval",1,1440,"Game minutes between newly scheduled restocks. Existing deadlines are unchanged."),minutes,minutes+" min","min");
