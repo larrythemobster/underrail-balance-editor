@@ -17,7 +17,7 @@ namespace UnderrailBalance.Plugin
             min=25;max=300;
             var match=Regex.Match(key,@"\Amerchant\.([a-z0-9_]+(?:/[a-z0-9_]+)*)\.(buy|sell|currency|demand|restock)\z",RegexOptions.CultureInvariant);
             if(!match.Success||key.Length>160)return false;
-            if(match.Groups[2].Value=="restock"){min=1;max=1440;} else if(match.Groups[2].Value=="currency"||match.Groups[2].Value=="demand")max=1000;
+            if(match.Groups[2].Value=="restock"){min=1;max=1440;} else if(match.Groups[2].Value=="currency")max=int.MaxValue; else if(match.Groups[2].Value=="demand")max=1000;
             return true;
         }
         internal readonly int BuyPercent, SellPercent, RestockPercent, CurrencyPercent, DemandPercent;
@@ -44,7 +44,7 @@ namespace UnderrailBalance.Plugin
                     if(pos<1 || !int.TryParse(line.Substring(pos+1).Trim(),NumberStyles.None,CultureInfo.InvariantCulture,out value))
                         throw new InvalidDataException("Invalid economy percentage: "+line);
                     var key=line.Substring(0,pos).Trim();
-                    bool individual=Direct(key,out int min,out int max); if(key=="merchantCurrencyPercent"||key=="merchantDemandPercent")max=1000;
+                    bool individual=Direct(key,out int min,out int max); if(key=="merchantCurrencyPercent")max=int.MaxValue; else if(key=="merchantDemandPercent")max=1000;
                     if(value<min||value>max)throw new InvalidDataException("Economy setting out of range: "+key);
                     if((!individual && key!="buyPricePercent" && key!="sellPricePercent" && key!="restockIntervalPercent" && key!="merchantCurrencyPercent" && key!="merchantDemandPercent") || fields.ContainsKey(key))
                         throw new InvalidDataException("Unknown or duplicate economy setting: "+key);

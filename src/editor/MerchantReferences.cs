@@ -18,7 +18,7 @@ internal sealed record MerchantReference(string id,int? restock)
     }
     internal IEnumerable<DirectField> Fields()
     {
-        foreach(var pair in new[]{("buy","Purchase prices","Price paid by the player, relative to the normal quote."),("sell","Sale prices","Price received by the player, relative to the normal quote."),("currency","Currency stock","Newly generated accepted currency. Native purchasing-power modifiers remain."),("demand","Purchase limits","New finite purchase limits. Zero and unlimited categories remain unchanged.")})
+        foreach(var pair in new[]{("buy","Purchase prices","Price paid by the player, relative to the normal quote."),("sell","Sale prices","Price received by the player, relative to the normal quote."),("currency","Currency stock","Newly generated accepted currency. No artificial maximum; native purchasing-power modifiers and integer limits apply."),("demand","Purchase limits","New finite purchase limits. Zero and unlimited categories remain unchanged.")})
         {
             var key="merchant."+id+"."+pair.Item1;
             if(!EconomySettings.Direct(key,out int min,out int max))throw new InvalidDataException("Invalid merchant key.");

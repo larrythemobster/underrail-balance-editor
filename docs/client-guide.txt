@@ -104,7 +104,7 @@ Crafting
 Merchants
   Change buy and sell prices, restock intervals, currency reserves and
   how many items merchants will purchase. Use individual merchant
-  settings or global settings. Currency and demand can now reach 1000%.
+  settings or global settings. Currency has no artificial maximum (native signed 32-bit integer limit); demand can reach 1000%.
   New values apply on restock; zero and unlimited demand are unchanged.
 
 Loot

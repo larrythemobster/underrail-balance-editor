@@ -28,11 +28,21 @@ namespace WeaponModFixture
             Check(Parse(header+"merchantCurrencyPercent=500\nmerchantDemandPercent=1000\n").DemandPercent==1000);
             Check(Parse(header+"merchant.test.currency=1000\nmerchant.test.demand=500\n").Value("test","currency",100)==1000);
             Check(Parse(header+"merchant.test.demand=1000\n").Value("test","demand",100)==1000);
-            foreach(var key in new[]{"merchantCurrencyPercent","merchantDemandPercent","merchant.test.currency","merchant.test.demand"})
+            foreach(var key in new[]{"merchantDemandPercent","merchant.test.demand"})
             {
                 bool rejected=false;try{Parse(header+key+"=1001");}catch(InvalidDataException){rejected=true;}Check(rejected);
             }
             Check(MerchantStockPatch.ScaleQuantity(20,1000)==200&&MerchantStockPatch.ScaleQuantity(-1,1000)==-1&&MerchantStockPatch.ScaleQuantity(int.MaxValue,1000)==int.MaxValue);
+            Check(Parse(header+"merchantCurrencyPercent=1000000").CurrencyPercent==1000000);
+            Check(Parse(header+"merchant.test.currency=1000000").Value("test","currency",100)==1000000);
+            Check(Parse(header+"merchantCurrencyPercent=2147483647").CurrencyPercent==int.MaxValue);
+            Check(Parse(header+"merchant.test.currency=2147483647").Value("test","currency",100)==int.MaxValue);
+            foreach(var key in new[]{"merchantCurrencyPercent","merchant.test.currency"})
+            {
+                bool rejected=false;try{Parse(header+key+"=2147483648");}catch(InvalidDataException){rejected=true;}Check(rejected);
+            }
+            Check(MerchantStockPatch.ScaleQuantity(37,1000000)==370000);
+            Check(MerchantStockPatch.ScaleQuantity(int.MaxValue,int.MaxValue)==int.MaxValue);
             Console.WriteLine("EconomyFixture passed");
         }
     }
