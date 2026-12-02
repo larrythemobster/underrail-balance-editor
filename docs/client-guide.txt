@@ -177,7 +177,7 @@ https://github.com/larrythemobster/underrail-balance-editor/issues
 
 ATTRIBUTE EFFECTS AND ADDITIONAL ENHANCEMENTS
 - Character Progression: customize carrying capacity, Dexterity AP reduction,
-  Agility movement, fortitude attribute weights, and contributions of
+  Agility movement, maximum health coefficients, psi slot base/divisor, fortitude attribute weights, and contributions of
   Strength, Dexterity, Agility, Perception, Will and Intelligence to skills.
   Skill effect 100% = original; 200% doubles the contribution (including
   negative contributions below the native threshold). Applies to NPCs too.
@@ -186,5 +186,5 @@ ATTRIBUTE EFFECTS AND ADDITIONAL ENHANCEMENTS
   Required components and native compatibility are unchanged. Other armor
   recipes are unchanged. Existing items are not rewritten.
 - Preview: native recipe output and attribute engine tests passed. New
-  crafting screen layout, icons, disassembly and save/reload of expanded
-  combinations are not fully verified. Back up your saves before testing.
+  crafting screen layout, icons, inventory consumption and full campaign save/reload of expanded
+  combinations are not fully verified. Detached native item serialization and disassembly tests passed. Back up your saves before testing.

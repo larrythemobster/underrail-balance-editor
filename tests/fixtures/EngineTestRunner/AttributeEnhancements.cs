@@ -8,6 +8,27 @@ namespace UnderrailBalance.Testing
 {
     public sealed partial class Runner
     {
+        private static object RoundtripEnhancements(object item)
+        {
+            var serializer=T("eoq");
+            var itemType=T("coh");
+            var save=serializer.GetMethod("SerializeToBinary").MakeGenericMethod(itemType);
+            var load=serializer.GetMethod("DeserializeFromBinary").MakeGenericMethod(itemType);
+            long version=(long)T("eh9").GetField("c").GetValue(null);
+            object restored;
+            using(var data=(System.IO.Stream)save.Invoke(null,new[]{item,null,null,(object)version,true,true}))
+                restored=load.Invoke(null,new object[]{data,null,true,true});
+            var definition=T("coh").GetProperty("Definition");
+            var def=definition.GetValue(restored,null);
+            var props=M(T("bk3"),"a7").Invoke(def,null);
+            var components=props.GetType().GetProperty("Item").GetValue(props,new object[]{"Components"}) as IList;
+            var input=(IDictionary)Activator.CreateInstance(typeof(Dictionary<,>).MakeGenericType(typeof(string),itemType));
+            input.Add("primaryTarget",restored);
+            var disassemble=T("gt").GetMethod("gj",BindingFlags.NonPublic|BindingFlags.Instance);
+            var args=new object[]{null,input,null};
+            var returned=(IList)disassemble.Invoke(Activator.CreateInstance(T("gt")),args);
+            return new {name=M(T("bk3"),"az").Invoke(def,null),components=components?.Count,returned=returned?.Count,error=args[2]};
+        }
         private static string AttributeEnhancements()
         {
             var rows=new List<object>(); var skillRows=new List<object>();
@@ -45,7 +66,12 @@ namespace UnderrailBalance.Testing
                 M(T("dcu"),"a",typeof(int)).Invoke(offense,new object[]{30});
                 movement.Invoke(offense,null);
                 carry.Invoke(actor,null);
-                rows.Add(new {stat=n,fortitude=Map(0x0600AAC0,"fcc6c69ec00c70357f6174064c2615c0ca2f556ba5a21b715b05f2ca3ff281b0","c2h","a").Invoke(null,new[]{actor}),ap=ap.Invoke(offense,null),dexPreview=dexPreview.Invoke(null,new[]{actor}),movement=M(T("dcu"),"m").Invoke(offense,null),carry=T("efk").GetField("a6",BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic).GetValue(actor)});
+                                var defense=T("efk").GetProperty("Defense").GetValue(actor,null);
+                Map(0x06009C64,"3cd24c6ba9dfc37a209ff02e56e90517232d2af6a58402f82790070fe512ad60","nw","h").Invoke(defense,null);
+                var hp=T("nw").GetField("m",BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Instance);
+                var maximumHealth=hp.FieldType.GetMethod("zm").Invoke(hp.GetValue(defense),null);
+                var psiSlots=Map(0x0600AABE,"32d02885f64b4ed14a950fc168afdbe5e4dfa05aeb568d13810ff44ae5c4f3ef","c2h","b").Invoke(null,new object[]{n});
+                rows.Add(new {stat=n,maximumHealth,psiSlots,fortitude=Map(0x0600AAC0,"fcc6c69ec00c70357f6174064c2615c0ca2f556ba5a21b715b05f2ca3ff281b0","c2h","a").Invoke(null,new[]{actor}),ap=ap.Invoke(offense,null),dexPreview=dexPreview.Invoke(null,new[]{actor}),movement=M(T("dcu"),"m").Invoke(offense,null),carry=T("efk").GetField("a6",BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic).GetValue(actor)});
             }
             var recipe=Activator.CreateInstance(T("ezh"));
             var slots=(IDictionary)T("cwp").GetProperty("Slots").GetValue(recipe,null);
@@ -83,7 +109,7 @@ namespace UnderrailBalance.Testing
                     var def=definition.GetValue(item,null);
                     var props=M(T("bk3"),"a7").Invoke(def,null);
                     var components=props.GetType().GetProperty("Item").GetValue(props,new object[]{"Components"}) as IList;
-                    details=new {name=M(T("bk3"),"az").Invoke(def,null),model=M(T("bk3"),"a3").Invoke(def,null),damage=M(T("bke"),"v").Invoke(def,null),components=components?.Count,componentNames=components?.Cast<object>().Select(c=>M(T("bk3"),"az").Invoke(definition.GetValue(c,null),null)).ToArray()};
+                    details=new {name=M(T("bk3"),"az").Invoke(def,null),model=M(T("bk3"),"a3").Invoke(def,null),damage=M(T("bke"),"v").Invoke(def,null),components=components?.Count,roundtrip=RoundtripEnhancements(item),componentNames=components?.Cast<object>().Select(c=>M(T("bk3"),"az").Invoke(definition.GetValue(c,null),null)).ToArray()};
                 }
                 cases.Add(new {spec.label,valid,error=T("cfe").GetField("e").GetValue(result),details});
             }
@@ -138,7 +164,7 @@ namespace UnderrailBalance.Testing
                         var def=definition.GetValue(item,null);
                         var props=M(T("bk3"),"a7").Invoke(def,null);
                         var records=props.GetType().GetProperty("Item").GetValue(props,new object[]{"Components"}) as IList;
-                        stats=new {name=M(T("bk3"),"az").Invoke(def,null),components=records?.Count,weight=M(T("bk3"),"a4").Invoke(def,null),
+                        stats=new {name=M(T("bk3"),"az").Invoke(def,null),components=records?.Count,roundtrip=RoundtripEnhancements(item),weight=M(T("bk3"),"a4").Invoke(def,null),
                             defense=armor?((IEnumerable)M(T("eya"),"i").Invoke(def,null)).Cast<object>().Select(x=>new {type=M(T("du2"),"b").Invoke(x,null).ToString(),threshold=M(T("du2"),"a").Invoke(x,null),resistance=M(T("du2"),"c").Invoke(x,null)}).ToArray():null};
                     }
                     otherRecipes.Add(new {type,capacity,count,compatible=compatible.Count,valid,error=T("cfe").GetField("e").GetValue(result),stats});

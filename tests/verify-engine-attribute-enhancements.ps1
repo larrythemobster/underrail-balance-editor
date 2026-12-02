@@ -11,6 +11,8 @@ $m=Read 'modified-attribute-enhancements.json'
 foreach($stage in @($v,$m)){
     $modified=$stage.slots.Count -eq 7
     Assert ($stage.rows.Count -eq 5 -and $stage.skillRows.Count -eq 120) 'Incomplete attribute test matrix'
+    $hp=if($modified){@(170,200,220,280,360)}else{@(80,100,110,140,180)}
+    $psi=if($modified){@(6,8,8,8,8)}else{@(3,4,5,7,8)}
     $ap=if($modified){@(13,13,12,9,5)}else{@(13,13,12,11,9)}
     $fortitude=if($modified){@(9,12,13,18,25)}else{@(7,8,9,12,15)}
     $skill=if($modified){@(103,152,174,262,373)}else{@(116,141,152,196,251)}
@@ -19,18 +21,20 @@ foreach($stage in @($v,$m)){
         $carry=if($modified){200+20*$n}else{100+10*$n}
         $movement=30+[Math]::Max(0,$n-5)*$(if($modified){6}else{3})
         Assert ($r.stat -eq $n -and $r.ap -eq $ap[$i] -and $r.fortitude -eq $fortitude[$i] -and $r.carry -eq $carry -and $r.movement -eq $movement) 'Attribute formula mismatch'
+        Assert ($r.maximumHealth -eq $hp[$i] -and $r.psiSlots -eq $psi[$i]) 'Health or psi slot formula mismatch'
         $skills=@($stage.skillRows|Where-Object attribute -eq $n)
         Assert ($skills.Count -eq 24 -and @($skills|Where-Object effective -ne $skill[$i]).Count -eq 0) 'Skill attribute contribution mismatch'
     }
     foreach($row in $stage.otherRecipes){
         $base=if($row.type -eq 'coo'){3}else{2}
         Assert ($row.valid -and $row.stats.components -eq ($base+$row.count)) "Craft result or consumed component mismatch: $($row.type)"
+        Assert ($row.stats.roundtrip.name -eq $row.stats.name -and $row.stats.roundtrip.components -eq $row.stats.components -and $row.stats.roundtrip.returned -eq $row.stats.components -and !$row.stats.roundtrip.error) "Native serialization or disassembly mismatch: $($row.type)"
         if($modified){Assert ($row.capacity -eq 5) 'Expanded slot count mismatch'}
     }
     Assert (@($stage.otherRecipes|Where-Object {$_.count -eq $_.capacity}).Count -eq 4) 'Missing full capacity recipe tests'
     foreach($row in $stage.cases){
         if($row.label -eq 'duplicate'){Assert (!$row.valid -and $row.error -like '*same type*') 'Duplicate enhancement accepted'}
-        else{Assert $row.valid "Pistol recipe failed: $($row.label)"}
+        else{Assert $row.valid "Pistol recipe failed: $($row.label)";Assert ($row.details.roundtrip.name -eq $row.details.name -and $row.details.roundtrip.components -eq $row.details.components -and $row.details.roundtrip.returned -eq $row.details.components -and !$row.details.roundtrip.error) "Pistol serialization or disassembly mismatch: $($row.label)"}
     }
 }
 $p=$m.cases|Where-Object label -eq 'four'

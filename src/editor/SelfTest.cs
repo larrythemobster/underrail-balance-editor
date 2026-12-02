@@ -94,6 +94,10 @@ internal static class SelfTest
                 Check(ProfileCodec.Decode(gameplay,form.TestCollect()[gameplay.FileName])[("","fishingReelSeconds")]=="12","Fishing timer edit");
                 form.TestControl("gameplay","","fishingReelSeconds",null);
                 Check(!ProfileCodec.Decode(gameplay,form.TestCollect()[gameplay.FileName]).ContainsKey(("","fishingReelSeconds")),"Fishing timer reset");
+                form.TestControl("progression","","healthPerConstitutionLevel",24);
+                form.TestControl("progression","","psiSlotsAttributeDivisor",1);
+                var healthRules=ProfileCodec.Decode(progression,form.TestCollect()[progression.FileName]);
+                Check(healthRules[("","healthPerConstitutionLevel")]=="24"&&healthRules[("","psiSlotsAttributeDivisor")]=="1","Health and psi slot controls roundtrip");
                 form.TestControl("progression","","dexterityApReduction",6);
                 form.TestControl("progression","","skillIntelligenceEffectPercent",200);
                 form.TestControl("progression","","constitutionFortitudeWeight",160);

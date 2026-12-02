@@ -26,6 +26,16 @@ namespace UnderrailBalance.Plugin
                 using(var stream=File.OpenRead(path))values=ProgressionSettings.Read(stream);
                 if(!ProgressionSettings.Effects.Concat(ProgressionSettings.SkillEffects).Any(r=>values.ContainsKey(r.Key)))return;
                 var m=SteamBuild.Resolve(Paths.ExecutablePath).GetDamage.Module;
+                if(Has("healthBase")||Has("healthPerConstitution")||Has("healthPerLevel")||Has("healthPerConstitutionLevel"))
+                    Patch(m,0x06009C64,"3cd24c6ba9dfc37a209ff02e56e90517232d2af6a58402f82790070fe512ad60","nw","h",false,typeof(void),0,nameof(Health),originals);
+                if(Has("psiSlotsBase")||Has("psiSlotsAttributeDivisor"))
+                {
+                    var method=(MethodInfo)SteamBuild.Verify(m,0x0600AABE,"32d02885f64b4ed14a950fc168afdbe5e4dfa05aeb568d13810ff44ae5c4f3ef");
+                    if(method.DeclaringType.FullName!="c2h"||method.Name!="b"||!method.IsStatic||method.ReturnType!=typeof(int)||!method.GetParameters().Select(p=>p.ParameterType).SequenceEqual(new[]{typeof(int)}))
+                        throw new InvalidDataException("Unexpected psi slot mapping.");
+                    originals.Add(method);
+                    HarmonyInstance.Patch(method,transpiler:new HarmonyMethod(typeof(AttributeEffectsPlugin).GetMethod(nameof(PsiSlots),BindingFlags.Static|BindingFlags.NonPublic)));
+                }
                 if(Has("constitutionFortitudeWeight")||Has("willFortitudeWeight")||Has("strengthFortitudeWeight"))
                 {
                     var method=(MethodInfo)SteamBuild.Verify(m,0x0600AAC0,"fcc6c69ec00c70357f6174064c2615c0ca2f556ba5a21b715b05f2ca3ff281b0");
@@ -98,6 +108,27 @@ namespace UnderrailBalance.Plugin
         private static IEnumerable<CodeInstruction> Movement(IEnumerable<CodeInstruction> instructions)
         {
             var c=instructions.ToList();Replace(c,"i","agilityMovementThreshold",2);Replace(c,"j","agilityMovementPerPoint",1);return c;
+        }
+        private static IEnumerable<CodeInstruction> Health(IEnumerable<CodeInstruction> instructions)
+        {
+            var c=instructions.ToList();Replace(c,"a0","healthBase",1);
+            foreach(var pair in new[]{new[]{"a1","healthPerLevel"},new[]{"a2","healthPerConstitution"},new[]{"a3","healthPerConstitutionLevel"}})
+            {
+                if(!values.TryGetValue(pair[1],out var n))continue;
+                var hits=c.Where(x=>x.opcode==OpCodes.Ldsfld&&x.operand is FieldInfo f&&f.DeclaringType.FullName=="aiy"&&f.Name==pair[0]&&f.FieldType==typeof(float)).ToArray();
+                if(hits.Length!=1)throw new InvalidDataException("Unexpected HP coefficient: "+pair[1]);
+                hits[0].opcode=OpCodes.Ldc_R4;hits[0].operand=n/10f;
+            }
+            return c;
+        }
+        private static IEnumerable<CodeInstruction> PsiSlots(IEnumerable<CodeInstruction> instructions)
+        {
+            var c=instructions.ToList();
+            var hits=c.Where(x=>x.opcode==OpCodes.Ldc_I4_2).ToArray();
+            if(hits.Length!=2)throw new InvalidDataException("Unexpected psi slot formula.");
+            if(values.TryGetValue("psiSlotsBase",out var n)){hits[0].opcode=OpCodes.Ldc_I4;hits[0].operand=n;}
+            if(values.TryGetValue("psiSlotsAttributeDivisor",out n)){hits[1].opcode=OpCodes.Ldc_I4;hits[1].operand=n;}
+            return c;
         }
         private static IEnumerable<CodeInstruction> Fortitude(IEnumerable<CodeInstruction> instructions)
         {

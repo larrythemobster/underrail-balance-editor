@@ -49,6 +49,12 @@ namespace UnderrailBalance.Plugin
                 "100 = native effect, 200 = double native bonus or penalty, 0 = no attribute contribution. Native skill links and other bonuses remain. Only affects skills linked to this attribute."));
         internal static readonly Rule[] Effects =
         {
+            new Rule("healthBase","Health: base HP",30,1,100000,"Native formula: base HP + Constitution * HP per CON + level * (HP per level + Constitution * HP per CON per level). Other native modifiers remain."),
+            new Rule("healthPerConstitution","Constitution: base HP per point (tenths)",40,0,100000,"40 = 4 HP per Constitution point before level and difficulty modifiers."),
+            new Rule("healthPerLevel","Health: HP per level (tenths)",40,0,100000,"40 = 4 HP per character level, before the Constitution contribution."),
+            new Rule("healthPerConstitutionLevel","Constitution: HP per point per level (tenths)",12,0,100000,"12 = 1.2 extra HP per Constitution point per level."),
+            new Rule("psiSlotsBase","Psi slots: base slots",2,0,8,"Original 2, plus the governing attribute divided by the divisor. Native slot maximum and feats remain."),
+            new Rule("psiSlotsAttributeDivisor","Psi slots: attribute points per slot",2,1,30,"Original 2 Intelligence points per slot (Will when the native feat changes the governing attribute)."),
             new Rule("constitutionFortitudeWeight","Constitution: fortitude weight (%)",60,0,200,"Original 60% of Constitution contributes to the native fortitude calculation."),
             new Rule("willFortitudeWeight","Will: fortitude weight (%)",20,0,200,"Original 20% of Will contributes to the native fortitude calculation."),
             new Rule("strengthFortitudeWeight","Strength: fortitude weight (%)",20,0,200,"Original 20% of Strength contributes to the native fortitude calculation."),
