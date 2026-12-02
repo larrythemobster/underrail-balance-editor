@@ -12,6 +12,7 @@ namespace UnderrailBalance.Plugin
         internal static bool WeaponToggle(Rule r)=>(r.Feat=="b03"||r.Feat=="dtc"||r.Feat=="q1")&&r.Min==0&&r.Max==1;
         internal static bool WeaponToggle(string key)=>System.Array.Exists(Rules,r=>r.Key==key&&WeaponToggle(r));
         internal static readonly Rule[] Rules={
+            new Rule("y6","specialTacticsInCombat","Allow activation during combat",0,0,1,"","0 = original; 1 = allow combat activation. Native requirements, cooldown and special bolt effects remain."),
             new Rule("alw","sprintMovement","Movement point bonus",30,0,1000,"MP","Base bonus; native specialization still applies."),
             new Rule("alw","sprintDuration","Duration",7,1,600,"seconds","Native status duration, including Expert Sprint."),
             new Rule("alw","sprintCooldown","Cooldown",10,1,100,"turns","Base cooldown; native cooldown modifiers still apply."),

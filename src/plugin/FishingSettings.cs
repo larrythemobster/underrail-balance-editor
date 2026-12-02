@@ -16,6 +16,7 @@ namespace UnderrailBalance.Plugin
             new ProgressionSettings.Rule("taserStun","Taser stun duration",1,1,100,"Base duration of the taser stun; native immunity rules remain."),
             new ProgressionSettings.Rule("taserDamagePercent","Taser damage multiplier",100,0,1000,"Percent of native electrical damage; retains component quality scaling."),
             new ProgressionSettings.Rule("taserEnergyPercent","Taser energy cost multiplier",100,0,1000,"Percent of native battery charge consumption; retains component quality scaling."),
+            new ProgressionSettings.Rule("disableTimedRespawns","Disable ordinary timed enemy respawns",0,0,1,"1 prevents ordinary timed character respawns on area reload. Globally tracked characters and scripted spawns remain. Re-enabling can allow pending timers to expire."),
             new ProgressionSettings.Rule("expandedWorldContent","More random dungeons and side quests",0,0,1,"New campaign only. Enables more compatible random dungeon/quest fragments; native difficulty, DLC, entrance availability and prerequisites still apply. 0 = original, 1 = expanded. Does not unlock mutually exclusive story choices or random events.")
         };
         internal static Dictionary<string,int> Read(Stream stream)

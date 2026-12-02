@@ -149,6 +149,7 @@ namespace UnderrailBalance.Plugin
             }
             GunslingerEligibility.Install(harmony,module,settings,patched);
             BulletTimeEligibility.Install(harmony,module,settings,patched);
+            SpecialTacticsCombat.Install(harmony,module,settings,patched);
         }
         private static int SharpshooterCategory(object def)
         {

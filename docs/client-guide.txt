@@ -1,4 +1,4 @@
-UNDERRAIL BALANCE EDITOR - 0.30 PREVIEW
+UNDERRAIL BALANCE EDITOR - 0.31 PREVIEW
 =======================================
 
 UPDATING FROM 0.19 THROUGH 0.24
@@ -73,6 +73,8 @@ Weapons
   Named predefined weapons retain their individual base overrides.
   Base AP is the value shown on an item tooltip. Actual attack costs
   still use native Dexterity eligibility, feats and minimum AP.
+  The selected weapon now also displays effective AP when character
+  context is available. Other weapons retain the base AP tooltip.
 
 Armor
   Select predefined armor to edit damage resistance, damage thresholds,
@@ -102,7 +104,8 @@ Crafting
 Merchants
   Change buy and sell prices, restock intervals, currency reserves and
   how many items merchants will purchase. Use individual merchant
-  settings or global settings.
+  settings or global settings. Currency and demand can now reach 1000%.
+  New values apply on restock; zero and unlimited demand are unchanged.
 
 Loot
   Change quantities of money, ammunition and ordinary consumables in
@@ -116,7 +119,7 @@ Feats
   also supports AP reduction and initiative changes. Bullet Time has
   editable AP reduction and cooldown. Sprint, Pack Rathound, Nimble,
   Snipe, Versatility, Critical Power, Suppressive Fire, Spec Ops,
-  Blitz and Fast Metabolism have numeric effect controls. The original game
+  Blitz and Fast Metabolism have numeric effect controls. Special Tactics has an optional in-combat activation setting. The original game
   description may still name the original eligible weapon types.
   The game derives minimum level from prerequisites. The editor shows
   the original level and the numeric prerequisite estimate after edits;
@@ -135,6 +138,10 @@ Taser & gameplay
   campaign. Uses native generation and respects difficulty, DLC, available
   entrances and prerequisites. Does not guarantee every possible dungeon,
   mutually exclusive quest, or random event. Existing campaigns are unchanged.
+  Disable ordinary timed enemy respawns: set to 1 to suppress ordinary
+  timed character respawns when returning to areas. Globally tracked
+  characters and other scripted spawns are not disabled. Turning this
+  option off may allow pending respawn timers to expire.
 
 USING THE EDITOR
 
