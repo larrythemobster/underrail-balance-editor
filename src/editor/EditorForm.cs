@@ -249,7 +249,7 @@ internal sealed partial class EditorForm : Form
         var outer=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=1,RowCount=4,Margin=new Padding(0)};
         outer.RowStyles.Add(new RowStyle(SizeType.Absolute,46));outer.RowStyles.Add(new RowStyle(SizeType.Absolute,60));outer.RowStyles.Add(new RowStyle(SizeType.Absolute,70));outer.RowStyles.Add(new RowStyle(SizeType.Percent,100));
         outer.Controls.Add(new Label{Text=feat?"Feats":"Crafting recipes",Font=new Font("Segoe UI Semibold",22),Dock=DockStyle.Fill,ForeColor=Ink},0,0);
-        outer.Controls.Add(new Label{Text=feat?"Choose a feat to adjust its requirements and available bonuses.":"Choose a recipe to adjust its requirements, material costs and output. Edit weapon combat stats under Weapons.",ForeColor=Muted,Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft},0,1);
+        outer.Controls.Add(new Label{Text=feat?"Choose a feat to adjust its requirements and available bonuses.":"Select Global crafting settings for extra attachment slots and recipe-wide options, or choose a recipe to edit its requirements, materials and output.",ForeColor=Muted,Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft},0,1);
         var selector=new TableLayoutPanel{ColumnCount=2,RowCount=2,Dock=DockStyle.Fill,Margin=new Padding(0)};
         selector.RowStyles.Add(new RowStyle(SizeType.Absolute,33));selector.RowStyles.Add(new RowStyle(SizeType.Absolute,33));
         selector.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,45));selector.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,55));
@@ -378,7 +378,7 @@ internal sealed partial class EditorForm : Form
             string old=librarySelection.GetValueOrDefault(spec.Id);
             var options=feat?BalanceReferences.Feats.Where(f=>(includeReference||BalanceReferences.Fields(f).Any())&&(f.name+" "+f.description).Contains(search.Text.Trim(),StringComparison.OrdinalIgnoreCase)).Select(f=>(f.id,f.name)):
                 BalanceReferences.Recipes.Where(r=>(includeReference||BalanceReferences.Fields(r).Any())&&(r.name+" "+r.category+" "+string.Join(" ",r.ingredients.Select(i=>i.label))).Contains(search.Text.Trim(),StringComparison.OrdinalIgnoreCase)).Select(r=>(r.id,r.name));
-            shown=options.Concat(string.IsNullOrWhiteSpace(search.Text)?new[]{(global,feat?"Additional feat settings":"Global crafting settings")}:Array.Empty<(string,string)>()).ToArray();
+            shown=(feat?options.Concat(string.IsNullOrWhiteSpace(search.Text)?new[]{(global,"Additional feat settings")}:Array.Empty<(string,string)>()):new[]{(global,"Global crafting settings")}.Concat(options)).ToArray();
             count.Text=(shown.Count(x=>x.Id!=global))+" results";
             list.Items.Clear();list.Items.AddRange(shown.Select(x=>x.Name).ToArray());
             int index=Array.FindIndex(shown,x=>x.Id==old);list.SelectedIndex=index>=0?index:shown.Length>0?0:-1;if(shown.Length==0)Render();
