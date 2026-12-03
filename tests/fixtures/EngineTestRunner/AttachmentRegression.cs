@@ -28,8 +28,14 @@ namespace UnderrailBalance.Testing
                 new{Recipe="dp",Frame="AssaultRifleFrame1",Caliber="762",Label="reflex",Parts=new[]{"ReflexSight"}},
                 new{Recipe="dp",Frame="AssaultRifleFrame1",Caliber="762",Label="bipod",Parts=new[]{"Bipod"}},
                 new{Recipe="dp",Frame="AssaultRifleFrame1",Caliber="762",Label="magazine",Parts=new[]{"ExtendedRifleMagazine"}},
+                new{Recipe="dp",Frame="AssaultRifleFrame1",Caliber="762",Label="rapid",Parts=new[]{"RapidReloader"}},
+                new{Recipe="dp",Frame="AssaultRifleFrame1",Caliber="762",Label="compensator",Parts=new[]{"BarrelCompensator"}},
+                new{Recipe="dp",Frame="AssaultRifleFrame1",Caliber="762",Label="muzzle",Parts=new[]{"MuzzleBrake"}},
+                new{Recipe="dp",Frame="AssaultRifleFrame1",Caliber="762",Label="smart",Parts=new[]{"SmartModule"}},
                 new{Recipe="dp",Frame="AssaultRifleFrame1",Caliber="762",Label="five",Parts=new[]{"ExtendedRifleMagazine","RapidReloader","SmartModule","BarrelCompensator","ReflexSight"}},
                 new{Recipe="ezh",Frame="PistolFrame1",Caliber="5",Label="pistol plain",Parts=new string[0]},
+                new{Recipe="ezh",Frame="PistolFrame1",Caliber="5",Label="pistol laser",Parts=new[]{"LaserSight"}},
+                new{Recipe="ezh",Frame="PistolFrame1",Caliber="5",Label="pistol magazine",Parts=new[]{"ExtendedPistolMagazine"}},
                 new{Recipe="ezh",Frame="PistolFrame1",Caliber="5",Label="pistol five",Parts=new[]{"LaserSight","ExtendedPistolMagazine","RapidReloader","SmartModule","Silencer"}}})
             foreach(int quality in new[]{20,40,60})
             {
@@ -72,7 +78,7 @@ namespace UnderrailBalance.Testing
                 }
                 catch(Exception e){tooltipError=e.GetBaseException().Message;}
                 rows.Add(new {label=spec.Label,quality,visual=M(T("bk3"),"a3").Invoke(def,null),name=M(T("bk3"),"az").Invoke(def,null),storedDamage=before,damage=applied,
-                    ap=raw(0x0600898f),editedAp=readAp.Invoke(null,new[]{def}),crit=raw(0x06008980),editedCrit=edited("Chance"),critBonus=raw(0x06008982),editedCritBonus=edited("Bonus"),
+                    capacity=raw(0x0600898b),focus=raw(0x0600899b),ap=raw(0x0600898f),editedAp=readAp.Invoke(null,new[]{def}),crit=raw(0x06008980),editedCrit=edited("Chance"),critBonus=raw(0x06008982),editedCritBonus=edited("Bonus"),
                     precision=raw(0x06008993),editedPrecision=edited("Precision"),burst=raw(0x06008995),editedBurst=edited("BurstPrecision"),
                     rounds=raw(0x06008997),editedRounds=edited("ExtraBurstRounds"),reload=raw(0x06008991),editedReload=edited("ReloadCost"),
                     tooltip,tooltipError});

@@ -107,6 +107,15 @@ internal static class SelfTest
                 form.TestControl("gameplay","","generatedQualityPercent",null);
                 form.TestControl("gameplay","","generatedQualityMin",null);
                 form.TestControl("gameplay","","generatedQualityMax",null);
+                form.TestControl("gameplay","","attachmentRifleMagazinePercent",200);
+                form.TestControl("gameplay","","attachmentRapidApPercent",40);
+                form.TestControl("gameplay","","attachmentScopePrecisionPercent",200);
+                var attachmentPanel=Catalog.Panels.Single(p=>p.Id=="gameplay");
+                var attachmentValues=ProfileCodec.Decode(attachmentPanel,form.TestCollect()[attachmentPanel.FileName]);
+                Check(attachmentValues[("","attachmentRifleMagazinePercent")]=="200"&&attachmentValues[("","attachmentRapidApPercent")]=="40"&&attachmentValues[("","attachmentScopePrecisionPercent")]=="200","Attachment controls roundtrip");
+                form.TestControl("gameplay","","attachmentRifleMagazinePercent",null);
+                form.TestControl("gameplay","","attachmentRapidApPercent",null);
+                form.TestControl("gameplay","","attachmentScopePrecisionPercent",null);
                 form.TestControl("gameplay","","fishingReelSeconds",12);
                 var gameplay=Catalog.Panels.Single(p=>p.Id=="gameplay");
                 Check(ProfileCodec.Decode(gameplay,form.TestCollect()[gameplay.FileName])[("","fishingReelSeconds")]=="12","Fishing timer edit");

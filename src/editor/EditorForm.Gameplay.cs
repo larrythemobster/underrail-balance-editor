@@ -13,12 +13,17 @@ internal sealed partial class EditorForm
         rows.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
         rows.RowStyles.Add(new RowStyle(SizeType.Absolute,36));
         rows.Controls.Add(new Label{Text="Difficulty (independent overrides)",Font=new Font("Segoe UI Semibold",12),Dock=DockStyle.Fill},0,rows.RowCount++);
-        foreach(var rule in FishingSettings.Rules.OrderBy(r=>r.Key.StartsWith("difficulty",StringComparison.Ordinal)?-2:r.Key.StartsWith("generatedQuality",StringComparison.Ordinal)?-1:r.Key=="disableTimedRespawns"?3:r.Key=="expandedWorldContent"?2:r.Key.StartsWith("fishing",StringComparison.Ordinal)?1:0))
+        foreach(var rule in FishingSettings.Rules.OrderBy(r=>r.Key.StartsWith("difficulty",StringComparison.Ordinal)?-3:r.Key.StartsWith("generatedQuality",StringComparison.Ordinal)?-2:r.Key.StartsWith("attachment",StringComparison.Ordinal)?-1:r.Key=="disableTimedRespawns"?3:r.Key=="expandedWorldContent"?2:r.Key.StartsWith("fishing",StringComparison.Ordinal)?1:0))
         {
             if(rule.Key=="generatedQualityPercent")
             {
                 rows.RowStyles.Add(new RowStyle(SizeType.Absolute,36));
                 rows.Controls.Add(new Label{Text="Randomly generated item quality (experimental)",Font=new Font("Segoe UI Semibold",12),Dock=DockStyle.Fill},0,rows.RowCount++);
+            }
+            if(rule.Key=="attachmentLaserPrecisionPercent")
+            {
+                rows.RowStyles.Add(new RowStyle(SizeType.Absolute,36));
+                rows.Controls.Add(new Label{Text="Weapon attachments (newly crafted / generated)",Font=new Font("Segoe UI Semibold",12),Dock=DockStyle.Fill},0,rows.RowCount++);
             }
             if(rule.Key=="taserAp")
             {
@@ -38,9 +43,9 @@ internal sealed partial class EditorForm
                 rows.Controls.Add(DirectRow(spec,new DirectField(spec.Fields.Single(f=>f.Key==rule.Key),0,"0 (original)","")),0,rows.RowCount++);
                 continue;
             }
-            string unit=rule.Key.StartsWith("fishing")?"seconds":rule.Key.EndsWith("Percent")?"%":rule.Key.StartsWith("generatedQuality",StringComparison.Ordinal)?"quality":rule.Key=="taserAp"?"AP":"turns";
+            string unit=rule.Key.StartsWith("fishing")?"seconds":rule.Key.EndsWith("Percent")?"%":rule.Key.StartsWith("generatedQuality",StringComparison.Ordinal)?"quality":rule.Key=="attachmentMuzzleRounds"?"rounds":rule.Key=="taserAp"?"AP":"turns";
             rows.RowStyles.Add(new RowStyle(SizeType.Absolute,120));
-            rows.Controls.Add(DirectRow(spec,new DirectField(spec.Fields.Single(f=>f.Key==rule.Key),rule.Original,rule.Original+" "+unit,unit)),0,rows.RowCount++);
+            rows.Controls.Add(DirectRow(spec,new DirectField(spec.Fields.Single(f=>f.Key==rule.Key),rule.Original,(rule.Key.StartsWith("attachment",StringComparison.Ordinal)&&rule.Key.Contains("Magazine")?"Native extension":rule.Original+" "+unit),unit)),0,rows.RowCount++);
         }
         scroll.Controls.Add(rows);outer.Controls.Add(scroll,0,2);page.Controls.Add(outer);page.Enabled=store!=null;
     }

@@ -15,6 +15,25 @@ namespace UnderrailBalance.Plugin
             new ProgressionSettings.Rule("generatedQualityPercent","Generated quality multiplier",100,10,300,"Scales random quality rolls for newly generated components and equipment (including NPC gear). Fixed-quality items and existing items are unchanged."),
             new ProgressionSettings.Rule("generatedQualityMin","Generated quality floor",1,1,300,"Optional floor for randomized quality rolls, before any item-specific native restrictions."),
             new ProgressionSettings.Rule("generatedQualityMax","Generated quality ceiling",300,1,300,"Optional ceiling for randomized quality rolls, before any item-specific native restrictions. A higher ceiling alone does not raise the original rolls."),
+            new ProgressionSettings.Rule("attachmentLaserPrecisionPercent","Laser sight: precision bonus",100,0,300,"Percent of native laser precision bonus. 100 = vanilla; 200 = double."),
+            new ProgressionSettings.Rule("attachmentPistolMagazinePercent","Pistol extended magazine: capacity",100,100,300,"Final magazine capacity as percent of capacity before the extension; blank = native extension."),
+            new ProgressionSettings.Rule("attachmentSmgMagazinePercent","SMG extended magazine: capacity",100,100,300,"Final capacity as percent of original magazine; blank = native extension."),
+            new ProgressionSettings.Rule("attachmentRifleMagazinePercent","Assault rifle extended magazine: capacity",100,100,300,"Final capacity as percent of original magazine; blank = native extension."),
+            new ProgressionSettings.Rule("attachmentSniperMagazinePercent","Sniper extended magazine: capacity",100,100,300,"Final capacity as percent of original magazine; blank = native extension."),
+            new ProgressionSettings.Rule("attachmentRapidApPercent","Rapid reloader: attack AP reduction",20,1,80,"Native attack AP reduction percentage (20 = original). Native minimum reduction of one AP remains."),
+            new ProgressionSettings.Rule("attachmentRapidChancePercent","Rapid reloader: proc chance",25,0,100,"Chance of the native rapid-reload effect, in percent. 25 = vanilla."),
+            new ProgressionSettings.Rule("attachmentSmartPercent","Smart module: special attack damage bonus",100,0,300,"Percent of the native quality-scaled special attack bonus."),
+            new ProgressionSettings.Rule("attachmentCompensatorPercent","Barrel compensator: burst precision bonus",100,0,300,"Percent of the native burst precision contribution."),
+            new ProgressionSettings.Rule("attachmentMuzzleRounds","Muzzle brake: extra burst shots",2,0,10,"Number of additional burst shots. 2 = vanilla."),
+            new ProgressionSettings.Rule("attachmentBipodPrecisionPercent","Bipod: precision bonus",100,0,300,"Percent of native precision bonus; native family scaling is preserved."),
+            new ProgressionSettings.Rule("attachmentBipodApPercent","Bipod: AP penalty",100,0,300,"Percent of native AP penalty; native family rounding and scaling remain."),
+            new ProgressionSettings.Rule("attachmentScopePrecisionPercent","Scope: precision bonus",100,0,300,"Percent of the standard scope's native precision bonus."),
+            new ProgressionSettings.Rule("attachmentScopeCritPercent","Scope: critical chance bonus",100,0,300,"Percent of native critical chance contribution."),
+            new ProgressionSettings.Rule("attachmentAnatomicalCritDamagePercent","Anatomically aware scope: critical damage",100,0,300,"Percent of native critical damage bonus."),
+            new ProgressionSettings.Rule("attachmentDigitalCritPercent","Digital scope: critical chance",100,0,300,"Percent of native critical chance bonus."),
+            new ProgressionSettings.Rule("attachmentReflexPrecisionPercent","Reflex sight: precision bonus",100,0,300,"Percent of native precision bonus."),
+            new ProgressionSettings.Rule("attachmentReflexCritPercent","Reflex sight: critical chance bonus",100,0,300,"Percent of native critical chance bonus."),
+            new ProgressionSettings.Rule("attachmentReflexFocusPercent","Reflex sight: movement/focus penalty modifier",100,0,300,"Percent of native focus penalty modifier; applies where the weapon family supports it."),
             new ProgressionSettings.Rule("fishingWaitSeconds","Time between bite checks",5,1,30,"Average seconds between checks. A bite is not guaranteed."),
             new ProgressionSettings.Rule("fishingReelSeconds","Time to reel in a fish",4,1,60,"Average seconds a fish remains on the line. Fish selection and catch conditions are unchanged."),
             new ProgressionSettings.Rule("taserAp","Taser action point cost",10,1,100,"Base AP cost before other game modifiers."),
@@ -27,7 +46,7 @@ namespace UnderrailBalance.Plugin
         };
         internal static Dictionary<string,int> Read(Stream stream)
         {
-            if(stream.Length>2048)throw new InvalidDataException("Gameplay settings are too large.");
+            if(stream.Length>8192)throw new InvalidDataException("Gameplay settings are too large.");
             var result=new Dictionary<string,int>(StringComparer.Ordinal);
             bool schema=false;
             using(var reader=new StreamReader(stream))

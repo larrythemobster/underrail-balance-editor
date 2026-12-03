@@ -116,6 +116,19 @@ namespace WeaponModFixture
                 }
                 bool invalidQuality=false;try{FishingSettings.Read(new MemoryStream(Encoding.UTF8.GetBytes("schemaVersion=1\ngeneratedQualityMin=250\ngeneratedQualityMax=100\n")));}catch(InvalidDataException){invalidQuality=true;}
                 Check(invalidQuality,"Inverted quality range accepted");
+                var attachmentPlugin=new AttachmentTuningPlugin();
+                var attachmentTokens=new[]{0x0600981F,0x06009BA0,0x06009B71,0x06009B10,0x06009B91,0x0600979E};
+                try
+                {
+                    File.WriteAllText(profilePath,"schemaVersion=1\nattachmentRifleMagazinePercent=200\nattachmentBipodPrecisionPercent=200\nattachmentBipodApPercent=0\nattachmentCompensatorPercent=200\nattachmentRapidApPercent=40\nattachmentRapidChancePercent=50\nattachmentMuzzleRounds=4\nattachmentScopePrecisionPercent=200\n");
+                    attachmentPlugin.Load();
+                    foreach(int token in attachmentTokens)Check(Harmony.GetPatchInfo(module.ResolveMethod(token))?.Owners.Contains(attachmentPlugin.HarmonyInstance.Id)==true,"Attachment patch not installed: "+token);
+                }
+                finally
+                {
+                    foreach(var token in attachmentTokens)attachmentPlugin.HarmonyInstance.Unpatch(module.ResolveMethod(token),HarmonyPatchType.All,attachmentPlugin.HarmonyInstance.Id);
+                    if(backup==null)File.Delete(profilePath);else File.WriteAllBytes(profilePath,backup);
+                }
                 foreach(var invalid in new[]{"difficultyNpcHealthPercent=0","difficultyBossHealthPercent=1001","difficultyDegradationPercent=-1","difficultyDegradationPercent=1001"})
                 {
                     bool bad=false;try{FishingSettings.Read(new MemoryStream(Encoding.UTF8.GetBytes("schemaVersion=1\n"+invalid+"\n")));}catch(InvalidDataException){bad=true;}
