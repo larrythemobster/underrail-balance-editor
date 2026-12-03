@@ -184,7 +184,7 @@ internal sealed partial class EditorForm : Form
                     if(weapon.SelectedIndex<0)return;
                     var selected=shown[weapon.SelectedIndex];spec=selected.Panel;current=spec;selections[spec]=selected.Section;
                     help.Text=selected.Section.StartsWith("category:")?"Changes apply to every weapon in this group unless an individual override is set.":
-                        (selected.Section.StartsWith("variant:")||selected.Section.StartsWith("crafted:"))?"Q40 is an example. Model rules also match generated shop/loot weapons. Entered damage is the Q40 baseline; native quality and component differences still scale it.":
+                        (selected.Section.StartsWith("variant:")||selected.Section.StartsWith("crafted:"))?"Q40 is an example. Model rules also match generated shop/loot weapons. Entered damage is the Q40 baseline; quality still scales it. Standard firearm variants retain native attachment effects on customized stats.":
                         selected.Section.StartsWith("weapon:")?(WeaponReferences.Find(selected.Section) is WeaponReference w?Friendly.Name("subtype:"+w.subtype)+" | ":"")+"Changes apply only to this weapon. Original stats are shown below.":
                         "Previously customized broad rule. Clear its overrides to return to group defaults.";
                     RenderCards();

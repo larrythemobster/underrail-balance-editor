@@ -63,9 +63,9 @@ namespace UnderrailBalance.Plugin
             return output;
         }
         private static double Value(MethodInfo getter,object obj) => (double)getter.Invoke(obj,null);
-        private static double Chance(object obj) => PistolReadPatch.RuleFor(obj)?.CriticalChance / 100.0 ?? Value(chance,obj);
-        private static double Bonus(object obj) => PistolReadPatch.RuleFor(obj)?.CriticalBonus / 100.0 ?? Value(bonus,obj);
-        private static double Precision(object obj) => PistolReadPatch.RuleFor(obj)?.PrecisionBonus / 100.0 ?? Value(precision,obj);
+        private static double Chance(object obj) => PistolReadPatch.RuleFor(obj)?.CriticalChanceValue(Value(chance,obj)) ?? Value(chance,obj);
+        private static double Bonus(object obj) => PistolReadPatch.RuleFor(obj)?.CriticalBonusValue(Value(bonus,obj)) ?? Value(bonus,obj);
+        private static double Precision(object obj) => PistolReadPatch.RuleFor(obj)?.PrecisionValue(Value(precision,obj)) ?? Value(precision,obj);
         private static float OptimalRange(object obj)
         {
             float original = (float)optimalRange.Invoke(obj,null);
@@ -76,9 +76,9 @@ namespace UnderrailBalance.Plugin
             return Math.Min(max, Math.Max(0.25f, (original > 0 ? original : max) * percent.Value / 100f));
         }
 
-        private static double BurstPrecision(object obj) => PistolReadPatch.RuleFor(obj)?.BurstPrecision / 100.0 ?? Value(burstPrecision,obj);
-        private static int ExtraBurstRounds(object obj) => PistolReadPatch.RuleFor(obj)?.ExtraBurstRounds ?? (int)extraBurstRounds.Invoke(obj,null);
-        private static double ReloadCost(object obj) => PistolReadPatch.RuleFor(obj)?.ReloadCostPercent / 100.0 ?? Value(reloadCost,obj);
+        private static double BurstPrecision(object obj) => PistolReadPatch.RuleFor(obj)?.BurstPrecisionValue(Value(burstPrecision,obj)) ?? Value(burstPrecision,obj);
+        private static int ExtraBurstRounds(object obj) => PistolReadPatch.RuleFor(obj)?.BurstRoundsValue((int)extraBurstRounds.Invoke(obj,null)) ?? (int)extraBurstRounds.Invoke(obj,null);
+        private static double ReloadCost(object obj) => PistolReadPatch.RuleFor(obj)?.ReloadValue(Value(reloadCost,obj)) ?? Value(reloadCost,obj);
 
         private static object ActiveDefinition(object offense)
         {

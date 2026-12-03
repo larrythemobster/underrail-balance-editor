@@ -228,6 +228,7 @@ namespace UnderrailBalance.Testing
             if (command == "world-fragments") return WorldFragments();
             if (command == "client-feedback") return ClientFeedback();
             if (command == "attribute-enhancements") return AttributeEnhancements();
+            if (command == "attachment-regression") return AttachmentRegression();
             if (command == "live-craft-seed") return LiveCraft(true);
             if (command == "live-craft-inventory") return LiveCraft(false);
             if (command == "balance-catalog") return BalanceCatalog();

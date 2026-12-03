@@ -83,12 +83,12 @@ namespace WeaponModFixture
             Check(exact.ResolveModel(FirearmSubtype.Pistol_5,"Weapons.1","example",baseRule).DamagePercent==200,"Named override");
             Check(ReferenceEquals(baseRule,exact.ResolveModel(FirearmSubtype.Pistol_5,"Weapons.2","example",baseRule)),"Named visual isolation");
             var rifle = Parse(header+"[variant:Marauder@AssaultRifle_86]\ndamagePercent=200\nbaseAttackAp=12\n");
-            foreach (var key in new[]{"rifle.1.2","rifle.1.2.i","rifle.1.2.im","rifle.1.2.s1","rifle.1.2.s2","rifle.1.2.s3","rifle.1.2.s4","rifle.1.2.ms4","rifle.1.2.abmrs4"})
+            foreach (var key in new[]{"rifle.1.2","rifle.1.2.i","rifle.1.2.im","rifle.1.2.s1","rifle.1.2.s2","rifle.1.2.s3","rifle.1.2.s4","rifle.1.2.ms4","rifle.1.2.abmrs4","rifle.1.2.amrss4","rifle.1.2.ss1"})
             {
                 var rule=rifle.ResolveModel(FirearmSubtype.AssaultRifle_86,key,null,null);
                 Check(rule!=null && rule.DamagePercent==200 && rule.BaseAttackAp==12,"Rifle attachment identity "+key);
             }
-            foreach (var key in new[]{"rifle.1.2.s9","rifle.1.2.s1s2","rifle.1.2.s4m","rifle.1.2.abegims4","rifle.1.2.bad","rifle.1.2.s4.extra","rifle.1.3.s4"})
+            foreach (var key in new[]{"rifle.1.2.s9","rifle.1.2.s1s2","rifle.1.2.ss1s2","rifle.1.2.ss","rifle.1.2.s4m","rifle.1.2.abegims4","rifle.1.2.bad","rifle.1.2.s4.extra","rifle.1.3.s4"})
                 Check(rifle.ResolveModel(FirearmSubtype.AssaultRifle_86,key,null,null)==null,"Invalid rifle identity "+key);
             Check(rifle.ResolveModel(FirearmSubtype.AssaultRifle_86,"rifle.1.2.s4","unique",null)==null,"Scoped predefined isolation");
             Invalid(header+"[variant:Hawker@Pistol_44]\nbaseAttackAp=7");
@@ -97,6 +97,19 @@ namespace WeaponModFixture
             try
             {
                 File.WriteAllText(catalog,@"{""ok"":true,""suite"":""catalog"",""build"":""c76248ff1082ce852fbcec25349cd2e15a80696bcee3f1b7e1d74bb19daa8a7c"",""results"":[{""model"":""Hawker"",""subtype"":""Pistol_5"",""visual"":""pistol.1.1"",""damage"":""11-19 Mechanical""},{""model"":""additional"",""subtype"":""Crossbow"",""visual"":""crossbow.1"",""damage"":""20-30 Mechanical""}]}");
+                File.WriteAllText(catalog,File.ReadAllText(catalog).Replace("\"damage\":\"11-19 Mechanical\"","\"damage\":\"11-19 Mechanical\",\"ap\":16,\"crit\":0.1,\"critBonus\":1,\"precision\":0,\"burst\":0,\"rounds\":0,\"reload\":1"));
+                var attachmentProfile=Parse(header+"[variant:Hawker@Pistol_5]\nbaseAttackAp=10\ncriticalChance=20\ncriticalDamageBonus=150\nprecisionBonus=5\nburstPrecision=10\nextraBurstRounds=1\nreloadCostPercent=80");
+                attachmentProfile.BindDamageReferences(catalog);
+                var enhanced=attachmentProfile.ResolveModel(FirearmSubtype.Pistol_5,"pistol.1.1.el",null,null);
+                Check(enhanced.AttackAp(16)==10&&enhanced.AttackAp(18)==12&&enhanced.AttackAp(14)==8,"Attachment AP delta");
+                Check(Math.Abs(enhanced.CriticalChanceValue(.15)-.25)<1e-9,"Attachment critical chance delta");
+                Check(Math.Abs(enhanced.CriticalBonusValue(1.25)-1.75)<1e-9,"Attachment critical damage delta");
+                Check(Math.Abs(enhanced.PrecisionValue(.1)-.15)<1e-9,"Attachment precision delta");
+                Check(Math.Abs(enhanced.BurstPrecisionValue(.2)-.3)<1e-9&&enhanced.BurstRoundsValue(2)==3,"Attachment burst delta");
+                Check(Math.Abs(enhanced.ReloadValue(.75)-.6)<1e-9,"Attachment reload factor");
+                var inheritedOnly=Parse(header+"[category:pistol]\nbaseAttackAp=10\n[variant:Hawker@Pistol_5]\ncriticalChance=20");
+                inheritedOnly.BindDamageReferences(catalog);
+                Check(inheritedOnly.ResolveModel(FirearmSubtype.Pistol_5,"pistol.1.1.el",null,inheritedOnly.Bind(typeof(FirearmSubtype))[FirearmSubtype.Pistol_5]).AttackAp(18)==10,"Inherited group AP remains exact");
                 var scalable=Parse(header+"[category:pistol]\ndamagePercent=200\n[variant:Hawker@Pistol_5]\ndamageMin=8\ndamageMax=20\n[weapon:example@Weapons.1]\ndamageMin=5\ndamageMax=9\n[crafted:Crossbow@crossbow.1]\ndamageMax=40");
                 scalable.BindDamageReferences(catalog);
                 var native=scalable.ResolveModel(FirearmSubtype.Pistol_5,"pistol.1.1.el",null,new PistolSettings(200,12));

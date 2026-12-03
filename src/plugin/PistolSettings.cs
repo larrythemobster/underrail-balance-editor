@@ -4,15 +4,27 @@ using System.IO;
 
 namespace UnderrailBalance.Plugin
 {
+    internal sealed class CraftedStatReference
+    {
+        internal readonly int? Ap, Rounds;
+        internal readonly double? Crit, CritBonus, Precision, Burst, Reload;
+        internal CraftedStatReference(int? ap,double? crit,double? critBonus,double? precision,double? burst,int? rounds,double? reload)
+        {Ap=ap;Crit=crit;CritBonus=critBonus;Precision=precision;Burst=burst;Rounds=rounds;Reload=reload;}
+        internal CraftedStatReference ForRule(PistolSettings rule)=>new CraftedStatReference(
+            rule.BaseAttackAp.HasValue?Ap:null,rule.CriticalChance.HasValue?Crit:null,rule.CriticalBonus.HasValue?CritBonus:null,
+            rule.PrecisionBonus.HasValue?Precision:null,rule.BurstPrecision.HasValue?Burst:null,rule.ExtraBurstRounds.HasValue?Rounds:null,rule.ReloadCostPercent.HasValue?Reload:null);
+    }
+
     // Independent opt-in experimental profile; existing schema 2 weapon profiles stay unchanged.
     internal sealed class PistolSettings
     {
         internal readonly int? DamagePercent, DamageMin, DamageMax, ReferenceMin, ReferenceMax;
+        internal readonly CraftedStatReference StatsReference;
         internal readonly int? BaseAttackAp, CriticalChance, CriticalBonus, PrecisionBonus, OptimalRangePercent, BurstPrecision, ExtraBurstRounds, ReloadCostPercent;
 
-        internal PistolSettings(int? damagePercent, int? baseAttackAp, int? criticalChance = null, int? criticalBonus = null, int? precisionBonus = null, int? optimalRangePercent = null, int? burstPrecision = null, int? extraBurstRounds = null, int? reloadCostPercent = null, int? damageMin = null, int? damageMax = null, int? referenceMin = null, int? referenceMax = null)
+        internal PistolSettings(int? damagePercent, int? baseAttackAp, int? criticalChance = null, int? criticalBonus = null, int? precisionBonus = null, int? optimalRangePercent = null, int? burstPrecision = null, int? extraBurstRounds = null, int? reloadCostPercent = null, int? damageMin = null, int? damageMax = null, int? referenceMin = null, int? referenceMax = null, CraftedStatReference statsReference = null)
         {
-            DamagePercent = damagePercent; DamageMin=damageMin; DamageMax=damageMax; ReferenceMin=referenceMin; ReferenceMax=referenceMax;
+            DamagePercent = damagePercent; DamageMin=damageMin; DamageMax=damageMax; ReferenceMin=referenceMin; ReferenceMax=referenceMax; StatsReference=statsReference;
             BaseAttackAp = baseAttackAp; CriticalChance = criticalChance; CriticalBonus = criticalBonus; PrecisionBonus = precisionBonus; OptimalRangePercent = optimalRangePercent; BurstPrecision = burstPrecision; ExtraBurstRounds = extraBurstRounds; ReloadCostPercent = reloadCostPercent;
         }
 
@@ -23,7 +35,20 @@ namespace UnderrailBalance.Plugin
                 specific?.CriticalChance ?? common?.CriticalChance, specific?.CriticalBonus ?? common?.CriticalBonus,
                 specific?.PrecisionBonus ?? common?.PrecisionBonus, specific?.OptimalRangePercent ?? common?.OptimalRangePercent, specific?.BurstPrecision ?? common?.BurstPrecision, specific?.ExtraBurstRounds ?? common?.ExtraBurstRounds, specific?.ReloadCostPercent ?? common?.ReloadCostPercent, specific?.DamageMin ?? common?.DamageMin, specific?.DamageMax ?? common?.DamageMax, specific?.DamageMin.HasValue==true?specific.ReferenceMin:common?.ReferenceMin, specific?.DamageMax.HasValue==true?specific.ReferenceMax:common?.ReferenceMax);
         internal PistolSettings WithReference(int min,int max) =>
-            new PistolSettings(DamagePercent,BaseAttackAp,CriticalChance,CriticalBonus,PrecisionBonus,OptimalRangePercent,BurstPrecision,ExtraBurstRounds,ReloadCostPercent,DamageMin,DamageMax,min,max);
+            new PistolSettings(DamagePercent,BaseAttackAp,CriticalChance,CriticalBonus,PrecisionBonus,OptimalRangePercent,BurstPrecision,ExtraBurstRounds,ReloadCostPercent,DamageMin,DamageMax,min,max,StatsReference);
+        internal bool HasAbsoluteStats=>BaseAttackAp.HasValue||CriticalChance.HasValue||CriticalBonus.HasValue||PrecisionBonus.HasValue||BurstPrecision.HasValue||ExtraBurstRounds.HasValue||ReloadCostPercent.HasValue;
+        internal PistolSettings WithStatsReference(CraftedStatReference reference,PistolSettings specific) =>
+            new PistolSettings(DamagePercent,BaseAttackAp,CriticalChance,CriticalBonus,PrecisionBonus,OptimalRangePercent,BurstPrecision,ExtraBurstRounds,ReloadCostPercent,DamageMin,DamageMax,ReferenceMin,ReferenceMax,reference.ForRule(specific));
+        // A crafted variant's customized numbers describe the baseline item. Keep
+        // the native delta for additional components; group and named rules are exact.
+        internal int AttackAp(int native)=>BaseAttackAp.HasValue?Math.Max(1,BaseAttackAp.Value+(StatsReference?.Ap.HasValue==true?native-StatsReference.Ap.Value:0)):native;
+        internal double CriticalChanceValue(double native)=>CriticalChance.HasValue?Math.Max(0,Math.Min(1,Offset(native,CriticalChance.Value/100.0,StatsReference?.Crit))):native;
+        internal double CriticalBonusValue(double native)=>CriticalBonus.HasValue?Math.Max(0,Offset(native,CriticalBonus.Value/100.0,StatsReference?.CritBonus)):native;
+        internal double PrecisionValue(double native)=>PrecisionBonus.HasValue?Offset(native,PrecisionBonus.Value/100.0,StatsReference?.Precision):native;
+        internal double BurstPrecisionValue(double native)=>BurstPrecision.HasValue?Offset(native,BurstPrecision.Value/100.0,StatsReference?.Burst):native;
+        internal int BurstRoundsValue(int native)=>ExtraBurstRounds.HasValue?Math.Max(0,ExtraBurstRounds.Value+(StatsReference?.Rounds.HasValue==true?native-StatsReference.Rounds.Value:0)):native;
+        internal double ReloadValue(double native)=>ReloadCostPercent.HasValue?Math.Max(0,StatsReference?.Reload>0?native*(ReloadCostPercent.Value/100.0)/StatsReference.Reload.Value:ReloadCostPercent.Value/100.0):native;
+        private static double Offset(double native,double target,double? baseline)=>baseline.HasValue?target+native-baseline.Value:target;
         internal static int ScaleBound(int native,int target,int? reference)
         {
             if(!reference.HasValue)return target;

@@ -132,9 +132,11 @@ namespace UnderrailBalance.Plugin
         }
 
 #if !NET10_0_OR_GREATER
+        private Dictionary<string,CraftedStatReference> statReferences;
         internal void BindDamageReferences(string catalogPath)
         {
             CraftedDamageReferences.Bind(sections,catalogPath);
+            statReferences=CraftedDamageReferences.ReadStats(sections,catalogPath);
         }
 #endif
         internal Dictionary<object, PistolSettings> Bind(Type enumType)
@@ -173,14 +175,19 @@ namespace UnderrailBalance.Plugin
             if (string.IsNullOrEmpty(suffix)) return false;
             string previous = null;
             int count = 0;
+            bool hasScope = false;
             for (int i = 0; i < suffix.Length; i++)
             {
                 char c = suffix[i];
                 if ("abegilmrst".IndexOf(c) < 0) return false;
                 string token = c.ToString();
                 if (family == "rifle" && c == 's' && i + 1 < suffix.Length && "1234".IndexOf(suffix[i + 1]) >= 0)
+                {
+                    if (hasScope) return false;
+                    hasScope = true;
                     token += suffix[++i];
-                if (++count > 5 || (previous != null && (String.CompareOrdinal(previous, token) >= 0 || previous[0] == token[0]))) return false;
+                }
+                if (++count > 5 || (previous != null && String.CompareOrdinal(previous, token) >= 0)) return false;
                 previous = token;
             }
             return true;
@@ -235,7 +242,12 @@ namespace UnderrailBalance.Plugin
             sections.TryGetValue("model:" + name, out var specific);
             sections.TryGetValue("variant:" + name+"@"+expected,out var variant);
             if(specific==null && variant==null)return fallback;
-            return PistolSettings.Merge(variant,PistolSettings.Merge(specific,fallback));
+            var merged=PistolSettings.Merge(variant,PistolSettings.Merge(specific,fallback));
+#if !NET10_0_OR_GREATER
+            if(variant!=null && statReferences!=null && statReferences.TryGetValue("variant:"+name+"@"+expected,out var reference))
+                merged=merged.WithStatsReference(reference,variant);
+#endif
+            return merged;
         }
     }
 }

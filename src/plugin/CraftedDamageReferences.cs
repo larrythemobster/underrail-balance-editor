@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Globalization;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Web.Script.Serialization;
@@ -13,13 +14,45 @@ namespace UnderrailBalance.Plugin
     internal static class CraftedDamageReferences
     {
         private const string Build="c76248ff1082ce852fbcec25349cd2e15a80696bcee3f1b7e1d74bb19daa8a7c";
+        internal static Dictionary<string,CraftedStatReference> ReadStats(Dictionary<string,PistolSettings> rules,string path)
+        {
+            var result=new Dictionary<string,CraftedStatReference>(StringComparer.Ordinal);
+            var keys=new HashSet<string>(rules.Where(p=>p.Key.StartsWith("variant:",StringComparison.Ordinal)&&p.Value.HasAbsoluteStats).Select(p=>p.Key),StringComparer.Ordinal);
+            // Older profiles may exist before a local reference catalog is generated.
+            if(keys.Count==0||!File.Exists(path))return result;
+            var rows=ReadRows(path);
+            foreach(var row in rows.OfType<Dictionary<string,object>>())
+            {
+                if(!row.TryGetValue("model",out var model)||model==null||!row.TryGetValue("subtype",out var subtype))continue;
+                string key="variant:"+model+"@"+subtype;
+                if(!keys.Contains(key)||result.ContainsKey(key))continue;
+                result.Add(key,new CraftedStatReference(Integer(row,"ap"),Number(row,"crit"),Number(row,"critBonus"),Number(row,"precision"),Number(row,"burst"),Integer(row,"rounds"),Number(row,"reload")));
+            }
+            return result;
+        }
+        private static double? Number(Dictionary<string,object> row,string key)
+        {
+            if(!row.TryGetValue(key,out var value)||value==null)return null;
+            if(!double.TryParse(Convert.ToString(value,CultureInfo.InvariantCulture),NumberStyles.Float,CultureInfo.InvariantCulture,out var n)||double.IsNaN(n)||double.IsInfinity(n)||Math.Abs(n)>10000)return null;
+            return n;
+        }
+        private static int? Integer(Dictionary<string,object> row,string key)
+        {
+            var n=Number(row,key);
+            return n.HasValue&&n.Value>=0&&n.Value==Math.Truncate(n.Value)?(int?)n.Value:null;
+        }
+        private static object[] ReadRows(string path)
+        {
+            if(!File.Exists(path)||new FileInfo(path).Length>524288)throw new InvalidDataException("Original weapon catalog required for scaled damage. Back up profiles and regenerate the original catalog.");
+            var root=new JavaScriptSerializer{MaxJsonLength=524288}.DeserializeObject(File.ReadAllText(path)) as Dictionary<string,object>;
+            if(root==null||!Equals(root["ok"],true)||!Equals(root["suite"],"catalog")||!string.Equals(root["build"] as string,Build,StringComparison.OrdinalIgnoreCase)||!(root["results"] is object[] rows))throw new InvalidDataException("Invalid original weapon catalog.");
+            return rows;
+        }
         internal static void Bind(Dictionary<string,PistolSettings> rules,string path)
         {
             var keys=rules.Where(p=>p.Value.AbsoluteDamage&&(p.Key.StartsWith("variant:",StringComparison.Ordinal)||p.Key.StartsWith("crafted:",StringComparison.Ordinal))).Select(p=>p.Key).ToArray();
             if(keys.Length==0)return;
-            if(!File.Exists(path)||new FileInfo(path).Length>524288)throw new InvalidDataException("Original weapon catalog required for scaled damage. Back up profiles and regenerate the original catalog.");
-            var root=new JavaScriptSerializer{MaxJsonLength=524288}.DeserializeObject(File.ReadAllText(path)) as Dictionary<string,object>;
-            if(root==null||!Equals(root["ok"],true)||!Equals(root["suite"],"catalog")||!string.Equals(root["build"] as string,Build,StringComparison.OrdinalIgnoreCase)||!(root["results"] is object[] rows))throw new InvalidDataException("Invalid original weapon catalog.");
+            var rows=ReadRows(path);
             var references=new Dictionary<string,Tuple<int,int>>(StringComparer.Ordinal);
             foreach(var row in rows.OfType<Dictionary<string,object>>())
             {

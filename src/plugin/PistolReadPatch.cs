@@ -183,7 +183,7 @@ namespace UnderrailBalance.Plugin
         {
             var patch = active;
             int original = (int)patch.ap.Invoke(definition, null);
-            return patch.Resolve(definition)?.BaseAttackAp ?? original;
+            return patch.Resolve(definition)?.AttackAp(original) ?? original;
         }
     }
 }
