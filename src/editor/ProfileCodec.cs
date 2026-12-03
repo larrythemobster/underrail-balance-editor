@@ -18,18 +18,18 @@ internal static class Catalog
         F("damageMin","Minimum damage",0,1000,"Absolute lower bound for a single damage type."),
         F("damageMax","Maximum damage",0,1000,"Absolute upper bound for a single damage type."),
         F("damagePercent","Damage %",25,300,"Native damage multiplier; 100 = unchanged."),
-        F("baseAttackAp","Base AP",1,50,"Absolute cost before character modifiers.")];
+        F("baseAttackAp","Base AP",1,50,"Base target before character modifiers. Recognized crafted firearms retain attachment adjustments.")];
     private static string[] Selectors(Dictionary<string,string[]> groups)=>groups.SelectMany(g=>new[]{"category:"+g.Key}.Concat(g.Value.Select(s=>"subtype:"+s))).ToArray();
     internal static readonly PanelSpec[] Panels=[
         new("firearms","Firearms","Blank = inherit from category/subtype, or use vanilla. Model overrides apply to crafted models. Both player and NPC weapons use these rules.",
             Selectors(FirearmRules.Families)
             .Concat(new[]{"Hawker","Hammerer","Neo Luger","Falchion","Jaguar","Steel Cat","Jackrabbit","Impala","Marauder","Huszar","Hornet","Chimera","Corsair","Harbinger","Reaper","Spearhead"}.Select(x=>"model:"+x)).ToArray(),
             Combat().Concat(new[]{
-                F("criticalChance","Crit chance %",0,100,"Absolute base critical chance."),
-                F("criticalDamageBonus","Crit bonus %",0,500,"Absolute base critical damage bonus."),
-                F("precisionBonus","Precision %",-100,100,"Absolute precision bonus."),
+                F("criticalChance","Crit chance %",0,100,"Base target; recognized crafted firearms retain attachment differences from their reference."),
+                F("criticalDamageBonus","Crit bonus %",0,500,"Base target; recognized crafted firearms retain attachment differences from their reference."),
+                F("precisionBonus","Precision %",-100,100,"Base target; recognized crafted firearms retain attachment differences (sniper reference includes standard scope)."),
                 F("optimalRangePercent","Optimal range %",25,300,"Multiplier; 100 = unchanged."),
-                F("burstPrecision","Burst precision %",-100,100,"Absolute burst precision modifier."),
+                F("burstPrecision","Burst precision %",-100,100,"Base target; recognized crafted firearms retain attachment differences."),
                 F("extraBurstRounds","Extra burst rounds",0,10,"Extra rounds, on supported burst attacks."),
                 F("reloadCostPercent","Reload cost %",25,300,"Multiplier; 100 = unchanged.")}).ToArray(),s=>FirearmRules.Read(s)),
         new("melee","Melee","Blank = inherited or vanilla. Changes affect matching player and NPC weapons. Unarmed is excluded.",Selectors(MeleeRules.Families),Combat(),s=>MeleeRules.Read(s)),

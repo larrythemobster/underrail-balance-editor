@@ -133,10 +133,18 @@ namespace UnderrailBalance.Plugin
 
 #if !NET10_0_OR_GREATER
         private Dictionary<string,CraftedStatReference> statReferences;
-        internal void BindDamageReferences(string catalogPath)
+        private int rapidPercent=20;
+        internal void BindDamageReferences(string catalogPath,Action<string> warning=null,int rapidRate=20)
         {
             CraftedDamageReferences.Bind(sections,catalogPath);
-            statReferences=CraftedDamageReferences.ReadStats(sections,catalogPath);
+            rapidPercent=rapidRate;
+            try
+            {
+                statReferences=CraftedDamageReferences.ReadStats(sections,catalogPath);
+                if(statReferences.Count>0&&statReferences.Count<new List<string>(Variants()).Count)
+                    warning?.Invoke("Some crafted stat references are missing; unmatched weapons retain exact override semantics.");
+            }
+            catch(Exception e){warning?.Invoke("Optional crafted stat references unavailable; using exact overrides where no reference exists: "+e.Message);}
         }
 #endif
         internal Dictionary<object, PistolSettings> Bind(Type enumType)
@@ -160,6 +168,7 @@ namespace UnderrailBalance.Plugin
 
         internal bool HasExtra { get { foreach (var rule in sections.Values) if (rule.CriticalChance.HasValue || rule.CriticalBonus.HasValue || rule.PrecisionBonus.HasValue || rule.OptimalRangePercent.HasValue || rule.BurstPrecision.HasValue || rule.ExtraBurstRounds.HasValue || rule.ReloadCostPercent.HasValue) return true; return false; } }
 
+        internal bool HasCraftedStats { get { foreach(var rule in sections.Values)if(rule.HasAbsoluteStats)return true;return false; } }
         internal bool HasModels
         {
             get
@@ -241,11 +250,17 @@ namespace UnderrailBalance.Plugin
             }
             sections.TryGetValue("model:" + name, out var specific);
             sections.TryGetValue("variant:" + name+"@"+expected,out var variant);
-            if(specific==null && variant==null)return fallback;
+            if(specific==null && variant==null && fallback==null)return fallback;
             var merged=PistolSettings.Merge(variant,PistolSettings.Merge(specific,fallback));
 #if !NET10_0_OR_GREATER
-            if(variant!=null && statReferences!=null && statReferences.TryGetValue("variant:"+name+"@"+expected,out var reference))
-                merged=merged.WithStatsReference(reference,variant);
+            if(merged.HasAbsoluteStats)
+            {
+                CraftedStatReference reference=null;
+                statReferences?.TryGetValue("variant:"+name+"@"+expected,out reference);
+                string suffix=parts.Length>required?parts[required]:"";
+                merged=merged.WithStatsReference(reference,suffix,parts[0],rapidPercent);
+            }
+
 #endif
             return merged;
         }

@@ -1,4 +1,4 @@
-﻿# Experimental firearm balancing rules
+# Experimental firearm balancing rules
 
 The existing reversible 5mm pistol read hooks now accept a versioned
 multi-rule profile. Only the shared, mapped normal attack damage and base AP
@@ -205,13 +205,23 @@ equipment and skills outside the production plugin.
 
 ## Extra firearm statistics (0.4.0)
 
-Modern profile sections may also specify absolute base values:
+Modern profile sections may also specify base targets:
 - criticalChance: 0..100 percent.
 - criticalDamageBonus: 0..500 percent extra damage on a critical hit.
 - precisionBonus: -100..100 percent weapon precision (not final hit chance).
 
 The same category/subtype/model precedence applies per field; absent fields
 stay vanilla. These are runtime reads, not changes to the weapon definition.
+In 0.33, recognized crafted pistols, SMGs, assault rifles and sniper rifles
+retain native attachment differences relative to their original Q40 catalog
+reference at category, subtype, model and variant scope. Sniper references
+include the mandatory standard scope; switching scopes can change the
+displayed result. Named items retain exact overrides. Rapid reloader AP
+reductions are percentages of the customized AP, not the reference AP.
+Historical customized reloader rates may be ambiguous because the native
+definition stores the resulting AP rather than the original percentage;
+the configured and vanilla rates are preferred when consistent with the
+stored result.
 Critical calculations can use either the weapon getters or the serialized
 character offense cache. Both combat paths are patched; the cached path
 adds only the difference between modified and original weapon values.
@@ -308,12 +318,12 @@ No new runtime patches were installed for these findings.
 
 Three additional optional per-field overrides use the same selector
 precedence:
-- burstPrecision: -100..100, absolute percentage-point weapon burst
+- burstPrecision: -100..100, base percentage-point weapon burst
   precision, not final hit chance. The engine retains its penalty caps.
-- extraBurstRounds: 0..10, absolute weapon extra-round property. This
+- extraBurstRounds: 0..10, base weapon extra-round property. This
   is NOT the total burst count; feats/status effects and attack-specific
   base rounds remain intact. Does not grant the burst ability.
-- reloadCostPercent: 25..300, absolute multiplier of the base weapon
+- reloadCostPercent: 25..300, base multiplier of the weapon
   reload cost. The engine retains actor/ammo multipliers and rounding.
 
 Runtime-only reads at the mapped normal burst and pistol burst

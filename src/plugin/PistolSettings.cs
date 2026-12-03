@@ -20,11 +20,13 @@ namespace UnderrailBalance.Plugin
     {
         internal readonly int? DamagePercent, DamageMin, DamageMax, ReferenceMin, ReferenceMax;
         internal readonly CraftedStatReference StatsReference;
+        internal readonly string EnhancementSuffix, CraftedFamily;
+        internal readonly int RapidPercent;
         internal readonly int? BaseAttackAp, CriticalChance, CriticalBonus, PrecisionBonus, OptimalRangePercent, BurstPrecision, ExtraBurstRounds, ReloadCostPercent;
 
-        internal PistolSettings(int? damagePercent, int? baseAttackAp, int? criticalChance = null, int? criticalBonus = null, int? precisionBonus = null, int? optimalRangePercent = null, int? burstPrecision = null, int? extraBurstRounds = null, int? reloadCostPercent = null, int? damageMin = null, int? damageMax = null, int? referenceMin = null, int? referenceMax = null, CraftedStatReference statsReference = null)
+        internal PistolSettings(int? damagePercent, int? baseAttackAp, int? criticalChance = null, int? criticalBonus = null, int? precisionBonus = null, int? optimalRangePercent = null, int? burstPrecision = null, int? extraBurstRounds = null, int? reloadCostPercent = null, int? damageMin = null, int? damageMax = null, int? referenceMin = null, int? referenceMax = null, CraftedStatReference statsReference = null,string enhancementSuffix = null,string craftedFamily = null,int rapidPercent = 20)
         {
-            DamagePercent = damagePercent; DamageMin=damageMin; DamageMax=damageMax; ReferenceMin=referenceMin; ReferenceMax=referenceMax; StatsReference=statsReference;
+            DamagePercent = damagePercent; DamageMin=damageMin; DamageMax=damageMax; ReferenceMin=referenceMin; ReferenceMax=referenceMax; StatsReference=statsReference; EnhancementSuffix=enhancementSuffix; CraftedFamily=craftedFamily; RapidPercent=rapidPercent;
             BaseAttackAp = baseAttackAp; CriticalChance = criticalChance; CriticalBonus = criticalBonus; PrecisionBonus = precisionBonus; OptimalRangePercent = optimalRangePercent; BurstPrecision = burstPrecision; ExtraBurstRounds = extraBurstRounds; ReloadCostPercent = reloadCostPercent;
         }
 
@@ -35,13 +37,48 @@ namespace UnderrailBalance.Plugin
                 specific?.CriticalChance ?? common?.CriticalChance, specific?.CriticalBonus ?? common?.CriticalBonus,
                 specific?.PrecisionBonus ?? common?.PrecisionBonus, specific?.OptimalRangePercent ?? common?.OptimalRangePercent, specific?.BurstPrecision ?? common?.BurstPrecision, specific?.ExtraBurstRounds ?? common?.ExtraBurstRounds, specific?.ReloadCostPercent ?? common?.ReloadCostPercent, specific?.DamageMin ?? common?.DamageMin, specific?.DamageMax ?? common?.DamageMax, specific?.DamageMin.HasValue==true?specific.ReferenceMin:common?.ReferenceMin, specific?.DamageMax.HasValue==true?specific.ReferenceMax:common?.ReferenceMax);
         internal PistolSettings WithReference(int min,int max) =>
-            new PistolSettings(DamagePercent,BaseAttackAp,CriticalChance,CriticalBonus,PrecisionBonus,OptimalRangePercent,BurstPrecision,ExtraBurstRounds,ReloadCostPercent,DamageMin,DamageMax,min,max,StatsReference);
+            new PistolSettings(DamagePercent,BaseAttackAp,CriticalChance,CriticalBonus,PrecisionBonus,OptimalRangePercent,BurstPrecision,ExtraBurstRounds,ReloadCostPercent,DamageMin,DamageMax,min,max,StatsReference,EnhancementSuffix,CraftedFamily,RapidPercent);
         internal bool HasAbsoluteStats=>BaseAttackAp.HasValue||CriticalChance.HasValue||CriticalBonus.HasValue||PrecisionBonus.HasValue||BurstPrecision.HasValue||ExtraBurstRounds.HasValue||ReloadCostPercent.HasValue;
-        internal PistolSettings WithStatsReference(CraftedStatReference reference,PistolSettings specific) =>
-            new PistolSettings(DamagePercent,BaseAttackAp,CriticalChance,CriticalBonus,PrecisionBonus,OptimalRangePercent,BurstPrecision,ExtraBurstRounds,ReloadCostPercent,DamageMin,DamageMax,ReferenceMin,ReferenceMax,reference.ForRule(specific));
-        // A crafted variant's customized numbers describe the baseline item. Keep
-        // the native delta for additional components; group and named rules are exact.
-        internal int AttackAp(int native)=>BaseAttackAp.HasValue?Math.Max(1,BaseAttackAp.Value+(StatsReference?.Ap.HasValue==true?native-StatsReference.Ap.Value:0)):native;
+        internal PistolSettings WithStatsReference(CraftedStatReference reference,string suffix,string family,int rapidPercent) =>
+            new PistolSettings(DamagePercent,BaseAttackAp,CriticalChance,CriticalBonus,PrecisionBonus,OptimalRangePercent,BurstPrecision,ExtraBurstRounds,ReloadCostPercent,DamageMin,DamageMax,ReferenceMin,ReferenceMax,reference,suffix,family,rapidPercent);
+        // Recognized crafted weapons use the catalog baseline, including the
+        // mandatory standard scope for snipers. Named items retain exact rules.
+        internal static int RapidReduction(int ap,int percent)=>Math.Max(1,(int)(ap*(percent/100.0)));
+        internal int AttackAp(int native)
+        {
+            if(!BaseAttackAp.HasValue)return native;
+            int target=BaseAttackAp.Value;
+            if(EnhancementSuffix==null||EnhancementSuffix.IndexOf('r')<0)
+                return Math.Max(1,target+(StatsReference?.Ap.HasValue==true?native-StatsReference.Ap.Value:0));
+            int rate=RapidPercent;
+            int flat=0;
+            if(StatsReference?.Ap.HasValue==true)
+            {
+                int baseline=StatsReference.Ap.Value;
+                bool bipod=EnhancementSuffix.IndexOf('i')>=0;
+                int vanillaPenalty=bipod?(CraftedFamily=="sniper"?5:1):0;
+                // Identify old vanilla reloaders when the stored AP matches that
+                // construction. For a tuned or unknown historical rate, prefer
+                // the configured rate and retain the remaining stored flat delta.
+                int current=baseline-RapidReduction(baseline,rate);
+                int vanilla=baseline-RapidReduction(baseline,20);
+                if(native!=current+vanillaPenalty&&native==vanilla+vanillaPenalty)rate=20;
+                if(bipod)flat=native-(baseline-RapidReduction(baseline,rate));
+                else if(native!=baseline-RapidReduction(baseline,rate))
+                {
+                    // Historical customized rates aren't serialized explicitly.
+                    // Recover a compatible integer percentage from stored AP.
+                    int best=rate, distance=int.MaxValue;
+                    for(int p=1;p<=80;p++)
+                        if(baseline-RapidReduction(baseline,p)==native&&Math.Abs(p-rate)<distance){best=p;distance=Math.Abs(p-rate);}
+                    rate=best;
+                }
+            }
+            return Math.Max(1,target-RapidReduction(target,rate)+flat);
+        }
+        // Keep the native difference for other attachment-adjusted statistics.
+
+
         internal double CriticalChanceValue(double native)=>CriticalChance.HasValue?Math.Max(0,Math.Min(1,Offset(native,CriticalChance.Value/100.0,StatsReference?.Crit))):native;
         internal double CriticalBonusValue(double native)=>CriticalBonus.HasValue?Math.Max(0,Offset(native,CriticalBonus.Value/100.0,StatsReference?.CritBonus)):native;
         internal double PrecisionValue(double native)=>PrecisionBonus.HasValue?Offset(native,PrecisionBonus.Value/100.0,StatsReference?.Precision):native;

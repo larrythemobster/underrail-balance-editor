@@ -50,10 +50,17 @@ namespace UnderrailBalance.Plugin
                     foreach(var pair in meleeProfile.Bind(enumType))rules.Add(pair.Key,pair.Value);
                 }
                 var catalogPath=Path.Combine(Paths.ConfigPath,"underrailbalance.weapon-catalog.json");
-                if(profile!=null)profile.BindDamageReferences(catalogPath);
+                int rapidRate=20;
+                var gameplayPath=Path.Combine(Paths.ConfigPath,FishingSettings.FileName);
+                if(File.Exists(gameplayPath))
+                {
+                    try{using(var input=File.OpenRead(gameplayPath)){var gameplay=FishingSettings.Read(input);if(gameplay.TryGetValue("attachmentRapidApPercent",out int value))rapidRate=value;}}
+                    catch(Exception e){Log.LogWarning("Unable to read rapid reloader setting; using native 20%: "+e.Message);}
+                }
+                if(profile!=null)profile.BindDamageReferences(catalogPath,message=>Log.LogWarning(message),rapidRate);
                 if(meleeProfile!=null)meleeProfile.BindDamageReferences(catalogPath);
                 Func<object, object, PistolSettings, PistolSettings> modelResolver = null;
-                if ((modern && profile.HasModels) || (meleeProfile!=null && meleeProfile.HasNamed))
+                if ((modern && (profile.HasModels||profile.HasCraftedStats)) || (meleeProfile!=null && meleeProfile.HasNamed))
                 {
                     var visual = Map(module, 0x060089de, "f2c628b39c5cbf77aac3565ff7a6980da3f8bf421b1b1fbb49bcd7c91ecee85f", "bk3", "a3");
                     var technical = Map(module, 0x060089e2, "fd07f583ce562732939acc7ca4bf71fde94f54d60d69ef0d5fa732243df7c8be", "bk3", "a5");

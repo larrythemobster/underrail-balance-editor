@@ -19,6 +19,10 @@ namespace UnderrailBalance.Testing
             var extra=plugin.GetType("UnderrailBalance.Plugin.FirearmExtraPatch",true);
             var readDamage=patch.GetMethod("ReadDamage",flags).MakeGenericMethod(((MethodInfo)damage).ReturnType.GetGenericArguments()[0]);
             var readAp=patch.GetMethod("ReadAp",flags);
+                        // Independent expected profile values supplied by the isolated launch.
+            var mode=Environment.GetEnvironmentVariable("UBE_ATTACHMENT_TEST_MODE")??"tuned";
+            bool tuned=mode=="tuned";
+            if(!tuned&&mode!="vanilla")throw new InvalidOperationException("Unknown test mode "+mode);
             var rows=new List<object>();
             foreach(var spec in new[]{
                 new{Recipe="dp",Frame="AssaultRifleFrame1",Caliber="762",Label="plain",Parts=new string[0]},
@@ -67,7 +71,11 @@ namespace UnderrailBalance.Testing
                 int high=(int)Math.Round(int.Parse(match.Groups[2].Value)*(rifle?55.0/29:40.0/19),MidpointRounding.AwayFromZero);
                 if(applied!=low+"-"+high+" Mechanical")throw new InvalidOperationException("Damage override mismatch: "+spec.Label+" Q"+quality+" expected "+low+"-"+high+" got "+applied);
                 int nativeAp=(int)raw(0x0600898f);
-                int expectedAp=Math.Max(1,10+nativeAp-(rifle?13:16));
+                int expectedAp=10;
+                // This fixture's tuned run uses 40% rapid reduction and zero
+                // bipod penalty, not the plugin's additive AP implementation.
+                if(spec.Parts.Contains("RapidReloader"))expectedAp-=Math.Max(1,(int)(expectedAp*(tuned?0.4:0.2)));
+                if(spec.Parts.Contains("Bipod")&&!tuned)expectedAp+=1;
                 if((int)readAp.Invoke(null,new[]{def})!=expectedAp)throw new InvalidOperationException("AP mismatch: "+spec.Label+" Q"+quality);
                 string tooltip=null,tooltipError=null;
                 try
@@ -84,7 +92,7 @@ namespace UnderrailBalance.Testing
                     tooltip,tooltipError});
                 if(((IList)damage.Invoke(def,null))[0].ToString()!=before)throw new InvalidOperationException("Native definition mutated.");
             }
-            return Json(new{ok=true,suite="attachment-regression",results=rows});
+            return Json(new{ok=true,suite="attachment-regression",mode,results=rows});
         }
     }
 }

@@ -35,7 +35,7 @@ namespace WeaponModFixture
                 File.WriteAllText(Path.Combine(Paths.ConfigPath, "underrailbalance.firearms.cfg"),
                     "schemaVersion=1\n[category:pistol]\ndamagePercent=125\nbaseAttackAp=14\ncriticalChance=25\ncriticalDamageBonus=150\nprecisionBonus=-20\n[subtype:Pistol_5]\ndamagePercent=150\nbaseAttackAp=12\n[category:smg]\ndamagePercent=200\n[subtype:Smg_762]\nbaseAttackAp=9\n[category:assaultRifle]\nbaseAttackAp=18\n[subtype:Sniper_86]\ndamagePercent=50\n[model:Hawker]\ndamagePercent=175\n[variant:Hawker@Pistol_5]\ndamageMin=8\ndamageMax=20\n[model:Reaper]\nbaseAttackAp=27\n[variant:Marauder@AssaultRifle_762]\ndamageMin=39\ndamageMax=55\nbaseAttackAp=10\ncriticalChance=20\nprecisionBonus=5\n");
             if(modern)
-                File.WriteAllText(Path.Combine(Paths.ConfigPath,"underrailbalance.weapon-catalog.json"),@"{""ok"":true,""suite"":""catalog"",""build"":""c76248ff1082ce852fbcec25349cd2e15a80696bcee3f1b7e1d74bb19daa8a7c"",""results"":[{""model"":""Hawker"",""subtype"":""Pistol_5"",""visual"":""pistol.1.1"",""damage"":""11-19 Mechanical""},{""model"":""Marauder"",""subtype"":""AssaultRifle_762"",""visual"":""rifle.1.1"",""damage"":""13-42 Mechanical"",""ap"":13,""crit"":0.05,""precision"":0}]}");
+                File.WriteAllText(Path.Combine(Paths.ConfigPath,"underrailbalance.weapon-catalog.json"),@"{""ok"":true,""suite"":""catalog"",""build"":""c76248ff1082ce852fbcec25349cd2e15a80696bcee3f1b7e1d74bb19daa8a7c"",""results"":[{""model"":""Hawker"",""subtype"":""Pistol_5"",""visual"":""pistol.1.1"",""damage"":""11-19 Mechanical"",""ap"":16},{""model"":""Marauder"",""subtype"":""AssaultRifle_762"",""visual"":""rifle.1.1"",""damage"":""13-42 Mechanical"",""ap"":13,""crit"":0.05,""precision"":0}]}");
             var plugin = new PistolPlugin();
             plugin.Load();
 
@@ -63,10 +63,10 @@ namespace WeaponModFixture
                 foreach(var key in new[]{"rifle.1.1","rifle.1.1.i","rifle.1.1.s1","rifle.1.1.s4","rifle.1.1.ms4","rifle.1.1.amrss4"})
                 {
                     setVisualKey.Invoke(rifle,new object[]{key});
-                    build.SetAttackAp.Invoke(rifle,new object[]{key=="rifle.1.1"?13:15});
+                    build.SetAttackAp.Invoke(rifle,new object[]{key=="rifle.1.1.amrss4"?11:key=="rifle.1.1"?13:15});
                     var want=build.RangeConstructor.Invoke(new[]{build.Mechanical,(object)39,55});
                     Check(want.Equals(((IList)readDamage.Invoke(null,new[]{rifle}))[0]),"Scoped native rifle damage "+key);
-                    Check((int)readAp.Invoke(null,new[]{rifle})==(key=="rifle.1.1"?10:12),"Scoped native rifle AP "+key);
+                    Check((int)readAp.Invoke(null,new[]{rifle})==(key=="rifle.1.1.amrss4"?8:key=="rifle.1.1"?10:12),"Scoped native rifle AP "+key);
                 }
             }
             foreach (int[] values in new[] { new[] { 10, 17, 15, 26 }, new[] { 13, 21, 20, 32 } })

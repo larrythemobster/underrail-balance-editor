@@ -60,8 +60,10 @@ namespace WeaponModFixture
                 var r = profile.ResolveModel(FirearmSubtype.Pistol_5, key, null, inherited);
                 Check(r.DamagePercent == 150 && r.BaseAttackAp == 14, "Model inheritance " + key);
             }
-            foreach (var key in new[] { "pistol.3.1", "pistol.1.2", "pistol.1.11", "pistol.1.1.bad", "pistol.1.1.le", "pistol.1.1.", null })
+            foreach (var key in new[] { "pistol.1.2", "pistol.1.11", "pistol.1.1.bad", "pistol.1.1.le", "pistol.1.1.", null })
                 Check(ReferenceEquals(inherited, profile.ResolveModel(FirearmSubtype.Pistol_5, key, null, inherited)), "Unexpected match " + key);
+            var unrelatedModel=profile.ResolveModel(FirearmSubtype.Pistol_5,"pistol.3.1",null,inherited);
+            Check(unrelatedModel.DamagePercent==125&&unrelatedModel.BaseAttackAp==14,"Unrelated model inherits group only");
             Check(ReferenceEquals(inherited, profile.ResolveModel(FirearmSubtype.Pistol_5, "pistol.1.1", "unique", inherited)), "Predefined item matched");
             Check(profile.ResolveModel(FirearmSubtype.Sniper_86, "sniper.3.2.3.im", null, null).BaseAttackAp == 27, "Model-only sniper");
             Check(profile.ResolveModel(FirearmSubtype.Sniper_86, "sniper.3.2.4", null, null) == null, "Unknown scope");
@@ -109,7 +111,33 @@ namespace WeaponModFixture
                 Check(Math.Abs(enhanced.ReloadValue(.75)-.6)<1e-9,"Attachment reload factor");
                 var inheritedOnly=Parse(header+"[category:pistol]\nbaseAttackAp=10\n[variant:Hawker@Pistol_5]\ncriticalChance=20");
                 inheritedOnly.BindDamageReferences(catalog);
-                Check(inheritedOnly.ResolveModel(FirearmSubtype.Pistol_5,"pistol.1.1.el",null,inheritedOnly.Bind(typeof(FirearmSubtype))[FirearmSubtype.Pistol_5]).AttackAp(18)==10,"Inherited group AP remains exact");
+                Check(inheritedOnly.ResolveModel(FirearmSubtype.Pistol_5,"pistol.1.1.el",null,inheritedOnly.Bind(typeof(FirearmSubtype))[FirearmSubtype.Pistol_5]).AttackAp(18)==12,"Inherited group AP preserves native attachment delta");
+                var rapid=Parse(header+"[variant:Hawker@Pistol_5]\nbaseAttackAp=5");
+                rapid.BindDamageReferences(catalog,null,40);
+                var fast=rapid.ResolveModel(FirearmSubtype.Pistol_5,"pistol.1.1.r",null,null);
+                Check(fast.AttackAp(10)==3,"40 percent rapid reduction must apply to target AP 5, not native 16");
+                Check(fast.AttackAp(13)==4,"Existing vanilla reloader preserves its 20 percent reduction");
+                var grouped=Parse(header+"[category:pistol]\nbaseAttackAp=8\nprecisionBonus=20");
+                grouped.BindDamageReferences(catalog);
+                var groupRule=grouped.ResolveModel(FirearmSubtype.Pistol_5,"pistol.1.1.lr",null,grouped.Bind(typeof(FirearmSubtype))[FirearmSubtype.Pistol_5]);
+                Check(groupRule.AttackAp(13)==7&&Math.Abs(groupRule.PrecisionValue(.1)-.3)<1e-9,"Group rapid and laser modifiers");
+                foreach(var example in new[]{new[]{35,25,20},new[]{32,20,16},new[]{32,24,20},new[]{10,8,7}})
+                {
+                    var reference=new CraftedStatReference(example[0],null,null,null,null,null,null);
+                    var setting=new PistolSettings(null,example[1]).WithStatsReference(reference,"r","rifle",20);
+                    int stored=example[0]-Math.Max(1,(int)(example[0]*.2));
+                    Check(setting.AttackAp(stored)==example[2],"Client rapid AP regression "+example[0]+"/"+example[1]);
+                }
+                var malformed=Path.GetTempFileName();
+                try
+                {
+                    File.WriteAllText(malformed,"invalid catalog");
+                    bool warned=false;
+                    var fallbackProfile=Parse(header+"[variant:Hawker@Pistol_5]\nbaseAttackAp=8");
+                    fallbackProfile.BindDamageReferences(malformed,_=>warned=true);
+                    Check(warned&&fallbackProfile.ResolveModel(FirearmSubtype.Pistol_5,"pistol.1.1",null,null).AttackAp(16)==8,"Malformed optional catalog isolates reference failure");
+                }
+                finally{File.Delete(malformed);}
                 var scalable=Parse(header+"[category:pistol]\ndamagePercent=200\n[variant:Hawker@Pistol_5]\ndamageMin=8\ndamageMax=20\n[weapon:example@Weapons.1]\ndamageMin=5\ndamageMax=9\n[crafted:Crossbow@crossbow.1]\ndamageMax=40");
                 scalable.BindDamageReferences(catalog);
                 var native=scalable.ResolveModel(FirearmSubtype.Pistol_5,"pistol.1.1.el",null,new PistolSettings(200,12));

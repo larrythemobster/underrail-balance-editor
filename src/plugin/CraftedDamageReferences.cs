@@ -17,9 +17,9 @@ namespace UnderrailBalance.Plugin
         internal static Dictionary<string,CraftedStatReference> ReadStats(Dictionary<string,PistolSettings> rules,string path)
         {
             var result=new Dictionary<string,CraftedStatReference>(StringComparer.Ordinal);
-            var keys=new HashSet<string>(rules.Where(p=>p.Key.StartsWith("variant:",StringComparison.Ordinal)&&p.Value.HasAbsoluteStats).Select(p=>p.Key),StringComparer.Ordinal);
+            var keys=new HashSet<string>(FirearmRules.Variants(),StringComparer.Ordinal);
             // Older profiles may exist before a local reference catalog is generated.
-            if(keys.Count==0||!File.Exists(path))return result;
+            if(!rules.Values.Any(r=>r.HasAbsoluteStats))return result;
             var rows=ReadRows(path);
             foreach(var row in rows.OfType<Dictionary<string,object>>())
             {
