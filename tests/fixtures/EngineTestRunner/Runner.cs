@@ -230,6 +230,7 @@ namespace UnderrailBalance.Testing
             if (command == "attribute-enhancements") return AttributeEnhancements();
             if (command == "attachment-regression") return AttachmentRegression();
             if (command == "quality-regression") return QualityRegression();
+            if (command == "final-regression") return FinalRegression();
             if (command == "live-craft-seed") return LiveCraft(true);
             if (command == "live-craft-inventory") return LiveCraft(false);
             if (command == "balance-catalog") return BalanceCatalog();
