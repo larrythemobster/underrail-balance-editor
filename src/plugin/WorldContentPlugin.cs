@@ -39,7 +39,7 @@ namespace UnderrailBalance.Plugin
                 var path=Path.Combine(Paths.ConfigPath,FishingSettings.FileName);
                 if(!File.Exists(path))return;
                 Dictionary<string,int> rules;
-                using(var stream=File.OpenRead(path))rules=FishingSettings.Read(stream);
+                using(var stream=File.OpenRead(path))rules=FishingSettings.ReadFor(stream,"expandedWorldContent");
                 if(!rules.TryGetValue("expandedWorldContent",out var enabled)||enabled!=1)return;
                 var module=SteamBuild.Resolve(Paths.ExecutablePath).GetDamage.Module;
                 Install(HarmonyInstance,module,out original);

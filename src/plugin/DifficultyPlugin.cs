@@ -30,7 +30,7 @@ namespace UnderrailBalance.Plugin
             {
                 var path=Path.Combine(Paths.ConfigPath,FishingSettings.FileName);
                 if(!File.Exists(path))return;
-                using(var input=File.OpenRead(path))rules=FishingSettings.Read(input);
+                using(var input=File.OpenRead(path))rules=FishingSettings.ReadFor(input,"difficulty");
                 if(!rules.Keys.Any(k=>Keys.ContainsValue(k)))return;
                 var module=SteamBuild.Resolve(Paths.ExecutablePath).GetDamage.Module;
                 if(rules.ContainsKey("difficultyNpcHealthPercent")||rules.ContainsKey("difficultyBossHealthPercent"))

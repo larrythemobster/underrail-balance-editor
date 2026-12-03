@@ -20,7 +20,7 @@ namespace UnderrailBalance.Plugin
                 var path=Path.Combine(Paths.ConfigPath,FishingSettings.FileName);
                 if(!File.Exists(path))return;
                 Dictionary<string,int> profile;
-                using(var stream=File.OpenRead(path))profile=FishingSettings.Read(stream);
+                using(var stream=File.OpenRead(path))profile=FishingSettings.ReadFor(stream,"generatedQuality");
                 if(!profile.ContainsKey("generatedQualityPercent")&&!profile.ContainsKey("generatedQualityMin")&&!profile.ContainsKey("generatedQualityMax"))return;
                 percent=profile.TryGetValue("generatedQualityPercent",out var p)?p:100;
                 min=profile.TryGetValue("generatedQualityMin",out var l)?l:1;

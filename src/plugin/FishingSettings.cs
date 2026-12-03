@@ -44,7 +44,11 @@ namespace UnderrailBalance.Plugin
             new ProgressionSettings.Rule("disableTimedRespawns","Disable ordinary timed enemy respawns",0,0,1,"1 prevents ordinary timed character respawns on area reload. Globally tracked characters and scripted spawns remain. Re-enabling can allow pending timers to expire."),
             new ProgressionSettings.Rule("expandedWorldContent","More random dungeons and side quests",0,0,1,"New campaign only. Enables more compatible random dungeon/quest fragments; native difficulty, DLC, entrance availability and prerequisites still apply. 0 = original, 1 = expanded. Does not unlock mutually exclusive story choices or random events.")
         };
-        internal static Dictionary<string,int> Read(Stream stream)
+        internal static Dictionary<string,int> Read(Stream stream)=>ReadFor(stream,null);
+        // The editor validates the entire document. Each runtime plugin validates
+        // its own keys so a damaged unrelated setting cannot disable its feature.
+        // A bad file header or excessive file size remains a shared failure.
+        internal static Dictionary<string,int> ReadFor(Stream stream,string prefix)
         {
             if(stream.Length>8192)throw new InvalidDataException("Gameplay settings are too large.");
             var result=new Dictionary<string,int>(StringComparer.Ordinal);
@@ -58,6 +62,7 @@ namespace UnderrailBalance.Plugin
                     if(line.Length==0||line[0]=='#')continue;
                     if(!schema){if(line!="schemaVersion=1")throw new InvalidDataException("Invalid gameplay settings version.");schema=true;continue;}
                     int split=line.IndexOf('=');
+                    if(prefix!=null&&!line.StartsWith(prefix,StringComparison.Ordinal))continue;
                     if(split<1)throw new InvalidDataException("Invalid gameplay setting.");
                     var key=line.Substring(0,split).Trim();
                     var rule=Array.Find(Rules,r=>r.Key==key);

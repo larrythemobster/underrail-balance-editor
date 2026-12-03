@@ -21,7 +21,7 @@ namespace UnderrailBalance.Plugin
             {
                 var path=Path.Combine(Paths.ConfigPath,FishingSettings.FileName);
                 if(!File.Exists(path))return;
-                using(var stream=File.OpenRead(path))rules=FishingSettings.Read(stream);
+                using(var stream=File.OpenRead(path))rules=FishingSettings.ReadFor(stream,"fishing");
                 if(!rules.Keys.Any(k=>k.StartsWith("fishing",StringComparison.Ordinal)))return;
                 var module=SteamBuild.Resolve(Paths.ExecutablePath).GetDamage.Module;
                 if(rules.ContainsKey("fishingWaitSeconds"))Install(module,0x06006C1A,"353febccb80e624cd35eb9a426105a7ec955f34aa5112275550281776c8012c8","h",nameof(Wait),originals);

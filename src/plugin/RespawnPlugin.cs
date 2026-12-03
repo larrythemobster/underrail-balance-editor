@@ -23,7 +23,7 @@ namespace UnderrailBalance.Plugin
                 var path=Path.Combine(Paths.ConfigPath,FishingSettings.FileName);
                 if(!File.Exists(path))return;
                 Dictionary<string,int> rules;
-                using(var stream=File.OpenRead(path))rules=FishingSettings.Read(stream);
+                using(var stream=File.OpenRead(path))rules=FishingSettings.ReadFor(stream,"disableTimedRespawns");
                 if(!rules.TryGetValue("disableTimedRespawns",out var enabled)||enabled!=1)return;
                 Install(HarmonyInstance,SteamBuild.Resolve(Paths.ExecutablePath).GetDamage.Module,out original);
                 Log.LogInfo("Ordinary timed character respawns disabled. Scripted spawns and globally tracked characters are unchanged.");

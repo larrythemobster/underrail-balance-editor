@@ -171,6 +171,8 @@ USING THE EDITOR
   or inherit a broader rule where applicable.
 - Reset restores a setting; Reset this page restores that page.
   Click Save changes afterward to apply the reset.
+  When downgrading to an older editor/plugin, restore a preset or profile
+  backup made by that version; older parsers may reject newer settings.
 - For multiplier controls, 100% means unchanged (not absolute difficulty, magazine or proc settings). For example, 75%
   means three quarters of the original value.
 - Export preset saves your settings to a shareable file. Import preset

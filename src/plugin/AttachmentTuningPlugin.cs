@@ -28,7 +28,7 @@ namespace UnderrailBalance.Plugin
             {
                 var path=Path.Combine(Paths.ConfigPath,FishingSettings.FileName);
                 if(!File.Exists(path))return;
-                using(var input=File.OpenRead(path))rules=FishingSettings.Read(input);
+                using(var input=File.OpenRead(path))rules=FishingSettings.ReadFor(input,"attachment");
                 if(!rules.Keys.Any(k=>k.StartsWith("attachment",StringComparison.Ordinal)))return;
                 var module=SteamBuild.Resolve(Paths.ExecutablePath).GetDamage.Module;
                 var common=Map(module,0x0600981F,"d3c78c6384ed8b6de45ae4e8e9ea51707ab8d4af03782fa234d9530348aa6326","c4r",3,true,typeof(bool));

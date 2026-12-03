@@ -121,6 +121,16 @@ namespace WeaponModFixture
                 }
                 bool invalidQuality=false;try{FishingSettings.Read(new MemoryStream(Encoding.UTF8.GetBytes("schemaVersion=1\ngeneratedQualityMin=250\ngeneratedQualityMax=100\n")));}catch(InvalidDataException){invalidQuality=true;}
                 Check(invalidQuality,"Inverted quality range accepted");
+                const string mixed="schemaVersion=1\nfishingWaitSeconds=12\ngeneratedQualityMin=250\ngeneratedQualityMax=100\nattachmentRapidApPercent=bad\ndifficultyNpcHealthPercent=100\n";
+                Func<string,Dictionary<string,int>> isolated=prefix=>FishingSettings.ReadFor(new MemoryStream(Encoding.UTF8.GetBytes(mixed)),prefix);
+                Check(isolated("fishing")["fishingWaitSeconds"]==12&&isolated("difficulty")["difficultyNpcHealthPercent"]==100,"Unrelated invalid settings disabled valid feature");
+                foreach(string prefix in new[]{"generatedQuality","attachment"})
+                {
+                    bool scopeRejected=false;try{isolated(prefix);}catch(InvalidDataException){scopeRejected=true;}
+                    Check(scopeRejected,"Invalid scoped setting accepted: "+prefix);
+                }
+                bool strictRejected=false;try{FishingSettings.Read(new MemoryStream(Encoding.UTF8.GetBytes(mixed)));}catch(InvalidDataException){strictRejected=true;}
+                Check(strictRejected,"Editor accepted invalid mixed profile");
                 var attachmentPlugin=new AttachmentTuningPlugin();
                 var attachmentTokens=new[]{0x0600981F,0x06009BA0,0x06009B71,0x06009B10,0x06009B91,0x0600979E};
                 try

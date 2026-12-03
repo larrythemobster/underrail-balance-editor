@@ -54,7 +54,7 @@ namespace UnderrailBalance.Plugin
                 var gameplayPath=Path.Combine(Paths.ConfigPath,FishingSettings.FileName);
                 if(File.Exists(gameplayPath))
                 {
-                    try{using(var input=File.OpenRead(gameplayPath)){var gameplay=FishingSettings.Read(input);if(gameplay.TryGetValue("attachmentRapidApPercent",out int value))rapidRate=value;}}
+                    try{using(var input=File.OpenRead(gameplayPath)){var gameplay=FishingSettings.ReadFor(input,"attachment");if(gameplay.TryGetValue("attachmentRapidApPercent",out int value))rapidRate=value;}}
                     catch(Exception e){Log.LogWarning("Unable to read rapid reloader setting; using native 20%: "+e.Message);}
                 }
                 if(profile!=null)profile.BindDamageReferences(catalogPath,message=>Log.LogWarning(message),rapidRate);

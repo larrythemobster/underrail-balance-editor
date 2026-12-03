@@ -25,7 +25,7 @@ namespace UnderrailBalance.Plugin
                 var path=Path.Combine(Paths.ConfigPath,FishingSettings.FileName);
                 if(!File.Exists(path))return;
                 Dictionary<string,int> config;
-                using(var file=File.OpenRead(path))config=FishingSettings.Read(file);
+                using(var file=File.OpenRead(path))config=FishingSettings.ReadFor(file,"taser");
                 if(!config.Keys.Any(k=>k.StartsWith("taser",StringComparison.Ordinal)))return;
                 var module=SteamBuild.Resolve(Paths.ExecutablePath).GetDamage.Module;
                 Install(HarmonyInstance,module,config,patched);
