@@ -1,7 +1,7 @@
-UNDERRAIL BALANCE EDITOR - 0.32 PREVIEW
+UNDERRAIL BALANCE EDITOR - 0.33 PREVIEW
 =======================================
 
-UPDATING FROM 0.19 THROUGH 0.24
+UPDATING FROM EARLIER PREVIEWS
 
 Close the game and old editor. Extract this ZIP into a NEW folder.
 Open the new editor and click Open prepared copy. Select your existing
@@ -70,6 +70,8 @@ Weapons
   models, individual minimum/maximum values now set the quality-40
   reference and scale independently with the original weapon damage.
   Existing settings are preserved and use the new behavior automatically.
+  Crafted-model variant overrides retain native attachment stat differences
+  relative to the original reference, where a matching reference exists.
   Named predefined weapons retain their individual base overrides.
   Base AP is the value shown on an item tooltip. Actual attack costs
   still use native Dexterity eligibility, feats and minimum AP.
@@ -100,6 +102,8 @@ Crafting
   Change supported recipe ingredient quantities, crafting skill
   requirements, output quantities and firearm component effectiveness.
   Original item and recipe information is shown where available.
+  Global crafting settings is the FIRST recipe dropdown entry and remains
+  visible when searching. Use it to increase optional enhancement slots.
 
 Merchants
   Change buy and sell prices, restock intervals, currency reserves and
@@ -131,7 +135,24 @@ Psionics
   cooldowns, plus base damage ranges for selected abilities.
 
 Taser & gameplay
-  Find the Taser controls at the top of this page: AP cost, cooldown,
+  Difficulty: set enemy and boss health independently of your chosen
+  difficulty. 100% = normal health, 200% / 400% = DOMINATING enemy /
+  boss health respectively. Item degradation 25% = quarter native
+  difficulty-scaled wear. Other difficulty settings are not changed.
+  Some scripted wear uses separate formulas.
+  Randomly generated item quality: change the native random quality rolls,
+  with an optional floor and ceiling. 150% scales the original roll by 1.5.
+  Raising the ceiling alone does not increase the quality of any roll.
+  Affects newly generated merchant goods, loot and NPC gear, subject to
+  item-specific restrictions. Existing items and fixed-quality items remain.
+  Weapon attachments: edit native bonuses for laser sights, magazines,
+  rapid reloaders, smart modules, barrel compensators, muzzle brakes,
+  bipods and scopes. A bonus multiplier of 200% doubles its native
+  contribution. Magazine capacity 200% doubles the unextended capacity.
+  Rapid reloader AP reduction and activation chance are absolute percentages.
+  Newly crafted/generated weapons use these settings; existing crafted
+  weapons are not retroactively rewritten.
+  Taser controls: AP cost, cooldown,
   stun duration and quality-preserving damage and energy multipliers.
   Fishing bite-check delay and time to reel in a catch are below.
   More random dungeons and side quests: set to 1 before starting a NEW
@@ -150,7 +171,7 @@ USING THE EDITOR
   or inherit a broader rule where applicable.
 - Reset restores a setting; Reset this page restores that page.
   Click Save changes afterward to apply the reset.
-- For multiplier controls, 100% means unchanged. For example, 75%
+- For multiplier controls, 100% means unchanged (not absolute difficulty, magazine or proc settings). For example, 75%
   means three quarters of the original value.
 - Export preset saves your settings to a shareable file. Import preset
   loads one. Save changes to apply the imported settings.
@@ -181,7 +202,7 @@ ATTRIBUTE EFFECTS AND ADDITIONAL ENHANCEMENTS
   Strength, Dexterity, Agility, Perception, Will and Intelligence to skills.
   Skill effect 100% = original; 200% doubles the contribution (including
   negative contributions below the native threshold). Applies to NPCs too.
-- Crafting > Global balancing: enable up to 5 optional enhancement slots for
+- Crafting > Global crafting settings: enable up to 5 optional enhancement slots for
   pistols, SMGs, assault/sniper rifles, and metal armor (original 3 for armor).
   Required components and native compatibility are unchanged. Other armor
   recipes are unchanged. Existing items are not rewritten.
