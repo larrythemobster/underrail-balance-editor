@@ -48,6 +48,10 @@ namespace UnderrailBalance.Plugin
         {
             if(!BaseAttackAp.HasValue)return native;
             int target=BaseAttackAp.Value;
+            // Without a trusted original reference we cannot distinguish native
+            // attachment changes. Retain the documented exact-value fallback.
+            if(StatsReference?.Ap.HasValue!=true)return target;
+            if(target==StatsReference.Ap.Value)return native;
             if(EnhancementSuffix==null||EnhancementSuffix.IndexOf('r')<0)
                 return Math.Max(1,target+(StatsReference?.Ap.HasValue==true?native-StatsReference.Ap.Value:0));
             int rate=RapidPercent;

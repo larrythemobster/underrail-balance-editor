@@ -117,6 +117,12 @@ namespace WeaponModFixture
                 var fast=rapid.ResolveModel(FirearmSubtype.Pistol_5,"pistol.1.1.r",null,null);
                 Check(fast.AttackAp(10)==3,"40 percent rapid reduction must apply to target AP 5, not native 16");
                 Check(fast.AttackAp(13)==4,"Existing vanilla reloader preserves its 20 percent reduction");
+                var historical=new PistolSettings(null,25).WithStatsReference(new CraftedStatReference(35,null,null,null,null,null,null),"r","sniper",20);
+                Check(historical.AttackAp(21)==15,"Previously crafted 40 percent reloader retains compatible reduction after reset");
+                var unchanged=new PistolSettings(null,35).WithStatsReference(new CraftedStatReference(35,null,null,null,null,null,null),"ir","sniper",20);
+                Check(unchanged.AttackAp(26)==26,"Unchanged base AP must preserve stored attachment result even for ambiguous historical rate");
+                var missing=new PistolSettings(null,5).WithStatsReference(null,"r","rifle",40);
+                Check(missing.AttackAp(8)==5,"Missing AP reference retains exact override rather than guessing");
                 var grouped=Parse(header+"[category:pistol]\nbaseAttackAp=8\nprecisionBonus=20");
                 grouped.BindDamageReferences(catalog);
                 var groupRule=grouped.ResolveModel(FirearmSubtype.Pistol_5,"pistol.1.1.lr",null,grouped.Bind(typeof(FirearmSubtype))[FirearmSubtype.Pistol_5]);
