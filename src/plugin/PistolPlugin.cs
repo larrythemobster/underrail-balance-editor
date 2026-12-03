@@ -50,14 +50,14 @@ namespace UnderrailBalance.Plugin
                     foreach(var pair in meleeProfile.Bind(enumType))rules.Add(pair.Key,pair.Value);
                 }
                 var catalogPath=Path.Combine(Paths.ConfigPath,"underrailbalance.weapon-catalog.json");
-                int rapidRate=20;
+                int rapidRate=20,bipodRate=100;
                 var gameplayPath=Path.Combine(Paths.ConfigPath,FishingSettings.FileName);
                 if(File.Exists(gameplayPath))
                 {
-                    try{using(var input=File.OpenRead(gameplayPath)){var gameplay=FishingSettings.ReadFor(input,"attachment");if(gameplay.TryGetValue("attachmentRapidApPercent",out int value))rapidRate=value;}}
-                    catch(Exception e){Log.LogWarning("Unable to read rapid reloader setting; using native 20%: "+e.Message);}
+                    try{using(var input=File.OpenRead(gameplayPath)){var gameplay=FishingSettings.ReadFor(input,"attachment");if(gameplay.TryGetValue("attachmentRapidApPercent",out int value))rapidRate=value;if(gameplay.TryGetValue("attachmentBipodApPercent",out int bipod))bipodRate=bipod;}}
+                    catch(Exception e){Log.LogWarning("Unable to read rapid reloader setting; using native attachment rates: "+e.Message);}
                 }
-                if(profile!=null)profile.BindDamageReferences(catalogPath,message=>Log.LogWarning(message),rapidRate);
+                if(profile!=null)profile.BindDamageReferences(catalogPath,message=>Log.LogWarning(message),rapidRate,bipodRate);
                 if(meleeProfile!=null)meleeProfile.BindDamageReferences(catalogPath);
                 Func<object, object, PistolSettings, PistolSettings> modelResolver = null;
                 if ((modern && (profile.HasModels||profile.HasCraftedStats)) || (meleeProfile!=null && meleeProfile.HasNamed))

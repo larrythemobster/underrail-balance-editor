@@ -151,7 +151,12 @@ Taser & gameplay
   contribution. Magazine capacity 200% doubles the unextended capacity.
   Rapid reloader AP reduction and activation chance are absolute percentages. Magazine 125% is the normal extension; 100% removes it. Shared attachment rules also affect compatible shotguns, LMGs and miniguns.
   Newly crafted/generated weapons use these settings; resetting them does not undo already generated items. Existing crafted
-  weapons are not retroactively rewritten.
+  weapons are not retroactively rewritten. When reloader or bipod AP
+  tuning is changed after crafting, stored integer AP can be ambiguous;
+  a previously crafted weapon may show a different AP than expected
+  with base AP overrides. Recraft it under the desired settings if needed.
+  The native reloader refund range is stored during crafting and may
+  exceed the customized displayed attack AP.
   Taser controls: AP cost, cooldown,
   stun duration and quality-preserving damage and energy multipliers.
   Fishing bite-check delay and time to reel in a catch are below.

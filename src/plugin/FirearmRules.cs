@@ -133,11 +133,11 @@ namespace UnderrailBalance.Plugin
 
 #if !NET10_0_OR_GREATER
         private Dictionary<string,CraftedStatReference> statReferences;
-        private int rapidPercent=20;
-        internal void BindDamageReferences(string catalogPath,Action<string> warning=null,int rapidRate=20)
+        private int rapidPercent=20,bipodPercent=100;
+        internal void BindDamageReferences(string catalogPath,Action<string> warning=null,int rapidRate=20,int bipodRate=100)
         {
             CraftedDamageReferences.Bind(sections,catalogPath);
-            rapidPercent=rapidRate;
+            rapidPercent=rapidRate;bipodPercent=bipodRate;
             try
             {
                 statReferences=CraftedDamageReferences.ReadStats(sections,catalogPath);
@@ -258,7 +258,7 @@ namespace UnderrailBalance.Plugin
                 CraftedStatReference reference=null;
                 statReferences?.TryGetValue("variant:"+name+"@"+expected,out reference);
                 string suffix=parts.Length>required?parts[required]:"";
-                merged=merged.WithStatsReference(reference,suffix,parts[0],rapidPercent);
+                merged=merged.WithStatsReference(reference,suffix,parts[0],rapidPercent,bipodPercent);
             }
 
 #endif

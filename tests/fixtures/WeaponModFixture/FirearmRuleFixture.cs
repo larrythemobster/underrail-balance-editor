@@ -119,6 +119,25 @@ namespace WeaponModFixture
                 Check(fast.AttackAp(13)==4,"Existing vanilla reloader preserves its 20 percent reduction");
                 var historical=new PistolSettings(null,25).WithStatsReference(new CraftedStatReference(35,null,null,null,null,null,null),"r","sniper",20);
                 Check(historical.AttackAp(21)==15,"Previously crafted 40 percent reloader retains compatible reduction after reset");
+                var oldPair=new PistolSettings(null,25).WithStatsReference(new CraftedStatReference(35,null,null,null,null,null,null),"ir","sniper",20);
+                Check(oldPair.AttackAp(12)==10,"Historical 80 percent reloader with vanilla bipod after reset");
+                // Active construction must take precedence even when its stored AP
+                // coincides with a different vanilla construction.
+                var currentPair=new PistolSettings(null,25).WithStatsReference(new CraftedStatReference(35,null,null,null,null,null,null),"ir","sniper",50,300);
+                Check(currentPair.AttackAp(33)==28,"Active 50 percent reloader and 300 percent bipod");
+                foreach(string family in new[]{"rifle","sniper"})
+                foreach(int original in new[]{10,13,14,20,25,32,35,40})
+                foreach(int target in new[]{5,8,20,25,35})
+                foreach(int rapidRate in new[]{1,10,20,25,40,50,60,75,80})
+                foreach(int bipodRate in new[]{0,50,100,150,200,250,300})
+                {
+                    int penalty=(int)Math.Round(5*bipodRate/100.0,MidpointRounding.AwayFromZero);
+                    if(family=="rifle")penalty/=4;
+                    int stored=original-Math.Max(1,(int)(original*(rapidRate/100.0)))+penalty;
+                    int expected=Math.Max(1,target-Math.Max(1,(int)(target*(rapidRate/100.0)))+penalty);
+                    var rule=new PistolSettings(null,target).WithStatsReference(new CraftedStatReference(original,null,null,null,null,null,null),"ir",family,rapidRate,bipodRate);
+                    Check(rule.AttackAp(stored)==expected,"Active combined AP: "+family+"/"+original+"/"+target+"/"+rapidRate+"/"+bipodRate);
+                }
                 var unchanged=new PistolSettings(null,35).WithStatsReference(new CraftedStatReference(35,null,null,null,null,null,null),"ir","sniper",20);
                 Check(unchanged.AttackAp(26)==26,"Unchanged base AP must preserve stored attachment result even for ambiguous historical rate");
                 var missing=new PistolSettings(null,5).WithStatsReference(null,"r","rifle",40);
