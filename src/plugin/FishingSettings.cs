@@ -12,6 +12,9 @@ namespace UnderrailBalance.Plugin
             new ProgressionSettings.Rule("difficultyNpcHealthPercent","Enemy health multiplier",200,1,1000,"Absolute difficulty percentage. Applies on any selected difficulty when customized; 100% = normal, 200% = DOMINATING. Other health modifiers remain."),
             new ProgressionSettings.Rule("difficultyBossHealthPercent","Boss health multiplier",400,1,1000,"Absolute difficulty percentage; 100% = normal, 400% = DOMINATING. Other health modifiers remain."),
             new ProgressionSettings.Rule("difficultyDegradationPercent","Item degradation rate",100,0,1000,"Absolute durability-loss percentage; 25% = quarter wear, 0% = no difficulty-scaled wear. Applies on any selected difficulty."),
+            new ProgressionSettings.Rule("generatedQualityPercent","Generated quality multiplier",100,10,300,"Scales random quality rolls for newly generated components and equipment (including NPC gear). Fixed-quality items and existing items are unchanged."),
+            new ProgressionSettings.Rule("generatedQualityMin","Generated quality floor",1,1,300,"Optional floor for randomized quality rolls, before any item-specific native restrictions."),
+            new ProgressionSettings.Rule("generatedQualityMax","Generated quality ceiling",300,1,300,"Optional ceiling for randomized quality rolls, before any item-specific native restrictions. A higher ceiling alone does not raise the original rolls."),
             new ProgressionSettings.Rule("fishingWaitSeconds","Time between bite checks",5,1,30,"Average seconds between checks. A bite is not guaranteed."),
             new ProgressionSettings.Rule("fishingReelSeconds","Time to reel in a fish",4,1,60,"Average seconds a fish remains on the line. Fish selection and catch conditions are unchanged."),
             new ProgressionSettings.Rule("taserAp","Taser action point cost",10,1,100,"Base AP cost before other game modifiers."),
@@ -46,6 +49,8 @@ namespace UnderrailBalance.Plugin
                 }
             }
             if(!schema)throw new InvalidDataException("Missing gameplay settings version.");
+            if(result.TryGetValue("generatedQualityMin",out var min)&&result.TryGetValue("generatedQualityMax",out var max)&&min>max)
+                throw new InvalidDataException("Generated quality floor must not exceed the ceiling.");
             return result;
         }
     }

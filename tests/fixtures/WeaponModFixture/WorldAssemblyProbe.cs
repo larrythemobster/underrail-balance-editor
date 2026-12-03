@@ -84,6 +84,38 @@ namespace WeaponModFixture
                     if(backup==null)File.Delete(profilePath);else File.WriteAllBytes(profilePath,backup);
                 }
                 Check(DifficultyPlugin.Percent(0)==0f,"Zero degradation");
+                var qualityPlugin=new GeneratedQualityPlugin();
+                var qualityTokens=new[]{0x06002D36,0x06002D37,0x06002EF3};
+                var randomField=module.Assembly.GetType("zp",true).GetFields(BindingFlags.Static|BindingFlags.Public|BindingFlags.NonPublic).Single(f=>f.FieldType==typeof(Random)&&f.Name=="a");
+                var originalRandom=randomField.GetValue(null);
+                try
+                {
+                    File.WriteAllText(profilePath,"schemaVersion=1\ngeneratedQualityPercent=150\ngeneratedQualityMin=20\ngeneratedQualityMax=250\n");
+                    randomField.SetValue(null,new Random(123));
+                    qualityPlugin.Load();
+                    foreach(int token in qualityTokens)Check(Harmony.GetPatchInfo(module.ResolveMethod(token))?.Owners.Contains(qualityPlugin.HarmonyInstance.Id)==true,"Quality patch not installed: "+token);
+                    foreach(int token in new[]{qualityTokens[0],qualityTokens[2]})
+                    {
+                        var method=module.ResolveMethod(token);
+                        for(int i=0;i<20;i++)
+                        {
+                            int high=(int)method.Invoke(null,new object[]{30});
+                            Check(high>=234&&high<=246,"Quality 160 must scale above 160: "+high);
+                            Check((int)method.Invoke(null,new object[]{100})==250,"Quality ceiling");
+                            Check((int)method.Invoke(null,new object[]{0})>=20,"Quality floor");
+                        }
+                    }
+                    for(int i=0;i<20;i++)Check((int)module.ResolveMethod(qualityTokens[1]).Invoke(null,new object[]{240,15})<=250,"Secondary quality ceiling");
+                    Check(GeneratedQualityPlugin.Adjust(120,150,1,300)==180,"Quality multiplier math");
+                }
+                finally
+                {
+                    foreach(int token in qualityTokens)qualityPlugin.HarmonyInstance.Unpatch(module.ResolveMethod(token),HarmonyPatchType.All,qualityPlugin.HarmonyInstance.Id);
+                    randomField.SetValue(null,originalRandom);
+                    if(backup==null)File.Delete(profilePath);else File.WriteAllBytes(profilePath,backup);
+                }
+                bool invalidQuality=false;try{FishingSettings.Read(new MemoryStream(Encoding.UTF8.GetBytes("schemaVersion=1\ngeneratedQualityMin=250\ngeneratedQualityMax=100\n")));}catch(InvalidDataException){invalidQuality=true;}
+                Check(invalidQuality,"Inverted quality range accepted");
                 foreach(var invalid in new[]{"difficultyNpcHealthPercent=0","difficultyBossHealthPercent=1001","difficultyDegradationPercent=-1","difficultyDegradationPercent=1001"})
                 {
                     bool bad=false;try{FishingSettings.Read(new MemoryStream(Encoding.UTF8.GetBytes("schemaVersion=1\n"+invalid+"\n")));}catch(InvalidDataException){bad=true;}

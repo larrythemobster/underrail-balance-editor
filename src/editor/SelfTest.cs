@@ -98,6 +98,15 @@ internal static class SelfTest
                 form.TestControl("gameplay","","difficultyNpcHealthPercent",null);
                 form.TestControl("gameplay","","difficultyBossHealthPercent",null);
                 form.TestControl("gameplay","","difficultyDegradationPercent",null);
+                form.TestControl("gameplay","","generatedQualityPercent",150);
+                form.TestControl("gameplay","","generatedQualityMin",20);
+                form.TestControl("gameplay","","generatedQualityMax",250);
+                var qualityPanel=Catalog.Panels.Single(p=>p.Id=="gameplay");
+                var qualityValues=ProfileCodec.Decode(qualityPanel,form.TestCollect()[qualityPanel.FileName]);
+                Check(qualityValues[("","generatedQualityPercent")]=="150"&&qualityValues[("","generatedQualityMin")]=="20"&&qualityValues[("","generatedQualityMax")]=="250","Generated quality controls roundtrip");
+                form.TestControl("gameplay","","generatedQualityPercent",null);
+                form.TestControl("gameplay","","generatedQualityMin",null);
+                form.TestControl("gameplay","","generatedQualityMax",null);
                 form.TestControl("gameplay","","fishingReelSeconds",12);
                 var gameplay=Catalog.Panels.Single(p=>p.Id=="gameplay");
                 Check(ProfileCodec.Decode(gameplay,form.TestCollect()[gameplay.FileName])[("","fishingReelSeconds")]=="12","Fishing timer edit");
