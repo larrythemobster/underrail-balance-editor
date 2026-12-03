@@ -168,6 +168,24 @@ namespace UnderrailBalance.Plugin
             }
         }
 
+        private static bool ValidEnhancementSuffix(string family, string suffix)
+        {
+            if (string.IsNullOrEmpty(suffix)) return false;
+            string previous = null;
+            int count = 0;
+            for (int i = 0; i < suffix.Length; i++)
+            {
+                char c = suffix[i];
+                if ("abegilmrst".IndexOf(c) < 0) return false;
+                string token = c.ToString();
+                if (family == "rifle" && c == 's' && i + 1 < suffix.Length && "1234".IndexOf(suffix[i + 1]) >= 0)
+                    token += suffix[++i];
+                if (++count > 5 || (previous != null && (String.CompareOrdinal(previous, token) >= 0 || previous[0] == token[0]))) return false;
+                previous = token;
+            }
+            return true;
+        }
+
         internal PistolSettings ResolveModel(object subtype, string visualKey, string technicalId, PistolSettings fallback)
         {
             if(subtype!=null && !string.IsNullOrEmpty(technicalId))
@@ -208,13 +226,11 @@ namespace UnderrailBalance.Plugin
             if (!string.Equals(expected, subtype.ToString(), StringComparison.Ordinal)) return fallback;
             if (parts.Length != required)
             {
-                if (parts.Length != required + 1 || parts[required].Length < 1 || parts[required].Length > 2) return fallback;
-                char previous = '\0';
-                foreach (char c in parts[required])
-                {
-                    if ("abegilmrst".IndexOf(c) < 0 || c <= previous) return fallback;
-                    previous = c;
-                }
+                // Native visual keys sort enhancement tokens, not individual characters.
+                // Rifle scopes use a numbered token (s1...s4); expanded recipes may
+                // contain up to five enhancements. Identity still requires exact
+                // family, caliber, subtype and an empty technical ID.
+                if (parts.Length != required + 1 || !ValidEnhancementSuffix(parts[0], parts[required])) return fallback;
             }
             sections.TryGetValue("model:" + name, out var specific);
             sections.TryGetValue("variant:" + name+"@"+expected,out var variant);

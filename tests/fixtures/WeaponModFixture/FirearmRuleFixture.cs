@@ -82,6 +82,15 @@ namespace WeaponModFixture
             Check(exact.ResolveModel(FirearmSubtype.Pistol_762,"pistol.1.2",null,baseRule).BaseAttackAp==12,"Other caliber inherits model");
             Check(exact.ResolveModel(FirearmSubtype.Pistol_5,"Weapons.1","example",baseRule).DamagePercent==200,"Named override");
             Check(ReferenceEquals(baseRule,exact.ResolveModel(FirearmSubtype.Pistol_5,"Weapons.2","example",baseRule)),"Named visual isolation");
+            var rifle = Parse(header+"[variant:Marauder@AssaultRifle_86]\ndamagePercent=200\nbaseAttackAp=12\n");
+            foreach (var key in new[]{"rifle.1.2","rifle.1.2.i","rifle.1.2.im","rifle.1.2.s1","rifle.1.2.s2","rifle.1.2.s3","rifle.1.2.s4","rifle.1.2.ms4","rifle.1.2.abmrs4"})
+            {
+                var rule=rifle.ResolveModel(FirearmSubtype.AssaultRifle_86,key,null,null);
+                Check(rule!=null && rule.DamagePercent==200 && rule.BaseAttackAp==12,"Rifle attachment identity "+key);
+            }
+            foreach (var key in new[]{"rifle.1.2.s9","rifle.1.2.s1s2","rifle.1.2.s4m","rifle.1.2.abegims4","rifle.1.2.bad","rifle.1.2.s4.extra","rifle.1.3.s4"})
+                Check(rifle.ResolveModel(FirearmSubtype.AssaultRifle_86,key,null,null)==null,"Invalid rifle identity "+key);
+            Check(rifle.ResolveModel(FirearmSubtype.AssaultRifle_86,"rifle.1.2.s4","unique",null)==null,"Scoped predefined isolation");
             Invalid(header+"[variant:Hawker@Pistol_44]\nbaseAttackAp=7");
             Invalid(header+"[weapon:bad/id@Weapons.1]\nbaseAttackAp=7");
             var catalog=Path.GetTempFileName();
