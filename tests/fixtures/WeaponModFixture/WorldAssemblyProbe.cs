@@ -107,6 +107,11 @@ namespace WeaponModFixture
                     }
                     for(int i=0;i<20;i++)Check((int)module.ResolveMethod(qualityTokens[1]).Invoke(null,new object[]{240,15})<=250,"Secondary quality ceiling");
                     Check(GeneratedQualityPlugin.Adjust(120,150,1,300)==180,"Quality multiplier math");
+                    foreach(int token in qualityTokens)qualityPlugin.HarmonyInstance.Unpatch(module.ResolveMethod(token),HarmonyPatchType.All,qualityPlugin.HarmonyInstance.Id);
+                    File.WriteAllText(profilePath,"schemaVersion=1\ngeneratedQualityPercent=300\n");
+                    qualityPlugin.Load();
+                    foreach(int token in new[]{qualityTokens[0],qualityTokens[2]})
+                        for(int i=0;i<20;i++)Check((int)module.ResolveMethod(token).Invoke(null,new object[]{30})==300,"Implicit Q300 ceiling");
                 }
                 finally
                 {

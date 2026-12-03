@@ -45,7 +45,7 @@ internal sealed partial class EditorForm
             }
             string unit=rule.Key.StartsWith("fishing")?"seconds":rule.Key.EndsWith("Percent")?"%":rule.Key.StartsWith("generatedQuality",StringComparison.Ordinal)?"quality":rule.Key=="attachmentMuzzleRounds"?"rounds":rule.Key=="taserAp"?"AP":"turns";
             rows.RowStyles.Add(new RowStyle(SizeType.Absolute,120));
-            rows.Controls.Add(DirectRow(spec,new DirectField(spec.Fields.Single(f=>f.Key==rule.Key),rule.Original,(rule.Key.StartsWith("attachment",StringComparison.Ordinal)&&rule.Key.Contains("Magazine")?"Native extension":rule.Original+" "+unit),unit)),0,rows.RowCount++);
+            rows.Controls.Add(DirectRow(spec,new DirectField(spec.Fields.Single(f=>f.Key==rule.Key),rule.Original,(rule.Key=="difficultyNpcHealthPercent"?"100% Normal / 200% DOMINATING":rule.Key=="difficultyBossHealthPercent"?"100% Normal / 400% DOMINATING":rule.Key=="generatedQualityMax"?"Default Q300 when active":rule.Original+" "+unit),unit)),0,rows.RowCount++);
         }
         scroll.Controls.Add(rows);outer.Controls.Add(scroll,0,2);page.Controls.Add(outer);page.Enabled=store!=null;
     }

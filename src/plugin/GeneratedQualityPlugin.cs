@@ -24,7 +24,7 @@ namespace UnderrailBalance.Plugin
                 if(!profile.ContainsKey("generatedQualityPercent")&&!profile.ContainsKey("generatedQualityMin")&&!profile.ContainsKey("generatedQualityMax"))return;
                 percent=profile.TryGetValue("generatedQualityPercent",out var p)?p:100;
                 min=profile.TryGetValue("generatedQualityMin",out var l)?l:1;
-                max=profile.TryGetValue("generatedQualityMax",out var h)?h:int.MaxValue;
+                max=profile.TryGetValue("generatedQualityMax",out var h)?h:300;
                 if(percent==100&&!profile.ContainsKey("generatedQualityMin")&&!profile.ContainsKey("generatedQualityMax"))return;
                 var module=SteamBuild.Resolve(Paths.ExecutablePath).GetDamage.Module;
                 primary=Map(module,0x06002D36,"dbf42040d3aa847dcf25e97197ff73185b4667136d7d70c69ff1f4dca4d01452",1);

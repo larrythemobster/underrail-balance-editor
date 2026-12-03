@@ -381,7 +381,13 @@ internal sealed partial class EditorForm : Form
             shown=(feat?options.Concat(string.IsNullOrWhiteSpace(search.Text)?new[]{(global,"Additional feat settings")}:Array.Empty<(string,string)>()):new[]{(global,"Global crafting settings")}.Concat(options)).ToArray();
             count.Text=(shown.Count(x=>x.Id!=global))+" results";
             list.Items.Clear();list.Items.AddRange(shown.Select(x=>x.Name).ToArray());
-            int index=Array.FindIndex(shown,x=>x.Id==old);list.SelectedIndex=index>=0?index:shown.Length>0?0:-1;if(shown.Length==0)Render();
+            int index=Array.FindIndex(shown,x=>x.Id==old);
+            bool searching=!string.IsNullOrWhiteSpace(search.Text);
+            if(!feat&&searching&&(index<0||old==global))
+                index=Array.FindIndex(shown,x=>x.Id!=global);
+            else if(index<0&&!searching&&shown.Length>0)index=0;
+            list.SelectedIndex=index;
+            if(index<0)Render();
         }
         list.SelectedIndexChanged+=(s,e)=>Render();search.TextChanged+=(s,e)=>Fill();all.CheckedChanged+=(s,e)=>{includeReference=all.Checked;Fill();};Fill();
         page.Controls.Add(outer);page.Enabled=store!=null;
