@@ -7,14 +7,19 @@ internal sealed partial class EditorForm
         var outer=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=1,RowCount=3,Margin=new Padding(0)};
         outer.RowStyles.Add(new RowStyle(SizeType.Absolute,46));outer.RowStyles.Add(new RowStyle(SizeType.Absolute,54));outer.RowStyles.Add(new RowStyle(SizeType.Percent,100));
         outer.Controls.Add(new Label{Text="Gameplay",Font=new Font("Segoe UI Semibold",22),Dock=DockStyle.Fill},0,0);
-        outer.Controls.Add(new Label{Text="Adjust world content, enemy respawns, fishing and taser settings. Changes apply after restarting the game. World content requires a new campaign.",ForeColor=Muted,Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft},0,1);
+        outer.Controls.Add(new Label{Text="Adjust difficulty, world content, enemy respawns, fishing and taser settings. Changes apply after restarting the game. World content requires a new campaign.",ForeColor=Muted,Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft},0,1);
         var scroll=new Panel{AutoScroll=true,Dock=DockStyle.Fill};
         var rows=new TableLayoutPanel{Dock=DockStyle.Top,ColumnCount=1,AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,Padding=new Padding(0,0,16,0)};
         rows.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
         rows.RowStyles.Add(new RowStyle(SizeType.Absolute,36));
-        rows.Controls.Add(new Label{Text="Taser (combat utility)",Font=new Font("Segoe UI Semibold",12),Dock=DockStyle.Fill},0,rows.RowCount++);
-        foreach(var rule in FishingSettings.Rules.OrderBy(r=>r.Key=="disableTimedRespawns"?3:r.Key=="expandedWorldContent"?2:r.Key.StartsWith("fishing",StringComparison.Ordinal)?1:0))
+        rows.Controls.Add(new Label{Text="Difficulty (independent overrides)",Font=new Font("Segoe UI Semibold",12),Dock=DockStyle.Fill},0,rows.RowCount++);
+        foreach(var rule in FishingSettings.Rules.OrderBy(r=>r.Key.StartsWith("difficulty",StringComparison.Ordinal)?-1:r.Key=="disableTimedRespawns"?3:r.Key=="expandedWorldContent"?2:r.Key.StartsWith("fishing",StringComparison.Ordinal)?1:0))
         {
+            if(rule.Key=="taserAp")
+            {
+                rows.RowStyles.Add(new RowStyle(SizeType.Absolute,36));
+                rows.Controls.Add(new Label{Text="Taser (combat utility)",Font=new Font("Segoe UI Semibold",12),Dock=DockStyle.Fill},0,rows.RowCount++);
+            }
             if(rule.Key=="fishingWaitSeconds")
             {
                 rows.RowStyles.Add(new RowStyle(SizeType.Absolute,36));

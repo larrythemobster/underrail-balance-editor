@@ -1,10 +1,13 @@
 using System;
 using System.IO;
+using System.Collections.Generic;
+using System.Reflection.Emit;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.Serialization;
 using System.Text;
 using HarmonyLib;
+using BepInEx;
 using UnderrailBalance.Plugin;
 
 namespace WeaponModFixture
@@ -49,6 +52,43 @@ namespace WeaponModFixture
                 bool rejected=false;
                 try{FishingSettings.Read(new MemoryStream(Encoding.UTF8.GetBytes("schemaVersion=1\nexpandedWorldContent=2\n")));}catch(InvalidDataException){rejected=true;}
                 Check(rejected,"Out of range world setting accepted");
+                var difficulty=FishingSettings.Read(new MemoryStream(Encoding.UTF8.GetBytes("schemaVersion=1\ndifficultyNpcHealthPercent=125\ndifficultyBossHealthPercent=175\ndifficultyDegradationPercent=25\n")));
+                var expected=new[]{new{Token=0x06009C64,Hash="3cd24c6ba9dfc37a209ff02e56e90517232d2af6a58402f82790070fe512ad60",Fields=new[]{"NpcHealthModifier","NpcBossHealthModifier"},Values=new[]{1.75f,1.25f}},
+                    new{Token=0x060070D5,Hash="50f0c83a94876a28eb0313cfbff68284e7eb9ce4e08204395ec6fb9f4f97ce3e",Fields=new[]{"ItemDegradationRate"},Values=new[]{0.25f}},
+                    new{Token=0x0600736E,Hash="489be5326076f07beb8bc18a0f2504615d48ea107664319f722f38383dc9ac50",Fields=new[]{"ItemDegradationRate"},Values=new[]{0.25f}},
+                    new{Token=0x06009C5B,Hash="45da9966e964654d14742297fa711c030694a2735924ba94a71800b7703fbdcf",Fields=new[]{"ItemDegradationRate"},Values=new[]{0.25f}}};
+                foreach(var site in expected)
+                {
+                    var mapped=SteamBuild.Verify(module,site.Token,site.Hash);
+                    var code=PatchProcessor.GetOriginalInstructions(mapped).ToList();
+                    var changed=DifficultyPlugin.RewriteReads(code,site.Fields,difficulty).ToList();
+                    Check(changed.Count==code.Count+site.Values.Length*2,"Difficulty rewrite length");
+                    var added=changed.Where((ins,i)=>ins.opcode==OpCodes.Ldc_R4&&i>=2&&changed[i-1].opcode==OpCodes.Pop&&changed[i-2].operand is FieldInfo&&site.Fields.Contains(((FieldInfo)changed[i-2].operand).Name)).Select(ins=>(float)ins.operand);
+                    Check(added.SequenceEqual(site.Values),"Difficulty field values "+mapped);
+                    Check(DifficultyPlugin.RewriteReads(code,site.Fields,new Dictionary<string,int>()).SequenceEqual(code),"Unset difficulty must preserve native code");
+                }
+                Paths.SetExecutablePath(path);
+                var profilePath=Path.Combine(Paths.ConfigPath,FishingSettings.FileName);
+                var backup=File.Exists(profilePath)?File.ReadAllBytes(profilePath):null;
+                var plugin=new DifficultyPlugin();
+                try
+                {
+                    File.WriteAllText(profilePath,"schemaVersion=1\ndifficultyNpcHealthPercent=125\ndifficultyBossHealthPercent=175\ndifficultyDegradationPercent=25\n");
+                    plugin.Load();
+                    foreach(var site in expected)
+                        Check(Harmony.GetPatchInfo(module.ResolveMethod(site.Token))?.Owners.Contains(plugin.HarmonyInstance.Id)==true,"Difficulty patch not installed: "+site.Token);
+                }
+                finally
+                {
+                    foreach(var site in expected)plugin.HarmonyInstance.Unpatch(module.ResolveMethod(site.Token),HarmonyPatchType.All,plugin.HarmonyInstance.Id);
+                    if(backup==null)File.Delete(profilePath);else File.WriteAllBytes(profilePath,backup);
+                }
+                Check(DifficultyPlugin.Percent(0)==0f,"Zero degradation");
+                foreach(var invalid in new[]{"difficultyNpcHealthPercent=0","difficultyBossHealthPercent=1001","difficultyDegradationPercent=-1","difficultyDegradationPercent=1001"})
+                {
+                    bool bad=false;try{FishingSettings.Read(new MemoryStream(Encoding.UTF8.GetBytes("schemaVersion=1\n"+invalid+"\n")));}catch(InvalidDataException){bad=true;}
+                    Check(bad,"Invalid difficulty accepted: "+invalid);
+                }
             }
             finally{if(original!=null)harmony.Unpatch(original,HarmonyPatchType.All,harmony.Id);}
             Console.WriteLine("WorldAssemblyProbe passed");

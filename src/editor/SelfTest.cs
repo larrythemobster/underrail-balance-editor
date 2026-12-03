@@ -89,6 +89,15 @@ internal static class SelfTest
                 var edited=form.TestCollect();
                 var economy=Catalog.Panels.Single(p=>p.Id=="economy");
                 Check(ProfileCodec.Decode(economy,edited[economy.FileName])[("","buyPricePercent")]=="75","Edited control serialized");
+                form.TestControl("gameplay","","difficultyNpcHealthPercent",125);
+                form.TestControl("gameplay","","difficultyBossHealthPercent",175);
+                form.TestControl("gameplay","","difficultyDegradationPercent",25);
+                var difficultyPanel=Catalog.Panels.Single(p=>p.Id=="gameplay");
+                var difficultyValues=ProfileCodec.Decode(difficultyPanel,form.TestCollect()[difficultyPanel.FileName]);
+                Check(difficultyValues[("","difficultyNpcHealthPercent")]=="125"&&difficultyValues[("","difficultyBossHealthPercent")]=="175"&&difficultyValues[("","difficultyDegradationPercent")]=="25","Difficulty controls roundtrip");
+                form.TestControl("gameplay","","difficultyNpcHealthPercent",null);
+                form.TestControl("gameplay","","difficultyBossHealthPercent",null);
+                form.TestControl("gameplay","","difficultyDegradationPercent",null);
                 form.TestControl("gameplay","","fishingReelSeconds",12);
                 var gameplay=Catalog.Panels.Single(p=>p.Id=="gameplay");
                 Check(ProfileCodec.Decode(gameplay,form.TestCollect()[gameplay.FileName])[("","fishingReelSeconds")]=="12","Fishing timer edit");
