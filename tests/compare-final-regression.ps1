@@ -20,6 +20,8 @@ foreach($row in $a.health){
     Check (Near $actual[0].maximum $expected $tolerance) "Health regression: $($row.kind) level $($row.level)"
 }
 Check ($a.wear -gt 0 -and (Near $b.wear ($a.wear*0.25))) 'Armor degradation regression'
+Check ($a.weaponWear -gt 0 -and (Near $b.weaponWear ($a.weaponWear*0.25))) 'Weapon degradation regression'
+Check ([string]::IsNullOrEmpty($a.weaponWearError) -and [string]::IsNullOrEmpty($b.weaponWearError)) 'Native weapon wear callback failed'
 foreach($kind in 'merchantQuality','lootQuality'){
     Check ($a.$kind.Count -eq 10 -and $b.$kind.Count -eq 10) "$kind sample count"
     foreach($q in $a.$kind){Check ($q -ge 156 -and $q -le 164) "$kind native range"}

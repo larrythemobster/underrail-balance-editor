@@ -83,6 +83,34 @@ namespace UnderrailBalance.Testing
             wear.Invoke(T("efk").GetProperty("Defense").GetValue(wearActor,null),new[]{hits});
             double after=(double)durability.GetValue(armor,null);
             if(before<=after)throw new InvalidOperationException("No armor wear");
+            // Exercise the actual native weapon-wear callback using an isolated
+            // actor and a real crafted weapon. No campaign entities are used.
+            var gun=MakeWeapon("dp","AssaultRifleFrame1","762",false,40);
+            var entity=Activator.CreateInstance(T("c5x"));
+            var aspect=Activator.CreateInstance(T("amc"),new[]{entity});
+            var accessor=T("c5x").GetField("h",BindingFlags.Public|BindingFlags.Instance|BindingFlags.DeclaredOnly).GetValue(entity);
+            accessor.GetType().GetField("b").SetValue(accessor,aspect);
+            var gunActor=M(T("amc"),"aa").Invoke(aspect,null);
+            var offense=T("efk").GetProperty("Offense").GetValue(gunActor,null);
+            var defaults=(IDictionary)T("efk").GetProperty("DefaultWeapons").GetValue(gunActor,null);
+            foreach(var key in Enum.GetValues(defaults.GetType().GetGenericArguments()[0]))defaults[key]=gun;
+            M(T("dcu"),"o").Invoke(offense,null);
+            M(T("dcu"),"i",typeof(double)).Invoke(offense,new object[]{1.0});
+            if(!ReferenceEquals(M(T("dcu"),"u").Invoke(offense,null),gun))throw new InvalidOperationException("Weapon wear fixture not equipped");
+            var weaponWear=Map(0x0600736E,"489be5326076f07beb8bc18a0f2504615d48ea107664319f722f38383dc9ac50","cg6","fr");
+            var callback=Activator.CreateInstance(T("cg6"),new[]{aspect});
+            // The native reference resolves through the playfield by default;
+            // seed only its detached cache instead of registering a test entity.
+            var reference=T("cg6").GetField("a",flags).GetValue(callback);
+            var cache=reference.GetType().BaseType;
+            cache.GetField("a",flags).SetValue(reference,aspect);
+            cache.GetField("d",flags).SetValue(reference,true);
+            double gunBefore=(double)durability.GetValue(gun,null);
+            string weaponWearError=null;
+            try{weaponWear.Invoke(callback,new object[]{TimeSpan.Zero,TimeSpan.Zero});}
+            catch(Exception e){weaponWearError=e.GetBaseException().Message;}
+            double gunAfter=(double)durability.GetValue(gun,null);
+            if(gunAfter>=gunBefore)throw new InvalidOperationException("Native weapon wear did not execute: "+weaponWearError);
             var template=load.Invoke(null,new object[]{"Weapons\\PistolFrame1"});
             qprop.SetValue(template,40,null);
             var gen=Activator.CreateInstance(T("a64"));
@@ -120,7 +148,7 @@ namespace UnderrailBalance.Testing
                 lootQuality.Add((int)qprop.GetValue(inserted,null));
             }
             if((int)qprop.GetValue(template,null)!=40)throw new InvalidOperationException("Template changed");
-            return Json(new{ok=true,suite="final-regression",attachments=rows,health,preset=presetValues,wear=before-after,merchantQuality,lootQuality});
+            return Json(new{ok=true,suite="final-regression",attachments=rows,health,preset=presetValues,wear=before-after,weaponWear=gunBefore-gunAfter,weaponWearError,merchantQuality,lootQuality});
         }
     }
 }
