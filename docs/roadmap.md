@@ -13,5 +13,3 @@ The preview changes only settings you opt in to. New controls need evidence from
 - Items and weapons: durability, energy storage and use, consumable effects, special ammo, and attack-specific behavior.
 - Merchants and loot: more stock rules, loot chances, and enemy loot without changing scripted or quest rewards.
 - Crafting and feats: repair and disassembly, more quality-dependent recipe behavior, and more feat effects.
-
-See the [development log](../PROGRESS.md) for verified behavior and exact limitations.

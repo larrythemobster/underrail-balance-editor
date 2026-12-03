@@ -20,8 +20,8 @@ The environment check uses synthetic fixtures and does not need Underrail. The r
 | `tests/` | Synthetic fixtures, native engine runner and baseline comparisons |
 | `tools/` | Read-only assembly inspection and isolated game preparation |
 
-Each patch must record the executable fingerprint, method signatures, IL fingerprints, and original behavior. See the [inspection runbook](game-inspection.md) and [native engine test guide](engine-test-runner.md). Keep storefront installs read-only. Confirm the save directory and cloud sync settings before gameplay tests, and use disposable saves.
+Each patch must record the executable fingerprint, method signatures, IL fingerprints, and original behavior. Keep storefront installs read-only. Confirm the save directory and cloud sync settings before gameplay tests, and use disposable saves.
 
 Do not add commercial files, saves, extracted assets, loader archives, or decompiled source to the repository. Keep them local and publish only independently written mapping notes and synthetic fixtures.
 
-See the [development log](../PROGRESS.md), [roadmap](roadmap.md), [toolchain notes](toolchain.md), and [initial research](research.md).
+See the [roadmap](roadmap.md).
