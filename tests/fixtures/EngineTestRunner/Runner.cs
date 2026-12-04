@@ -229,6 +229,16 @@ namespace UnderrailBalance.Testing
             if (command == "client-feedback") return ClientFeedback();
             if (command == "attribute-enhancements") return AttributeEnhancements();
             if (command == "attachment-regression") return AttachmentRegression();
+            if (command == "super-string") return SuperStringRegression();
+            if (command == "sight-power") return SightPowerRegression();
+            if (command == "enemy-defense") return EnemyDefenseRegression();
+            if (command == "enemy-defense-attack") return EnemyDefenseAttack();
+            if (command == "retrofit-transaction") return RetrofitTransaction();
+            if (command == "retrofit-ui") return RetrofitUi();
+            if (command.StartsWith("retrofit-visual-",StringComparison.Ordinal)) return RetrofitVisual(command);
+            if (command == "retrofit-inventory") return RetrofitInventory();
+            if (command == "super-campaign-load-seed" || command == "super-campaign-load-result" || command == "super-campaign-save") return SuperCampaignWorkflow(command);
+            if (command == "super-campaign-seed" || command == "super-campaign-inventory") return SuperCampaignInventory(command == "super-campaign-seed");
             if (command == "combined-attachment-ap") return CombinedAttachmentAp();
             if (command == "quality-regression") return QualityRegression();
             if (command == "final-regression") return FinalRegression();

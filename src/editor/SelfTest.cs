@@ -116,6 +116,28 @@ internal static class SelfTest
                 form.TestControl("gameplay","","attachmentRifleMagazinePercent",null);
                 form.TestControl("gameplay","","attachmentRapidApPercent",null);
                 form.TestControl("gameplay","","attachmentScopePrecisionPercent",null);
+                var newGameplayControls=new Dictionary<string,int>{
+                    ["weaponRetrofitEnabled"]=1,
+                    ["sightCompatibilityExpanded"]=1,
+                    ["deviceLanternEnergyPercent"]=25,
+                    ["deviceNightVisionEnergyPercent"]=50,
+                    ["enemyMechanicalResistancePercent"]=50,
+                    ["enemyMechanicalThresholdPercent"]=75,
+                    ["enemyPenetration5Percent"]=5,
+                    ["enemyPenetration762Percent"]=15,
+                    ["enemyPenetration9Percent"]=10,
+                    ["enemyPenetration44Percent"]=20,
+                    ["enemyPenetration86Percent"]=25,
+                    ["enemyPenetration127Percent"]=30
+                };
+                foreach(var entry in newGameplayControls) form.TestControl("gameplay","",entry.Key,entry.Value);
+                var newGameplayValues=ProfileCodec.Decode(attachmentPanel,form.TestCollect()[attachmentPanel.FileName]);
+                foreach(var entry in newGameplayControls){
+                    Check(newGameplayValues[("",entry.Key)]==entry.Value.ToString(System.Globalization.CultureInfo.InvariantCulture),"Gameplay control roundtrip "+entry.Key);
+                    form.TestControl("gameplay","",entry.Key,null);
+                }
+                newGameplayValues=ProfileCodec.Decode(attachmentPanel,form.TestCollect()[attachmentPanel.FileName]);
+                foreach(var entry in newGameplayControls) Check(!newGameplayValues.ContainsKey(("",entry.Key)),"Gameplay control reset "+entry.Key);
                 form.TestControl("gameplay","","fishingReelSeconds",12);
                 var gameplay=Catalog.Panels.Single(p=>p.Id=="gameplay");
                 Check(ProfileCodec.Decode(gameplay,form.TestCollect()[gameplay.FileName])[("","fishingReelSeconds")]=="12","Fishing timer edit");

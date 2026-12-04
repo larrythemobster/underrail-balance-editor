@@ -1,4 +1,4 @@
-UNDERRAIL BALANCE EDITOR - 0.33 PREVIEW
+UNDERRAIL BALANCE EDITOR - 0.35 PREVIEW
 =======================================
 
 UPDATING FROM EARLIER PREVIEWS
@@ -157,6 +157,20 @@ Taser & gameplay
   with base AP overrides. Recraft it under the desired settings if needed.
   The native reloader refund range is stored during crafting and may
   exceed the customized displayed attack AP.
+  Expanded sight compatibility: enable to allow reflex sights on pistols,
+  SMGs and shotguns, and laser sights on assault rifles and shotguns.
+  Applies when crafting or retrofitting eligible weapons. Normal slot limits still apply.
+  New combinations use existing weapon artwork.
+  Battery-powered devices: independently scale lantern and night-vision
+  battery use, including crafted night-vision goggles. 25% consumes one
+  quarter of the original amount. Restart to apply.
+  Target mechanical defenses: independent resistance and threshold
+  multipliers for player-origin attacks against other characters.
+  Ammunition penetration: optional extra in-game mechanical penetration
+  per supported firearm caliber, on top of native ammo behavior.
+  Default 0% penetration and 100% defense multipliers are unchanged.
+  Enemy attacks, player armor, other damage types and native immunities
+  are not altered. These defense controls are experimental.
   Taser controls: AP cost, cooldown,
   stun duration and quality-preserving damage and energy multipliers.
   Fishing bite-check delay and time to reel in a catch are below.
@@ -219,3 +233,17 @@ ATTRIBUTE EFFECTS AND ADDITIONAL ENHANCEMENTS
   tooltip and campaign save/reload. Other supported equipment families
   were tested through the native engine, not individual live sessions.
   Back up your saves before testing.
+
+RETROFIT WEAPONS (EXPERIMENTAL)
+- Gameplay > Install attachments on existing crafted guns: set to 1,
+  save changes and restart the game.
+- Carry an eligible crafted firearm and compatible enhancement in your
+  own inventory. Right-click the firearm outside combat, then left-click
+  the enhancement icon on the native action wheel. The >> icon cycles through
+  additional choices. Right-click to cancel.
+- The original crafting requirements, configured slot limits and
+  duplicate restrictions still apply. Exactly one component is consumed.
+  Existing attachments cannot be removed; unique weapons and equipped
+  weapons are excluded. Put the gun in your inventory first.
+- Test on a separate manual save. This feature is independent of expanded
+  sight compatibility and expanded enhancement slot counts.
