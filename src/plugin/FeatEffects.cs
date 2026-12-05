@@ -52,6 +52,8 @@ namespace UnderrailBalance.Plugin
         private static readonly ReadSite NimbleDesc=new ReadSite(0x0600A28C,"0e64f20521f5fbec3ec7aa85355cbdc372fe5749e33adf9d1df85e7410c2539f","enb","at");
         private static readonly ReadSite NimbleEffect=new ReadSite(0x0600A28B,"c66a31a7fab3aab859be16b7c5bc8453fbb345490abcb1a1295e4851756e4c00","enb","cy");
         private static readonly NumericMapping[] NumericMappings={
+            new NumericMapping("interloperStealthPenalty","aiy","b0",.3f,n=>n/100f,new ReadSite(0x0600A9FD,"297f1846a8f29beab330fb8b5ddd3105c72c649bbf8ca0b06edb1632f96eec89","c4y","at"),new ReadSite(0x0600B5E4,"ca506321ec732279207cce77cab20654efe0a77a65ea9d2a6ba02cb052c569dd","e5b","b")),
+            new NumericMapping("interloperRetainedMovement","aiy","b2",15,n=>n,new ReadSite(0x0600A9FD,"297f1846a8f29beab330fb8b5ddd3105c72c649bbf8ca0b06edb1632f96eec89","c4y","at"),new ReadSite(0x0600B5E5,"d0ba04ff0a92b96a5c3695f90a6c54b8670be8c1f484999f9203311d7741330e","e5b","a")),
             new NumericMapping("fastMetabolismHealing","b8s","a",.25d,n=>n/100d,new ReadSite(0x0600A016,"3b379944b969534fecd48d13d390e2bc21f457ecf637c12ed4faf2a91f12e857","b8s","at"),new ReadSite(0x0600A017,"b7b0449b5e7e914a3ea197c8769fa3fb1b728cb97cff0c3528879a938edae42d","b8s","cy")),
             new NumericMapping("blitzAp","cn3","d",20,n=>n,new ReadSite(0x06009E4E,"38a9ff479818d69841137ee0433534723e844b4df747955423d451a8ad2908db","bk8","at"),new ReadSite(0x0600B4A2,"c9f224a9792ebdd1e281e089ac5840298cc44031d567e6344d7ebbef7e60cc8a","cn3","a")),
             new NumericMapping("blitzCooldown","cn3","b",10,n=>n,new ReadSite(0x06009E4E,"38a9ff479818d69841137ee0433534723e844b4df747955423d451a8ad2908db","bk8","at"),new ReadSite(0x0600B49E,"f9a88642b3daf78d98982d13a86b51f90da0ec30a21ddb78dbc2ec251ffe9e19","cn3","bq")),
@@ -147,10 +149,17 @@ namespace UnderrailBalance.Plugin
                 patched.Add((MethodInfo)method);
                 harmony.Patch(method,transpiler:new HarmonyMethod(typeof(FeatEffects).GetMethod(nameof(Rewrite),BindingFlags.Static|BindingFlags.NonPublic)));
             }
+            if(settings.Has("interloperStealthPenalty"))
+            {
+                var penalty=Map(0x0600B5E4,"ca506321ec732279207cce77cab20654efe0a77a65ea9d2a6ba02cb052c569dd","e5b","b");
+                patched.Add(penalty);
+                harmony.Patch(penalty,postfix:new HarmonyMethod(typeof(FeatEffects).GetMethod(nameof(ClampStealthPenalty),BindingFlags.Static|BindingFlags.NonPublic)));
+            }
             GunslingerEligibility.Install(harmony,module,settings,patched);
             BulletTimeEligibility.Install(harmony,module,settings,patched);
             SpecialTacticsCombat.Install(harmony,module,settings,patched);
         }
+        private static void ClampStealthPenalty(ref double __result){__result=Math.Max(0,__result);}
         private static int SharpshooterCategory(object def)
         {
             int native=Convert.ToInt32(category.Invoke(def,null));

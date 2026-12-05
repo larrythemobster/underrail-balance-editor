@@ -12,6 +12,8 @@ namespace UnderrailBalance.Plugin
         internal static bool WeaponToggle(Rule r)=>(r.Feat=="b03"||r.Feat=="dtc"||r.Feat=="q1")&&r.Min==0&&r.Max==1;
         internal static bool WeaponToggle(string key)=>System.Array.Exists(Rules,r=>r.Key==key&&WeaponToggle(r));
         internal static readonly Rule[] Rules={
+            new Rule("c4y","interloperStealthPenalty","Stealth movement speed penalty",30,0,100,"%","Base penalty when Interloper is owned. Native specialization reduces it further, to a minimum of zero."),
+            new Rule("c4y","interloperRetainedMovement","Retained movement points",15,0,1000,"MP","Maximum native movement points retained in combat while stealthed, before specialization."),
             new Rule("y6","specialTacticsInCombat","Allow activation during combat",0,0,1,"","0 = original; 1 = allow combat activation. Native requirements, cooldown and special bolt effects remain."),
             new Rule("alw","sprintMovement","Movement point bonus",30,0,1000,"MP","Base bonus; native specialization still applies."),
             new Rule("alw","sprintDuration","Duration",7,1,600,"seconds","Native status duration, including Expert Sprint."),

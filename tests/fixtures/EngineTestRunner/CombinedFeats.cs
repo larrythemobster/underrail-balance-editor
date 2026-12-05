@@ -8,6 +8,7 @@ namespace UnderrailBalance.Testing
     {
         private static string CombinedFeats()
         {
+            if(Environment.GetEnvironmentVariable("UBE_STEALTH_FEATS_TEST")=="1")return StealthFeats();
             if(Environment.GetEnvironmentVariable("UBE_LEVEL_CAP_TEST")=="1")return LevelCap();
             if(Environment.GetEnvironmentVariable("UBE_SCOPE_PRECISION_TEST")=="1")return ScopePrecision();
             if(Environment.GetEnvironmentVariable("UBE_EXTENDED_AP_TEST")=="1")return ExtendedWeaponAp();
