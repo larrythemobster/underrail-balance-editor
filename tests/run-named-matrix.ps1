@@ -1,6 +1,6 @@
 #Requires -Version 7.4
 [CmdletBinding()]
-param()
+param([switch]$Live)
 $ErrorActionPreference='Stop'
 Set-Location (Join-Path $PSScriptRoot '..')
 $base=Join-Path $env:LOCALAPPDATA 'UnderrailBalanceEditor'
@@ -37,16 +37,33 @@ try{
    if($w.subtype -match '^(Smg_|AssaultRifle_|Shotgun_Combat$|LMG_|Minigun_)'){$lines.Add('burstPrecision=25');$lines.Add('extraBurstRounds=2')}
   }
   $lines|Set-Content (Join-Path $cfg 'underrailbalance.firearms.cfg') -Encoding ascii
-  $game=Start-Process (Join-Path $copy 'BepInEx.NET.Framework.Launcher.exe') -WorkingDirectory $copy -Environment @{UBE_DISPOSABLE_SESSION=[guid]::NewGuid().ToString('N');UBE_NAMED_MATRIX_TEST='1'} -WindowStyle Minimized -PassThru
+  $session=[guid]::NewGuid().ToString('N')
+  $sessionRoot=Join-Path $copy ('BepInEx/test-game-data/'+$session)
+  if($Live){
+   $seed=Join-Path $copy 'BepInEx/test-game-data/8fbcbc0e0d71476292ed1863c32eb0e5/Saves/quicksave'
+   if(!(Test-Path $seed)){throw 'Missing disposable seed'}
+   New-Item -ItemType Directory -Force (Join-Path $sessionRoot 'Saves')|Out-Null
+   Copy-Item -LiteralPath $seed -Destination (Join-Path $sessionRoot 'Saves/super-seed') -Recurse
+  }
+  $game=Start-Process (Join-Path $copy 'BepInEx.NET.Framework.Launcher.exe') -WorkingDirectory $copy -Environment @{UBE_DISPOSABLE_SESSION=$session;UBE_NAMED_MATRIX_TEST='1';UBE_NAMED_MATRIX_LIVE=$(if($Live){'1'}else{'0'})} -WindowStyle Minimized -PassThru
   $ready=$false
   for($i=0;$i -lt 18;$i++){
    Start-Sleep -Seconds 2
    try{$r=& ./tests/engine-test.ps1 save-root -GamePid $game.Id -ReportPath (Join-Path $out "$stage-save-root.json") 2>$null;$j=$r|ConvertFrom-Json;if($j.ok -and $j.steamManagerConnected -eq $false -and $j.root.StartsWith((Join-Path $copy 'BepInEx/test-game-data'),[StringComparison]::OrdinalIgnoreCase)){$ready=$true;break}}catch{}
   }
   if(!$ready){throw "Failed disposable save-root verification: $stage"}
-  $r=& ./tests/engine-test.ps1 dominating-combined-feats -GamePid $game.Id -ReportPath (Join-Path $out "$stage.json")
+  if($Live){
+   Start-Sleep -Seconds 12
+   $r=& ./tests/engine-test.ps1 super-campaign-load-seed -GamePid $game.Id -ReportPath (Join-Path $out 'campaign-load.json')
+   if(!($r|ConvertFrom-Json).ok){throw 'Campaign load failed'}
+   Start-Sleep -Seconds 12
+   $r=& ./tests/engine-test.ps1 named-matrix -GamePid $game.Id -ReportPath (Join-Path $out "$stage.json")
+  }else{
+   $r=& ./tests/engine-test.ps1 dominating-combined-feats -GamePid $game.Id -ReportPath (Join-Path $out "$stage.json")
+  }
   $j=$r|ConvertFrom-Json
-  if(!$j.ok -or $j.difficulty -ne 'Dominating'){throw "Failed $stage : $r"}
+  if(!$j.ok -or (!$Live -and $j.difficulty -ne 'Dominating')){throw "Failed $stage : $r"}
+  if($Live -and @($j.rows|Where-Object {!$_.tooltipAvailable}).Count){throw 'Missing native live tooltip'}
   Write-Host "PASS engine invocation $stage ($($j.rows.Count) named selectors)"
   # Complete numeric results are retained in the JSON report.
   $game.Refresh();if(!$game.HasExited){Stop-Process -Id $game.Id;$game.WaitForExit()};$game=$null

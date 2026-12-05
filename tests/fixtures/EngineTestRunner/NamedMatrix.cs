@@ -29,6 +29,8 @@ namespace UnderrailBalance.Testing
                 if(line.StartsWith("[")){current=new Dictionary<string,int>();expected.Add(line.Trim('[',']'),current);}
                 else if(current!=null){var parts=line.Split('=');if(parts.Length==2)current.Add(parts[0],int.Parse(parts[1]));}
             }
+            bool live=Environment.GetEnvironmentVariable("UBE_NAMED_MATRIX_LIVE")=="1";
+            var livePlayer=live?LivePlayer():null;
             var rows=new List<object>();var visited=new HashSet<string>(StringComparer.Ordinal);
             var root=Path.Combine(Path.GetDirectoryName(game.Assembly.Location),"Data","Rules","Items");
             foreach(var file in Directory.GetFiles(Path.Combine(root,"weapons"),"*.item",SearchOption.AllDirectories).OrderBy(x=>x))
@@ -78,13 +80,25 @@ namespace UnderrailBalance.Testing
                 string tooltip=null,tooltipError=null;
                 try
                 {
-                    var body=Activator.CreateInstance(T("ecs"));tip.Invoke(null,new[]{body,item,actor});
+                    var body=Activator.CreateInstance(T("ecs"));tip.Invoke(null,new[]{body,item,live?livePlayer:actor});
                     tooltip=(string)M(T("ecs"),"a").Invoke(body,null);
                 }
-                catch(TargetInvocationException e) when(e.GetBaseException() is NullReferenceException)
+                catch(TargetInvocationException e) when(!live&&e.GetBaseException() is NullReferenceException)
                 {tooltipError="Detached actor has no world/UI context";}
+                if(live)
+                {
+                    if(string.IsNullOrWhiteSpace(tooltip))throw new InvalidOperationException("Missing live tooltip "+key);
+                    var match=System.Text.RegularExpressions.Regex.Match(tooltip,@"Base action points:\s*(\d+)");
+                    if(!match.Success||int.Parse(match.Groups[1].Value)!=values["baseAttackAp"])throw new InvalidOperationException("Live tooltip AP mismatch "+key+": "+tooltip);
+                    foreach(var range in after)
+                    {
+                        var parts=System.Text.RegularExpressions.Regex.Match(range,@"^(\d+)-(\d+) (.+)$");
+                        if(!tooltip.Contains(parts.Groups[1].Value+"-"+parts.Groups[2].Value))
+                            throw new InvalidOperationException("Live tooltip damage mismatch "+key+": "+tooltip);
+                    }
+                }
                 if(storedAp!=(int)game.ResolveMethod(0x0600898f).Invoke(def,null)||!before.SequenceEqual(((IList)damage.Invoke(def,null)).Cast<object>().Select(x=>x.ToString())))throw new InvalidOperationException("Stored definition mutated "+key);
-                rows.Add(new{key,storedAp,ap=values["baseAttackAp"],before,after,precision=Edited("Precision"),range=Edited("OptimalRange"),tooltipAvailable=!string.IsNullOrEmpty(tooltip),tooltipError});
+                rows.Add(new{key,storedAp,ap=values["baseAttackAp"],before,after,precision=Edited("Precision"),range=Edited("OptimalRange"),tooltipAvailable=!string.IsNullOrEmpty(tooltip),tooltipError,tooltip=live?tooltip:null});
             }
             var missing=expected.Keys.Where(x=>!visited.Contains(x)).ToArray();
             if(missing.Length>0)throw new InvalidOperationException("Missing named selectors: "+string.Join(", ",missing));
