@@ -24,6 +24,7 @@ namespace UnderrailBalance.Plugin
             new Rule("bbn","snipeDamagePercent","Base damage multiplier",225,100,1000,"%","Base Snipe damage before stealth and specialization."),
             new Rule("bbn","snipeStealthPercent","Bonus per stealth point",1,0,20,"%","Additional damage per stealth skill point."),
             new Rule("bbn","snipeCooldown","Cooldown",3,1,100,"turns","Time before Snipe can be used again."),
+            new Rule("bbn","snipeFiringDelayMs","Firing preparation delay",4000,0,4000,"ms","4000 = vanilla; 500 = Aimed Shot timing; 0 removes the preparation delay, not the normal firing animation."),
             new Rule("a3p","versatilityPercent","Skill effectiveness",60,0,100,"%","Minimum effective skill relative to the highest eligible combat skill."),
             new Rule("cd7","criticalPowerStep","Critical damage step",1,1,100,"%","Additional bonus is awarded for each step above the threshold."),
             new Rule("cd7","criticalPowerThreshold","Critical damage threshold",100,0,500,"%","Only the portion of critical damage above this threshold counts."),

@@ -12,6 +12,7 @@ namespace UnderrailBalance.Plugin
     {
         private static readonly Dictionary<MethodBase,Dictionary<FieldInfo,object>> Changes=new Dictionary<MethodBase,Dictionary<FieldInfo,object>>();
         private static MethodInfo rifleMethod,category,subtype;
+        private static int snipeDelayMs;
         private static readonly Dictionary<string,bool> SharpshooterWeapons=new Dictionary<string,bool>(StringComparer.Ordinal);
         private sealed class ReadSite
         {
@@ -149,6 +150,14 @@ namespace UnderrailBalance.Plugin
                 patched.Add((MethodInfo)method);
                 harmony.Patch(method,transpiler:new HarmonyMethod(typeof(FeatEffects).GetMethod(nameof(Rewrite),BindingFlags.Static|BindingFlags.NonPublic)));
             }
+            if(settings.Has("snipeFiringDelayMs") && settings.Get("snipeFiringDelayMs",4000)!=4000)
+            {
+                var delay=Map(0x0600B27B,"40f0a0734cec19ae80ca1c6f2170a2def91d0833dc5b1f2b442cdb02d1cc1360","cit","br");
+                if(delay.ReturnType!=typeof(int)||delay.GetParameters().Length!=1)throw new InvalidDataException("Unexpected Snipe preparation delay signature.");
+                snipeDelayMs=settings.Get("snipeFiringDelayMs",4000);
+                patched.Add(delay);
+                harmony.Patch(delay,postfix:new HarmonyMethod(typeof(FeatEffects).GetMethod(nameof(SnipeDelay),BindingFlags.Static|BindingFlags.NonPublic)));
+            }
             if(settings.Has("interloperStealthPenalty"))
             {
                 var penalty=Map(0x0600B5E4,"ca506321ec732279207cce77cab20654efe0a77a65ea9d2a6ba02cb052c569dd","e5b","b");
@@ -159,6 +168,7 @@ namespace UnderrailBalance.Plugin
             BulletTimeEligibility.Install(harmony,module,settings,patched);
             SpecialTacticsCombat.Install(harmony,module,settings,patched);
         }
+        private static void SnipeDelay(ref int __result){__result=snipeDelayMs;}
         private static void ClampStealthPenalty(ref double __result){__result=Math.Max(0,__result);}
         private static int SharpshooterCategory(object def)
         {
