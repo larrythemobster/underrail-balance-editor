@@ -214,7 +214,24 @@ namespace UnderrailBalance.Plugin
             if(subtype!=null && string.IsNullOrEmpty(technicalId) && subtype.ToString()!="Sledgehammer")
             {
                 var crafted=CraftedSelector.Key(subtype.ToString(),visualKey);
-                if(crafted!=null && sections.TryGetValue(crafted,out var exact))return PistolSettings.Merge(exact,fallback);
+                if(crafted!=null)
+                {
+                    sections.TryGetValue(crafted,out var exact);
+                    if(exact!=null||(subtype.ToString()=="Crossbow"&&fallback!=null))
+                    {
+                        var resolved=PistolSettings.Merge(exact,fallback);
+#if !NET10_0_OR_GREATER
+                        // Pneumatic reloaders subtract a flat native AP amount, not a percentage.
+                        if(subtype.ToString()=="Crossbow"&&resolved.HasAbsoluteStats)
+                        {
+                            CraftedStatReference reference=null;
+                            statReferences?.TryGetValue(crafted,out reference);
+                            resolved=resolved.WithStatsReference(reference,null,"crossbow",rapidPercent,bipodPercent);
+                        }
+#endif
+                        return resolved;
+                    }
+                }
             }
             // Crafted model rules target recipe definitions only.
             if (subtype == null || !string.IsNullOrEmpty(technicalId) || string.IsNullOrEmpty(visualKey) || visualKey.Length > 64)
