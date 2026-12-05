@@ -234,6 +234,10 @@ namespace UnderrailBalance.Testing
             if (command == "enemy-defense") return EnemyDefenseRegression();
             if (command == "enemy-defense-attack") return EnemyDefenseAttack();
             if (command == "retrofit-transaction") return RetrofitTransaction();
+            if (command == "existing-weapon-survey") return ExistingWeaponSurvey();
+            if (command == "existing-weapon-retrofit") return ExistingWeaponRetrofit();
+            if (command == "existing-weapon-inventory") return ExistingWeaponInventory();
+            if (command == "snipe-delay") return SnipeDelayRegression();
             if (command == "retrofit-ui") return RetrofitUi();
             if (command.StartsWith("retrofit-visual-",StringComparison.Ordinal)) return RetrofitVisual(command);
             if (command == "retrofit-inventory") return RetrofitInventory();

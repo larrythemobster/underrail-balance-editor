@@ -19,7 +19,7 @@ namespace UnderrailBalance.Plugin
         private const BindingFlags Flags=BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Instance|BindingFlags.Static;
         private static Assembly game;
         private static WeaponRetrofitPlugin instance;
-        private static MethodInfo craft,slots,qualifies,swap,remove,notify,combat,openMenu,closeMenu,assignIcon,tooltipLine;
+        private static MethodInfo craft,slots,qualifies,swap,remove,notify,combat,openMenu,closeMenu,assignIcon,tooltipLine,loadComponent;
         private static MethodInfo getPlayer,getWorld,getInventory,items,definition,technical,props,kind,match,visual,visualSet;
         private static PropertyInfo stack,provider,durability,maxDurability;
         private static FieldInfo filter,optional,slotCount,valid,menuOwner,menuWeapon,menuAssign,inventoryActor,inventoryGrid,tipRows;
@@ -29,7 +29,7 @@ namespace UnderrailBalance.Plugin
         private sealed class Choice { internal object Player,Weapon,Part,Menu; internal int NextPage=-1; }
         private sealed class Page { internal int Number; }
         private static readonly ConditionalWeakTable<object,Page> pages=new ConditionalWeakTable<object,Page>();
-        private sealed class Plan {internal object Recipe,Frame;internal IDictionary Inputs;internal string Family; }
+        private sealed class Plan {internal object Recipe,Frame;internal IDictionary Inputs;internal string Family; internal bool Predefined; }
         private static Type T(string n)=>game.GetType(n,true);
         private static MethodInfo M(string t,string n,params Type[] args)=>T(t).GetMethod(n,Flags,null,args,null)??throw new MissingMethodException(t,n);
         private static FieldInfo F(string t,string n)=>T(t).GetField(n,Flags)??throw new MissingFieldException(t,n);
@@ -55,6 +55,7 @@ namespace UnderrailBalance.Plugin
                 SteamBuild.Verify(module,0x0600C144,"aa5227a9ac6183f65a5d6621a2df08086da0adde564643e0ba7aae37958e98dc");
                 assignIcon=V(0x0600C149,"118be5a683b98f9a3abf4ec1343515922688466d8106b5f87c19c30107cd7806");
                 closeMenu=V(0x0600C414,"a10e733b40e6b004f15de026282ea5d4ab77bd041a8c4071c27fb52949ca2554");
+                loadComponent=V(0x06002F06,"f52076103604d3449ee9a0063df407c930b7d00594ebd01c32ed349ebeb593b4");
                 craft=V(0x060097D2,"0232b5bdb256d2366484995aa3803ceb4452f85a26c0813065a98b2e588d6164");
                 slots=V(0x060097CD,"80cc699cbd95dc7eb167bb15668509a273427b339251207abef324e356f78c50");
                 qualifies=V(0x060097B2,"adf2f3916221af205848f1689d4a02dbcb468ecb8256c435c05ba16d3827e54a");
@@ -67,6 +68,8 @@ namespace UnderrailBalance.Plugin
                 apply.Add("dp",V(0x06009B10,"c918fc7a6a827a5389ce0756548bade314d21faeb282283eb8a1c3d0bc9bb42a"));
                 apply.Add("coo",V(0x06009B91,"44ac6be12b5fca0d8de2b27bd8ef95756c509bd8b6d8612ec9572391a25af78b"));
                 apply.Add("dmq",V(0x06009983,"d4af06d7ec23cdbc82af4a65e63e7a5089b53c75c6dc5e3900649fce26e025d8"));
+                apply.Add("bg",V(0x06009BAD,"513fad8e898710c85ab52a5537aefd97e297e8918e32de280b4ecbf70bdef85d"));
+                apply.Add("cfm",V(0x06009B58,"bf39f91aad3ef7191c8bba558edb6e12c2844196e2037e58049a8558ddc4e625"));
                 firearm=T("cd1");component=T("fv");slotType=T("dkk");iconType=T("dkh");
                 independent=T("TimelapseVertigo.Rules.Items.IndependentItemDefinitionProvider`1").MakeGenericType(T("bke"));
                 definition=M("coh","agj");technical=M("bk3","a5");props=M("bk3","a7");kind=M("a1k","i");match=M("cb6","ahb",T("coh"));visual=M("bk3","a3");visualSet=M("bk3","f",typeof(string));
@@ -84,7 +87,7 @@ namespace UnderrailBalance.Plugin
                 var tooltip=typeof(WeaponRetrofitPlugin).GetMethod(nameof(Tooltip),Flags).MakeGenericMethod(tip.ReturnType);
                 installed.Add(tip);HarmonyInstance.Patch(tip,postfix:new HarmonyMethod(tooltip));
                 installed.Add(inventoryTip);HarmonyInstance.Patch(inventoryTip,postfix:new HarmonyMethod(tooltip));
-                Log.LogInfo("Weapon retrofitting enabled (crafted firearms, outside combat).");
+                Log.LogInfo("Weapon retrofitting enabled (compatible firearms, outside combat).");
             }
             catch(Exception e){foreach(var m in installed)HarmonyInstance.Unpatch(m,HarmonyPatchType.All,HarmonyInstance.Id);apply.Clear();instance=null;Log.LogError("Weapon retrofitting disabled: "+e);}
         }
@@ -92,11 +95,13 @@ namespace UnderrailBalance.Plugin
         private static bool Safe(object player)=>player!=null&&ReferenceEquals(player,Player())&&!(bool)Call(combat,null)&&!(bool)Call(M("efk","ap"),player);
         private static IList Bag(object player)=>(IList)Call(items,Call(getInventory,player));
         private static object Def(object item)=>Call(definition,item);
-        private static string Tech(object item)=>(string)Call(technical,Def(item));
+        private static string Tech(object item){var def=Def(item);return (string)Call(technical,def)??(string)Call(visual,def);}
         private static IList Components(object item){var p=Call(props,Def(item));return p?.GetType().GetProperty("Item").GetValue(p,new object[]{"Components"}) as IList;}
         private static string Family(object frame)
         {
-            string code=Tech(frame);
+            string code=Tech(frame)??"";
+            if(code.StartsWith("crossbowParts",StringComparison.OrdinalIgnoreCase))return "bg";
+            if(code.StartsWith("energyPistolFrame",StringComparison.OrdinalIgnoreCase))return "cfm";
             if(code.StartsWith("pistolFrame",StringComparison.OrdinalIgnoreCase))return "ezh";
             if(code.StartsWith("smgFrame",StringComparison.OrdinalIgnoreCase))return "d81";
             if(code.StartsWith("assaultRifleFrame",StringComparison.OrdinalIgnoreCase))return "dp";
@@ -107,11 +112,23 @@ namespace UnderrailBalance.Plugin
         private static bool Fits(object slot,object part)=>part!=null&&component.IsInstanceOfType(part)&&(int)slotCount.GetValue(slot)==1&&(bool)Call(match,filter.GetValue(slot),part);
         private static Plan BuildPlan(object weapon,object part)
         {
-            if(weapon==null||part==null||!firearm.IsInstanceOfType(weapon)||!component.IsInstanceOfType(part)||!independent.IsInstanceOfType(provider.GetValue(weapon,null))||(int)stack.GetValue(weapon,null)!=1||(int)stack.GetValue(part,null)<1)return null;
-            var components=Components(weapon);if(components==null||components.Count<2||components.Cast<object>().Any(x=>x==null||!component.IsInstanceOfType(x)))return null;
+            if(weapon==null||part==null||!firearm.IsInstanceOfType(weapon)||!component.IsInstanceOfType(part)||(int)stack.GetValue(weapon,null)!=1||(int)stack.GetValue(part,null)<1)return null;
+            var components=Components(weapon);
+            if(components==null||components.Count==0)return BuildPredefinedPlan(weapon,part);
+            if(!independent.IsInstanceOfType(provider.GetValue(weapon,null))||components.Count<1||components.Cast<object>().Any(x=>x==null||!component.IsInstanceOfType(x)))return null;
+            var subtype=Call(M("bke","ae"),Def(weapon))?.ToString();
             var frames=components.Cast<object>().Where(x=>Family(x)!=null).ToArray();
-            if(frames.Length!=1)return null;
-            var family=Family(frames[0]);var recipe=Activator.CreateInstance(T(family));
+            string family;
+            if(subtype=="Crossbow")
+            {
+                family="bg";
+                var probe=Activator.CreateInstance(T(family));
+                var basic=((IDictionary)Call(slots,probe))["basicParts"];
+                frames=components.Cast<object>().Where(x=>Fits(basic,x)).ToArray();
+            }
+            else family=frames.Length==1?Family(frames[0]):null;
+            if(family==null||frames.Length!=1)return null;
+            var recipe=Activator.CreateInstance(T(family));
             var table=(IDictionary)Call(slots,recipe);
             var inputs=(IDictionary)Activator.CreateInstance(typeof(Dictionary<,>).MakeGenericType(typeof(string),T("coh")));
             var remaining=components.Cast<object>().ToList();
@@ -129,13 +146,111 @@ namespace UnderrailBalance.Plugin
             for(int i=0;i<remaining.Count;i++)
             {
                 var p=remaining[i];var key=optionalKeys[i];
-                if(!Fits(table[key],p)||!seen.Add(Call(kind,Def(p)))||!ids.Add(Tech(p)))return null;
+                if(!Fits(table[key],p)||!seen.Add(family=="dmq"?(object)Tech(p):Call(kind,Def(p)))||!ids.Add(Tech(p)))return null;
                 inputs[key]=p;
             }
-            if(!Fits(table[optionalKeys[remaining.Count]],part)||seen.Contains(Call(kind,Def(part)))||ids.Contains(Tech(part)))return null;
+            if(!Fits(table[optionalKeys[remaining.Count]],part)||seen.Contains(family=="dmq"?(object)Tech(part):Call(kind,Def(part)))||ids.Contains(Tech(part)))return null;
             inputs[optionalKeys[remaining.Count]]=part;
             return new Plan{Recipe=recipe,Family=family,Frame=frames[0],Inputs=inputs};
         }
+
+        // Named or purchased weapons may have no native crafting provenance.
+        // Reference recipes validate compatibility only, never replace the weapon.
+        private const string RetrofitPartsKey="ube.retrofit.parts";
+        private static string[] SavedRetrofitParts(object def)
+        {
+            var p=Call(props,def);
+            var value=p?.GetType().GetProperty("Item").GetValue(p,new object[]{RetrofitPartsKey}) as string;
+            return string.IsNullOrEmpty(value)?new string[0]:value.Split(new[]{','},StringSplitOptions.RemoveEmptyEntries);
+        }
+        private static string AttachmentGroup(string tech)
+        {
+            if(tech=="extendedPistolMagazine"||tech=="extendedRifleMagazine"||tech=="shotgunTubeExtension")return "magazine";
+            if(tech=="scope"||tech=="anatomicallyAwareScope"||tech=="highResolutionDigitalScope"||tech=="reflexSight")return "scope";
+            return tech;
+        }
+        private static HashSet<string> OccupiedPredefined(object def)
+        {
+            var occupied=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            string description=((string)Call(M("bk3","a0"),def)??"").ToLowerInvariant();
+            string id=((string)Call(technical,def)??"").ToLowerInvariant();
+            void AddIf(string token,string text){if(description.Contains(text))occupied.Add(token);}
+            AddIf("silencer","silencer");AddIf("magazine","extended magazine");
+            AddIf("laserSight","laser sight");AddIf("scope","reflex sight");
+            AddIf("rifleBipod","bipod");AddIf("scope","scope");AddIf("scope","integrated optics");
+            AddIf("forwardGrip","forward grip");AddIf("barrelCompensator","barrel compensator");
+            AddIf("muzzleBrake","muzzle brake");AddIf("smartModule","targeting assistance");
+            AddIf("rifleBarrelRetractor","barrel retractor");
+            var effects=(IList)Call(M("bke","aa"),def);
+            if(effects!=null&&effects.Cast<object>().Any(e=>Equals(F("edm","b").GetValue(e),"rapidReload")))occupied.Add("rapidReloader");
+            if(effects!=null&&effects.Cast<object>().Any(e=>Equals(F("edm","b").GetValue(e),"polarize")))occupied.Add("polarizer");
+            AddIf("crossbowSuperString","especially strong string");
+            AddIf("pneumaticReloader","pneumatic reloading mechanism");
+            AddIf("component.circularWaveAmplifier","circular wave amplifier");
+            AddIf("component.highEfficiencyEnergyConverter","energy converter");
+            var saved=SavedRetrofitParts(def);
+            if(saved!=null)foreach(var value in saved.Cast<string>())occupied.Add(AttachmentGroup(value));
+            if(id.StartsWith("rancor",StringComparison.Ordinal)||id.StartsWith("doublebarreledshotgun",StringComparison.Ordinal))occupied.Add("fixedMagazine");
+            return occupied;
+        }
+        private static Plan BuildPredefinedPlan(object weapon,object part)
+        {
+            var def=Def(weapon);
+            if(!T("bke").IsInstanceOfType(def))return null;
+            string subtype=Call(M("bke","ae"),def)?.ToString()??"";
+            string family,frame,barrel;
+            if(new[]{"Pistol_5","Pistol_762","Pistol_9","Pistol_44"}.Contains(subtype)){family="ezh";frame="PistolFrame";barrel=subtype.Substring(7);}
+            else if(subtype.StartsWith("Smg_",StringComparison.Ordinal)){family="d81";frame="SmgFrame";barrel=subtype.Substring(4);}
+            else if(subtype.StartsWith("AssaultRifle_",StringComparison.Ordinal)){family="dp";frame="AssaultRifleFrame";barrel=subtype.Substring(13);}
+            else if(subtype.StartsWith("Sniper_",StringComparison.Ordinal)){family="coo";frame="SniperFrame";barrel=subtype.Substring(7);}
+            else if(subtype=="Shotgun_Regular"||subtype=="Shotgun_Combat"){family="dmq";frame=subtype=="Shotgun_Combat"?"xpbl\\CombatShotgunFrame":"xpbl\\ShotgunFrame";barrel=null;}
+            else if(subtype=="Crossbow"){family="bg";frame="CrossbowParts";barrel=null;}
+            else if(new[]{"Pistol_Laser","Pistol_Plasma","Pistol_Electro"}.Contains(subtype)){family="cfm";frame="EnergyPistolFrame";barrel=null;}
+            else return null;
+            var recipe=Activator.CreateInstance(T(family));var table=(IDictionary)Call(slots,recipe);
+            var keys=table.Keys.Cast<string>().Where(k=>k.StartsWith("enhancement",StringComparison.Ordinal)).OrderBy(k=>k,StringComparer.Ordinal).ToArray();
+            if(keys.Length==0||!Fits(table[keys[0]],part))return null;
+            var occupied=OccupiedPredefined(def);string group=AttachmentGroup(Tech(part));
+            if(occupied.Contains(group)||group=="magazine"&&occupied.Contains("fixedMagazine"))return null;
+            int count=occupied.Count(x=>x!="fixedMagazine"&&!(family=="coo"&&x=="scope"));
+            if(count>=keys.Length)return null;
+            var inputs=(IDictionary)Activator.CreateInstance(typeof(Dictionary<,>).MakeGenericType(typeof(string),T("coh")));
+            foreach(string key in table.Keys)inputs.Add(key,null);
+            object Load(string path)=>Call(loadComponent,null,"Weapons\\"+path);
+            if(family=="bg"||family=="cfm")
+            {
+                if(family=="cfm")
+                {
+                    inputs["projector"]=Load(subtype=="Pistol_Laser"?"LaserEmitter":subtype=="Pistol_Plasma"?"PlasmaDischarger":"ElectroshockGenerator");
+                    inputs["energyCore"]=Call(loadComponent,null,"EnergyCores\\PlasmaCore");
+                }
+                var basic=Load(family=="bg"?"CrossbowParts1":"EnergyPistolFrame");
+                if(basic==null)return null;
+                T("fv").GetProperty("QualityLevel").SetValue(basic,40,null);
+                inputs[family=="bg"?"basicParts":"frame"]=basic;
+                inputs[keys[0]]=part;
+                return new Plan{Recipe=recipe,Family=family,Frame=basic,Inputs=inputs,Predefined=true};
+            }
+            var barrelItem=Load(barrel==null?"xpbl\\LongShotgunBarrel":"Barrel"+barrel);
+            if(barrelItem==null)return null;
+            inputs["barrel"]=barrelItem;
+            if(family=="coo")inputs["scope"]=Load("Scope");
+            inputs[keys[0]]=part;
+            for(int i=1;i<=(family=="dmq"?3:4);i++)
+            {
+                var candidate=Load(frame+i);
+                if(candidate==null)continue;
+                T("fv").GetProperty("QualityLevel").SetValue(candidate,40,null);
+                inputs["frame"]=candidate;
+                var check=(IDictionary)Activator.CreateInstance(inputs.GetType());
+                foreach(DictionaryEntry entry in inputs)check.Add(entry.Key,entry.Value==null?null:Call(M("coh","fy"),entry.Value));
+                var preview=Call(craft,recipe,null,check);
+                if(!(bool)valid.GetValue(preview))continue;
+                return new Plan{Recipe=recipe,Family=family,Frame=candidate,Inputs=inputs,Predefined=true};
+            }
+            return null;
+        }
+
         private static object[] CompatibleParts(object player,object weapon)
         {
             if(weapon==null||!firearm.IsInstanceOfType(weapon)||!Safe(player)||!Bag(player).Contains(weapon))return new object[0];
@@ -166,25 +281,54 @@ namespace UnderrailBalance.Plugin
             if(!(bool)valid.GetValue(preview)||!(bool)Call(qualifies,preview,player)){error="You do not meet the crafting requirements for this modification.";return false;}
             var result=Call(M("cfe","a"),preview);
             if(result==null){error="The native recipe rejected this combination.";return false;}
-            var copy=Call(M("coh","fy"),weapon);var changed=Def(copy);
-            var original=Def(weapon);
+            var original=Def(weapon);var copy=plan.Predefined?null:Call(M("coh","fy"),weapon);var changed=plan.Predefined?Call(M("bk3","tw"),original):Def(copy);
             if(ReferenceEquals(original,changed))throw new InvalidOperationException("Native clone shared the weapon definition.");
             for(Type type=original.GetType();type!=null&&type!=typeof(object);type=type.BaseType)
                 foreach(var field in type.GetFields(BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.DeclaredOnly))
                     if(field.FieldType.IsValueType||field.FieldType==typeof(string))field.SetValue(changed,field.GetValue(original));
-            var previous=Components(weapon);var componentCopy=(IList)Activator.CreateInstance(previous.GetType());
-            foreach(var c in previous)componentCopy.Add(c);
-            var properties=Call(props,changed);properties.GetType().GetProperty("Item").SetValue(properties,componentCopy,new object[]{"Components"});var newPart=Call(M("coh","fy"),part);stack.SetValue(newPart,1,null);
+            if(!plan.Predefined){
+                var previous=Components(weapon);var componentCopy=(IList)Activator.CreateInstance(previous.GetType());
+                foreach(var c in previous)componentCopy.Add(c);
+                var properties=Call(props,changed);properties.GetType().GetProperty("Item").SetValue(properties,componentCopy,new object[]{"Components"});
+            }
+            var newPart=Call(M("coh","fy"),part);stack.SetValue(newPart,1,null);
             var symbols=new List<string>();var method=apply[plan.Family];object[] args;
             if(plan.Family=="dp")args=new object[]{changed,newPart,symbols,null};
             else if(plan.Family=="coo")args=new object[]{changed,Def(plan.Frame),newPart,symbols,null};
             else if(plan.Family=="dmq")args=new object[]{changed,Call(M("bke","ae"),changed),newPart,symbols};
+            else if(plan.Family=="bg")args=new object[]{changed,newPart,1f,null};
+            else if(plan.Family=="cfm")args=new object[]{changed,newPart,Call(M("bke","ae"),changed)};
             else args=new object[]{changed,newPart,symbols};
             method.Invoke(method.IsStatic?null:plan.Recipe,args);
+            if(plan.Family=="bg")
+            {
+                if(args[3]!=null){error=(string)args[3];return false;}
+                float multiplier=(float)args[2];
+                if(multiplier!=1)
+                {
+                    var ranges=(IList)Call(M("bke","l"),changed);
+                    var previous=(IList)Call(M("bke","l"),Def(priorResult));
+                    var next=(IList)Call(M("bke","l"),Def(result));
+                    var rangeType=T("a1q");
+                    for(int i=0;i<ranges.Count;i++)
+                    {
+                        var range=ranges[i];var damageType=Call(M("a1q","c"),range);
+                        if(Convert.ToInt32(damageType)!=0)continue;
+                        if(!plan.Predefined&&i<previous.Count&&i<next.Count&&Equals(range,previous[i]))ranges[i]=next[i];
+                        else
+                        {
+                            int min=(int)Call(M("a1q","a"),range),max=(int)Call(M("a1q","b"),range);
+                            ranges[i]=Activator.CreateInstance(rangeType,damageType,(int)(min*multiplier),(int)(max*multiplier));
+                        }
+                    }
+                }
+                if(Convert.ToInt32(Call(kind,Def(part)))==14)Call(M("bk3","i",typeof(string)),changed,Call(M("bk3","a0"),changed)+" It is equipped with an especially strong string.");
+                else if(Convert.ToInt32(Call(kind,Def(part)))==15)Call(M("bk3","i",typeof(string)),changed,Call(M("bk3","a0"),changed)+" Its reloading speed is enhanced by a pneumatic reloading mechanism mounted to its sides.");
+            }
             var ap=M("bke","v");
             int oldAp=(int)Call(ap,original),priorAp=(int)Call(ap,Def(priorResult)),previewAp=(int)Call(ap,Def(result));
-            Call(M("bke","a",typeof(int)),changed,Math.Max(1,oldAp+previewAp-priorAp));
-            if(Tech(part)=="rapidReloader")
+            if(!plan.Predefined)Call(M("bke","a",typeof(int)),changed,Math.Max(1,oldAp+previewAp-priorAp));
+            if(!plan.Predefined&&Tech(part)=="rapidReloader")
             {
                 // The added on-hit AP effect must use the native canonical AP cost.
                 var effects=(IList)Call(M("bke","aa"),changed);
@@ -192,6 +336,21 @@ namespace UnderrailBalance.Plugin
                 var addedEffect=effects.Cast<object>().LastOrDefault(e=>(string)F("edm","b").GetValue(e)=="rapidReload");
                 if(canonical!=null&&addedEffect!=null)F("edm","d").SetValue(addedEffect,F("edm","d").GetValue(canonical));
             }
+            object newProvider;
+            if(plan.Predefined)
+            {
+                var metadata=new List<string>();var saved=SavedRetrofitParts(original);
+                if(saved!=null)metadata.AddRange(saved.Cast<string>());
+                metadata.Add(Tech(part));
+                var p=Call(props,changed);
+                if(p==null)throw new InvalidOperationException("Missing native property collection.");
+                p.GetType().GetProperty("Item").SetValue(p,string.Join(",",metadata),new object[]{RetrofitPartsKey});
+                Call(M("bk3","g",typeof(string)),changed,Call(M("bk3","az"),original));
+                Call(visualSet,changed,Call(visual,original));
+                newProvider=Activator.CreateInstance(independent,new[]{changed});
+            }
+            else
+            {
             var newComponents=Components(copy);
             var nativeComponents=Components(result);
             if(newComponents==null||nativeComponents==null||nativeComponents.Count!=newComponents.Count+1){error="Incomplete native component data.";return false;}
@@ -201,9 +360,12 @@ namespace UnderrailBalance.Plugin
             if(added==null){error="The native recipe did not retain the attachment.";return false;}
             stack.SetValue(added,1,null);newComponents.Add(added);
             Call(visualSet,changed,Call(visual,Def(result)));
+            if(plan.Family=="bg"){Call(M("bk3","g",typeof(string)),changed,Call(M("bk3","az"),Def(result)));Call(M("bk3","i",typeof(string)),changed,Call(M("bk3","a0"),Def(result)));}
             // Native crafting propagates the highest component rarity.
             Call(M("bk3","a",M("bk3","bc").ReturnType),changed,Call(M("bk3","bc"),Def(result)));
-            var oldProvider=provider.GetValue(weapon,null);var newProvider=provider.GetValue(copy,null);
+            newProvider=provider.GetValue(copy,null);
+            }
+            var oldProvider=provider.GetValue(weapon,null);
             double oldCondition=(double)durability.GetValue(weapon,null);int oldMax=(int)maxDurability.GetValue(weapon,null);
             int count=(int)stack.GetValue(part,null);int index=bag.IndexOf(part);
             bool removed=false,changedWeapon=false;
