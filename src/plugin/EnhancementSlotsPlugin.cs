@@ -18,6 +18,15 @@ namespace UnderrailBalance.Plugin
         private static MethodInfo slots,match,definition,kind,armorApply,crossbowApply,technical;
         private static FieldInfo optional,filter;
         private static Type component;
+        internal static bool CrossbowExpanded {get;private set;}
+        private static ConstructorInfo crossbowFilter;
+        private static MethodInfo scopeConvert,scopeApply,commonApply,itemDef,descriptionGet,descriptionSet;
+        internal static string CrossbowGroup(string tech)
+        {
+            if(tech=="scope"||tech=="anatomicallyAwareScope"||tech=="highResolutionDigitalScope")return "scope";
+            if(tech=="crossbowReloader"||tech=="pneumaticReloader"||tech=="rapidReloader")return "crossbowReloader";
+            return tech;
+        }
         private static FieldInfo layoutOptional,layoutRecipe,pointX,pointY,sizeWidth,sizeHeight;
         private static MethodInfo placeSlot,slotPosition,slotSize;
         private static ConstructorInfo pointConstructor;
@@ -56,6 +65,25 @@ namespace UnderrailBalance.Plugin
                 if(settings.CrossbowEnhancementSlots>2)
                 {
                     crossbowApply=(MethodInfo)SteamBuild.Verify(m,0x06009BAD,"513fad8e898710c85ab52a5537aefd97e297e8918e32de280b4ecbf70bdef85d");
+                    var gameplay=Path.Combine(Paths.ConfigPath,FishingSettings.FileName);
+                    if(File.Exists(gameplay))
+                    {
+                        using(var input=File.OpenRead(gameplay))
+                            CrossbowExpanded=FishingSettings.ReadFor(input,"sightCompatibility").TryGetValue("sightCompatibilityExpanded",out int enabled)&&enabled==1;
+                    }
+                    if(CrossbowExpanded)
+                    {
+                        crossbowFilter=a.GetType("eh0",true).GetConstructor(new[]{typeof(string[]),typeof(int)});
+                        scopeConvert=(MethodInfo)SteamBuild.Verify(m,0x0600979E,"f539de1ad4a5a0dde9a5d0d80f1ae4108e87f67150628a91c6e9e662ac135a9a");
+                        scopeApply=a.GetType("e6l",true).GetMethod("a",new[]{a.GetType("bke",true),typeof(double)});
+                        commonApply=(MethodInfo)SteamBuild.Verify(m,0x0600981F,"d3c78c6384ed8b6de45ae4e8e9ea51707ab8d4af03782fa234d9530348aa6326");
+                        itemDef=a.GetType("coh",true).GetProperty("Definition").GetGetMethod();
+                        descriptionGet=a.GetType("bk3",true).GetMethod("a0",Type.EmptyTypes);
+                        descriptionSet=a.GetType("bk3",true).GetMethod("i",new[]{typeof(string)});
+                        if(crossbowFilter==null||scopeApply==null||itemDef==null||descriptionGet==null||descriptionSet==null)throw new InvalidDataException("Expanded crossbow mapping missing.");
+                        originals.Add(crossbowApply);
+                        HarmonyInstance.Patch(crossbowApply,postfix:Hook(nameof(ApplyCrossbowExtra)));
+                    }
                     Install(m,"bg",settings.CrossbowEnhancementSlots,0x06009BAA,"34a6f37700dac213e1b66b5588d3bf2c80eefa291daed26a2afa837afa9da0db",0x06009BAC,"088e0fc76581eefddb5628b7f46152d2459b488faf5a7a228ca4bafb85086e07",false,originals);
                 }
                 if(settings.ShotgunEnhancementSlots>1)
@@ -88,7 +116,7 @@ namespace UnderrailBalance.Plugin
             catch(Exception error)
             {
                 foreach(var original in originals)HarmonyInstance.Unpatch(original,HarmonyPatchType.All,HarmonyInstance.Id);
-                limits.Clear();
+                limits.Clear();CrossbowExpanded=false;
                 Log.LogError("Additional enhancement slots not enabled: "+error);
             }
         }
@@ -102,6 +130,7 @@ namespace UnderrailBalance.Plugin
             limits.Add(ctor.DeclaringType,maximum);
             originals.Add(ctor);HarmonyInstance.Patch(ctor,postfix:Hook(nameof(AddSlots)));
             originals.Add(build);HarmonyInstance.Patch(build,prefix:new HarmonyMethod(typeof(EnhancementSlotsPlugin).GetMethod(nameof(Validate),BindingFlags.Static|BindingFlags.NonPublic).MakeGenericMethod(build.ReturnType)),transpiler:Hook(armor?nameof(ExpandArmor):type=="bg"?nameof(ExpandCrossbow):nameof(Expand)));
+            if(type=="bg"&&CrossbowExpanded)HarmonyInstance.Patch(build,postfix:Hook(nameof(CrossbowDescription)));
         }
         private static void PositionExtraSlots(object __instance)
         {
@@ -132,6 +161,11 @@ namespace UnderrailBalance.Plugin
             if(!table.Contains("enhancement1")||!table.Contains("enhancement"+original)||!(bool)optional.GetValue(table["enhancement"+original]))
                 throw new InvalidDataException("Unexpected native enhancement slots.");
             for(int i=original+1;i<=maximum;i++)table.Add("enhancement"+i,clone.Invoke(table["enhancement"+original],null));
+            if(type.FullName=="bg"&&CrossbowExpanded)
+            {
+                var accepted=new[]{"crossbowSuperString","crossbowReloader","rapidReloader","scope","anatomicallyAwareScope","highResolutionDigitalScope","reflexSight","laserSight"};
+                for(int i=1;i<=maximum;i++)filter.SetValue(table["enhancement"+i],crossbowFilter.Invoke(new object[]{accepted,15}));
+            }
         }
         private static bool Validate<T>(object __instance,IDictionary __1,ref string __2,ref T __result) where T:class
         {
@@ -145,7 +179,11 @@ namespace UnderrailBalance.Plugin
                 var part=__1[key];if(part==null)continue;
                 if(!component.IsInstanceOfType(part)||!(bool)match.Invoke(filter.GetValue(table[key]),new[]{part}))
                 {__2="Incompatible enhancement.";__result=null;return false;}
-                if(!armor&&!seen.Add((__instance.GetType().FullName=="dmq"||__instance.GetType().FullName=="cfm")?technical.Invoke(definition.Invoke(part,null),null):kind.Invoke(definition.Invoke(part,null),null)))
+                var def=definition.Invoke(part,null);
+                string family=__instance.GetType().FullName;
+                object group=family=="bg"&&CrossbowExpanded?CrossbowGroup((string)technical.Invoke(def,null)):
+                    (family=="dmq"||family=="cfm")?technical.Invoke(def,null):kind.Invoke(def,null);
+                if(!armor&&!seen.Add(group))
                 {__2="Cannot use multiple enhancements of the same type.";__result=null;return false;}
             }
             return true;
@@ -185,10 +223,43 @@ namespace UnderrailBalance.Plugin
                 if(part!=null)yield return part;
             }
         }
-        private static T CrossbowKind<T>(IDictionary items,int k) where T:class =>
-            CrossbowParts(items).FirstOrDefault(p=>Convert.ToInt32(kind.Invoke(definition.Invoke(p,null),null))==k) as T;
+        private static string CrossbowTech(object part)=>(string)technical.Invoke(definition.Invoke(part,null),null);
+        private static T CrossbowKind<T>(IDictionary items,int k) where T:class
+        {
+            var parts=CrossbowParts(items).Where(p=>Convert.ToInt32(kind.Invoke(definition.Invoke(p,null),null))==k);
+            if(k==16&&CrossbowExpanded)
+            {
+                parts=parts.Where(p=>CrossbowTech(p)!="laserSight").OrderBy(p=>CrossbowTech(p)=="reflexSight"?1:0);
+            }
+            return parts.FirstOrDefault() as T;
+        }
+        private static void ApplyCrossbowExtra(object __0,object __1)
+        {
+            if(__1==null)return;
+            string tech=CrossbowTech(__1);
+            if(tech=="laserSight"&&Convert.ToInt32(kind.Invoke(definition.Invoke(__1,null),null))!=16)
+                scopeApply.Invoke(scopeConvert.Invoke(null,new[]{__1}),new[]{__0,(object)1.0});
+            else if(tech=="rapidReloader"&&!(bool)commonApply.Invoke(null,new object[]{__0,__1,new List<string>()}))
+                throw new InvalidDataException("Native rapid reloader application failed.");
+        }
+        private static void CrossbowDescription(object __result,IDictionary __1)=>DescribeCrossbowExtras(__result,__1);
+        private static void DescribeCrossbowExtras(object weapon,IDictionary items)
+        {
+            if(!CrossbowExpanded||weapon==null)return;
+            var def=itemDef.Invoke(weapon,null);
+            string description=(string)descriptionGet.Invoke(def,null);
+            foreach(var part in CrossbowParts(items))
+            {
+                string tech=CrossbowTech(part);
+                if(tech=="laserSight")description+=" It is equipped with a laser sight.";
+                else if(tech=="rapidReloader")description+=" It has a rapid reloader.";
+                else if(tech=="reflexSight"&&CrossbowParts(items).Any(p=>CrossbowGroup(CrossbowTech(p))=="scope"))
+                    description+=" It is equipped with a reflex sight.";
+            }
+            descriptionSet.Invoke(def,new object[]{description});
+        }
         private static bool CrossbowHasKind(IDictionary items,int k)=>CrossbowKind<object>(items,k)!=null;
-        private static bool CrossbowHasReflex(IDictionary items)=>CrossbowParts(items).Any(p=>Equals(technical.Invoke(definition.Invoke(p,null),null),"reflexSight"));
+        private static bool CrossbowHasReflex(IDictionary items)=>CrossbowParts(items).Any(p=>CrossbowTech(p)=="reflexSight")&&(!CrossbowExpanded||!CrossbowParts(items).Any(p=>CrossbowGroup(CrossbowTech(p))=="scope"));
         private static int CrossbowCount(IDictionary items)=>CrossbowParts(items).Count();
         private static void ApplyCrossbowAll(object recipe,object weapon,IDictionary items,ref float multiplier,ref string error)
         {
@@ -196,7 +267,7 @@ namespace UnderrailBalance.Plugin
             {
                 var args=new object[]{weapon,part,multiplier,error};
                 crossbowApply.Invoke(recipe,args);
-                multiplier=(float)args[2];error=(string)args[3];
+                multiplier=(float)args[2];error=(string)args[3];if(error!=null)break;
             }
         }
         private static IEnumerable<CodeInstruction> ExpandCrossbow(IEnumerable<CodeInstruction> instructions)
@@ -227,6 +298,15 @@ namespace UnderrailBalance.Plugin
                 new CodeInstruction(OpCodes.Ldarg_2),new CodeInstruction(OpCodes.Ldc_I4_S,(sbyte)15),new CodeInstruction(OpCodes.Call,H(nameof(CrossbowHasKind))),
                 new CodeInstruction(OpCodes.Ldarg_2),new CodeInstruction(OpCodes.Ldc_I4_S,(sbyte)14),new CodeInstruction(OpCodes.Call,H(nameof(CrossbowHasKind))),Copy(196),
                 Copy(197),Copy(198),new CodeInstruction(OpCodes.Ldarg_0),Copy(202),new CodeInstruction(OpCodes.Ldarg_2),Copy(204),new CodeInstruction(OpCodes.Ldarg_3),new CodeInstruction(OpCodes.Call,H(nameof(ApplyCrossbowAll))));
+            // The native two-slot duplicate-kind gate is redundant: the prefix
+            // validates every slot and enforces the selected compatibility groups.
+            if(CrossbowExpanded)
+            {
+                if(c[20].opcode!=OpCodes.Ldloc_1||c[21].opcode!=OpCodes.Brfalse||c[30].opcode!=OpCodes.Bne_Un)
+                    throw new InvalidDataException("Unexpected native crossbow duplicate gate.");
+                var branch=new CodeInstruction(OpCodes.Br,c[21].operand);
+                Replace(20,35,branch);
+            }
             return c;
         }
         private static bool IsLocal(CodeInstruction c)=>c.opcode==OpCodes.Ldloc||c.opcode==OpCodes.Ldloc_S||c.opcode==OpCodes.Ldloc_0||c.opcode==OpCodes.Ldloc_1||c.opcode==OpCodes.Ldloc_2||c.opcode==OpCodes.Ldloc_3;

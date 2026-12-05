@@ -226,7 +226,7 @@ namespace UnderrailBalance.Plugin
                         {
                             CraftedStatReference reference=null;
                             statReferences?.TryGetValue(crafted,out reference);
-                            string suffix=subtype.ToString()!="Crossbow"&&rapid?"r":null;
+                            string suffix=rapid?"r":null;
                             // A regular shotgun's native grip subtracts five AP before the rapid reloader.
                             var visualParts=visualKey.Split('.');
                             if(suffix!=null&&subtype.ToString()=="Shotgun_Regular"&&visualParts.Length==4&&visualParts[3].IndexOf('c')>=0)suffix+="c";

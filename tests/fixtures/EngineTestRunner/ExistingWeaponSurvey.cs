@@ -118,7 +118,9 @@ namespace UnderrailBalance.Testing
             // Exercise every added slot, including non-contiguous inputs and actual
             // successive inventory installs. Compare against native full recipes.
             foreach(var spec in new[]{
-                new[]{"bg","CrossbowParts3","CrossbowSuperString","PneumaticReloader","ReflexSight"},
+                new[]{"bg","CrossbowParts3","CrossbowSuperString","PneumaticReloader","Scope","ReflexSight","LaserSight"},
+                new[]{"bg","CrossbowParts3","CrossbowSuperString","RapidReloader","Scope","ReflexSight","LaserSight"},
+                new[]{"bg","CrossbowParts3","Scope","ReflexSight"},
                 new[]{"dmq","xpbl\\ShotgunFrame1","xpbl\\ShotgunChoke","xpbl\\ShotgunTubeExtension","VerticalForegrip","LaserSight","ReflexSight"},
                 new[]{"dmq","xpbl\\CombatShotgunFrame1","xpbl\\ShotgunChoke","xpbl\\ShotgunTubeExtension","VerticalForegrip","LaserSight","ReflexSight"}})
             {
@@ -146,11 +148,15 @@ namespace UnderrailBalance.Testing
                         if(!valid)throw new InvalidOperationException("Craft rejected: "+T("cfe").GetField("e").GetValue(result));
                         return M(T("cfe"),"a").Invoke(result,null);
                     }
-                    string Sig(object item){var d=def.GetValue(item,null);return string.Join("|",new[]{"ab","ai","y","aj","v","f","k"}.Select(n=>M(T("bke"),n).Invoke(d,null)))+"|"+Damage(d)+"|"+Visual(d);}
+                    string Sig(object item){var d=def.GetValue(item,null);return string.Join("|",new[]{"ab","ai","y","aj","v","f","k"}.Select(n=>M(T("bke"),n).Invoke(d,null)))+"|"+Damage(d)+"|"+Visual(d)+"|"+Effects(d);}
                     var full=Make(names);var gapItem=Make(names,true);
                     if(Sig(full)!=Sig(gapItem))throw new InvalidOperationException("Gap crafting changed stats");
                     Make(new[]{names[0],names[0]},false,true);
-                    if(spec[0]=="bg")Make(new[]{"ReflexSight","Scope"},false,true);
+                    if(spec[0]=="bg"){
+                        Make(new[]{"Scope","HighResolutionDigitalScope"},false,true);
+                        Make(new[]{"PneumaticReloader","RapidReloader"},false,true);
+                        Make(new[]{"ReflexSight","ReflexSight"},false,true);
+                    }
                     var weapon=Make(new string[0]);Add(weapon);var oldId=id.GetValue(weapon,null);
                     foreach(var n in names)
                     {

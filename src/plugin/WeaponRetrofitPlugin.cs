@@ -110,6 +110,11 @@ namespace UnderrailBalance.Plugin
             return null;
         }
         private static bool Fits(object slot,object part)=>part!=null&&component.IsInstanceOfType(part)&&(int)slotCount.GetValue(slot)==1&&(bool)Call(match,filter.GetValue(slot),part);
+        private static object PartGroup(string family,object part)
+        {
+            if(family=="bg"&&EnhancementSlotsPlugin.CrossbowExpanded)return EnhancementSlotsPlugin.CrossbowGroup(Tech(part));
+            return family=="dmq"||family=="cfm"?(object)Tech(part):Call(kind,Def(part));
+        }
         private static Plan BuildPlan(object weapon,object part)
         {
             if(weapon==null||part==null||!firearm.IsInstanceOfType(weapon)||!component.IsInstanceOfType(part)||(int)stack.GetValue(weapon,null)!=1||(int)stack.GetValue(part,null)<1)return null;
@@ -146,10 +151,10 @@ namespace UnderrailBalance.Plugin
             for(int i=0;i<remaining.Count;i++)
             {
                 var p=remaining[i];var key=optionalKeys[i];
-                if(!Fits(table[key],p)||!seen.Add(family=="dmq"?(object)Tech(p):Call(kind,Def(p)))||!ids.Add(Tech(p)))return null;
+                if(!Fits(table[key],p)||!seen.Add(PartGroup(family,p))||!ids.Add(Tech(p)))return null;
                 inputs[key]=p;
             }
-            if(!Fits(table[optionalKeys[remaining.Count]],part)||seen.Contains(family=="dmq"?(object)Tech(part):Call(kind,Def(part)))||ids.Contains(Tech(part)))return null;
+            if(!Fits(table[optionalKeys[remaining.Count]],part)||seen.Contains(PartGroup(family,part))||ids.Contains(Tech(part)))return null;
             inputs[optionalKeys[remaining.Count]]=part;
             return new Plan{Recipe=recipe,Family=family,Frame=frames[0],Inputs=inputs};
         }
@@ -163,33 +168,34 @@ namespace UnderrailBalance.Plugin
             var value=p?.GetType().GetProperty("Item").GetValue(p,new object[]{RetrofitPartsKey}) as string;
             return string.IsNullOrEmpty(value)?new string[0]:value.Split(new[]{','},StringSplitOptions.RemoveEmptyEntries);
         }
-        private static string AttachmentGroup(string tech)
+        private static string AttachmentGroup(string tech,bool crossbow=false)
         {
+            if(crossbow&&EnhancementSlotsPlugin.CrossbowExpanded)return EnhancementSlotsPlugin.CrossbowGroup(tech);
             if(tech=="extendedPistolMagazine"||tech=="extendedRifleMagazine"||tech=="shotgunTubeExtension")return "magazine";
             if(tech=="scope"||tech=="anatomicallyAwareScope"||tech=="highResolutionDigitalScope"||tech=="reflexSight")return "scope";
             return tech;
         }
-        private static HashSet<string> OccupiedPredefined(object def)
+        private static HashSet<string> OccupiedPredefined(object def,bool crossbow)
         {
             var occupied=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             string description=((string)Call(M("bk3","a0"),def)??"").ToLowerInvariant();
             string id=((string)Call(technical,def)??"").ToLowerInvariant();
             void AddIf(string token,string text){if(description.Contains(text))occupied.Add(token);}
             AddIf("silencer","silencer");AddIf("magazine","extended magazine");
-            AddIf("laserSight","laser sight");AddIf("scope","reflex sight");
+            AddIf("laserSight","laser sight");AddIf(AttachmentGroup("reflexSight",crossbow),"reflex sight");
             AddIf("rifleBipod","bipod");AddIf("scope","scope");AddIf("scope","integrated optics");
             AddIf("forwardGrip","forward grip");AddIf("barrelCompensator","barrel compensator");
             AddIf("muzzleBrake","muzzle brake");AddIf("smartModule","targeting assistance");
             AddIf("rifleBarrelRetractor","barrel retractor");
             var effects=(IList)Call(M("bke","aa"),def);
-            if(effects!=null&&effects.Cast<object>().Any(e=>Equals(F("edm","b").GetValue(e),"rapidReload")))occupied.Add("rapidReloader");
+            if(effects!=null&&effects.Cast<object>().Any(e=>Equals(F("edm","b").GetValue(e),"rapidReload")))occupied.Add(AttachmentGroup("rapidReloader",crossbow));
             if(effects!=null&&effects.Cast<object>().Any(e=>Equals(F("edm","b").GetValue(e),"polarize")))occupied.Add("polarizer");
             AddIf("crossbowSuperString","especially strong string");
-            AddIf("pneumaticReloader","pneumatic reloading mechanism");
+            AddIf(AttachmentGroup("pneumaticReloader",crossbow),"pneumatic reloading mechanism");
             AddIf("component.circularWaveAmplifier","circular wave amplifier");
             AddIf("component.highEfficiencyEnergyConverter","energy converter");
             var saved=SavedRetrofitParts(def);
-            if(saved!=null)foreach(var value in saved.Cast<string>())occupied.Add(AttachmentGroup(value));
+            if(saved!=null)foreach(var value in saved.Cast<string>())occupied.Add(AttachmentGroup(value,crossbow));
             if(id.StartsWith("rancor",StringComparison.Ordinal)||id.StartsWith("doublebarreledshotgun",StringComparison.Ordinal))occupied.Add("fixedMagazine");
             return occupied;
         }
@@ -210,7 +216,7 @@ namespace UnderrailBalance.Plugin
             var recipe=Activator.CreateInstance(T(family));var table=(IDictionary)Call(slots,recipe);
             var keys=table.Keys.Cast<string>().Where(k=>k.StartsWith("enhancement",StringComparison.Ordinal)).OrderBy(k=>k,StringComparer.Ordinal).ToArray();
             if(keys.Length==0||!Fits(table[keys[0]],part))return null;
-            var occupied=OccupiedPredefined(def);string group=AttachmentGroup(Tech(part));
+            var occupied=OccupiedPredefined(def,family=="bg");string group=AttachmentGroup(Tech(part),family=="bg");
             if(occupied.Contains(group)||group=="magazine"&&occupied.Contains("fixedMagazine"))return null;
             int count=occupied.Count(x=>x!="fixedMagazine"&&!(family=="coo"&&x=="scope"));
             if(count>=keys.Length)return null;

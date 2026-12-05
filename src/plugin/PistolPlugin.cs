@@ -72,7 +72,7 @@ namespace UnderrailBalance.Plugin
                         string v=(string)visual.Invoke(definition,null), id=(string)technical.Invoke(definition,null);
                         bool rapid=false;
                         string subtypeName=key.ToString();
-                        if(string.IsNullOrEmpty(id)&&(Array.IndexOf(FirearmRules.Families["energy"],subtypeName)>=0||Array.IndexOf(FirearmRules.Families["shotgun"],subtypeName)>=0))
+                        if(string.IsNullOrEmpty(id)&&(subtypeName=="Crossbow"||Array.IndexOf(FirearmRules.Families["energy"],subtypeName)>=0||Array.IndexOf(FirearmRules.Families["shotgun"],subtypeName)>=0))
                         {
                             var list=(IList)effects.Invoke(definition,null);
                             if(list!=null)foreach(var effect in list)if(Equals(effectKey.GetValue(effect),"rapidReload")){rapid=true;break;}
