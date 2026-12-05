@@ -16,6 +16,8 @@ namespace UnderrailBalance.Plugin
     public sealed class DifficultyPlugin : BasePlugin
     {
         private static Dictionary<string,int> rules;
+        private static MethodInfo levelCap,difficultyGetter;
+        private static FieldInfo encounter,puzzle,explicitCap;
         private static readonly Dictionary<MethodBase,string[]> sites=new Dictionary<MethodBase,string[]>();
         private static readonly Dictionary<string,string> Keys=new Dictionary<string,string>(StringComparer.Ordinal)
         {
@@ -31,7 +33,7 @@ namespace UnderrailBalance.Plugin
                 var path=Path.Combine(Paths.ConfigPath,FishingSettings.FileName);
                 if(!File.Exists(path))return;
                 using(var input=File.OpenRead(path))rules=FishingSettings.ReadFor(input,"difficulty");
-                if(!rules.Keys.Any(k=>Keys.ContainsValue(k)))return;
+                if(!rules.Keys.Any(k=>Keys.ContainsValue(k))&&!rules.ContainsKey("difficultyDominatingMaxLevel"))return;
                 var module=SteamBuild.Resolve(Paths.ExecutablePath).GetDamage.Module;
                 if(rules.ContainsKey("difficultyNpcHealthPercent")||rules.ContainsKey("difficultyBossHealthPercent"))
                     Register(module,0x06009C64,"3cd24c6ba9dfc37a209ff02e56e90517232d2af6a58402f82790070fe512ad60","nw","h",0,"NpcHealthModifier","NpcBossHealthModifier");
@@ -43,11 +45,24 @@ namespace UnderrailBalance.Plugin
                 }
                 var hook=typeof(DifficultyPlugin).GetMethod(nameof(Rewrite),BindingFlags.Static|BindingFlags.NonPublic);
                 foreach(var site in sites.Keys)HarmonyInstance.Patch(site,transpiler:new HarmonyMethod(hook));
+                if(rules.ContainsKey("difficultyDominatingMaxLevel"))
+                {
+                    levelCap=(MethodInfo)SteamBuild.Verify(module,0x0600AAAF,"ddf35915ef52e03d820c074165e4ecb794ee80b7be4cb32a9c3489e992055a37");
+                    difficultyGetter=(MethodInfo)SteamBuild.Verify(module,0x06009D04,"bcf39f876ed06084029f4a0f6124800fe145a194ba4228d236fbc3dab2ec1913");
+                    var type=difficultyGetter.ReturnType;
+                    encounter=type.GetField("EncounterDifficulty");puzzle=type.GetField("PuzzleDifficulty");explicitCap=type.GetField("MaxLevel");
+                    if(levelCap.DeclaringType.FullName!="c2h"||levelCap.Name!="a"||!levelCap.IsStatic||levelCap.ReturnType!=typeof(int)||levelCap.GetParameters().Length!=0||
+                        type.FullName!="TimelapseVertigo.Rules.GameDifficultySettings"||!difficultyGetter.IsStatic||difficultyGetter.GetParameters().Length!=0||
+                        encounter?.FieldType.FullName!="TimelapseVertigo.Rules.GameDifficulty"||puzzle?.FieldType!=encounter.FieldType||explicitCap?.FieldType!=typeof(int?))
+                        throw new InvalidDataException("Unexpected level cap mapping.");
+                    HarmonyInstance.Patch(levelCap,postfix:new HarmonyMethod(typeof(DifficultyPlugin).GetMethod(nameof(DominatingCap),BindingFlags.Static|BindingFlags.NonPublic)));
+                }
                 Log.LogInfo("Independent difficulty calculation overrides installed.");
             }
             catch(Exception error)
             {
                 foreach(var site in sites.Keys)HarmonyInstance.Unpatch(site,HarmonyPatchType.All,HarmonyInstance.Id);
+                if(levelCap!=null)HarmonyInstance.Unpatch(levelCap,HarmonyPatchType.All,HarmonyInstance.Id);
                 sites.Clear();
                 Log.LogError("Difficulty overrides not applied: "+error);
             }
@@ -58,6 +73,16 @@ namespace UnderrailBalance.Plugin
             if(method==null||method.DeclaringType.FullName!=type||method.Name!=name||method.IsStatic||method.GetParameters().Length!=parameters)
                 throw new InvalidDataException("Unexpected difficulty calculation signature.");
             sites.Add(method,fields);
+        }
+        private static void DominatingCap(ref int __result)
+        {
+            // The native 30 cap requires Expedition; 25 without DLC remains unchanged.
+            // Explicit Custom caps remain authoritative. Do not mutate saved settings.
+            if(__result!=30)return;
+            var settings=difficultyGetter.Invoke(null,null);
+            if(settings!=null&&explicitCap.GetValue(settings)==null&&
+                encounter.GetValue(settings).ToString()=="Dominating"&&puzzle.GetValue(settings).ToString()=="Dominating")
+                __result=rules["difficultyDominatingMaxLevel"];
         }
         internal static float Percent(int value)=>value/100f;
         private static IEnumerable<CodeInstruction> Rewrite(IEnumerable<CodeInstruction> instructions,MethodBase original)
