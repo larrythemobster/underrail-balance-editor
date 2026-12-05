@@ -157,8 +157,11 @@ internal static class SelfTest
                 form.TestControl("crafting","","pistolEnhancementSlots",5);
                 form.TestControl("crafting","","rifleEnhancementSlots",4);
                 form.TestControl("crafting","","metalArmorEnhancementSlots",5);
+                form.TestControl("crafting","","crossbowEnhancementSlots",5);
+                form.TestControl("crafting","","shotgunEnhancementSlots",5);
+                form.TestControl("crafting","","energyPistolEnhancementSlots",5);
                 var enhancementRules=ProfileCodec.Decode(craftingPanel,form.TestCollect()[craftingPanel.FileName]);
-                Check(enhancementRules[("","pistolEnhancementSlots")]=="5"&&enhancementRules[("","rifleEnhancementSlots")]=="4"&&enhancementRules[("","metalArmorEnhancementSlots")]=="5","Crafting slots roundtrip");
+                Check(enhancementRules[("","pistolEnhancementSlots")]=="5"&&enhancementRules[("","rifleEnhancementSlots")]=="4"&&enhancementRules[("","metalArmorEnhancementSlots")]=="5"&&enhancementRules[("","crossbowEnhancementSlots")]=="5"&&enhancementRules[("","shotgunEnhancementSlots")]=="5"&&enhancementRules[("","energyPistolEnhancementSlots")]=="5","Crafting slots roundtrip");
                 form.TestControl("crafting","","pistolEnhancementSlots",null);
                 Check(!ProfileCodec.Decode(craftingPanel,form.TestCollect()[craftingPanel.FileName]).ContainsKey(("","pistolEnhancementSlots")),"Crafting slots reset");
                 form.TestControl("progression","","startingSkills",144);

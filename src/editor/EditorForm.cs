@@ -287,7 +287,7 @@ internal sealed partial class EditorForm : Form
                 if(id==global)
                 {
                     Note("Global balancing (optional)","Changes apply across recipes or feats. Individual settings take priority.",100);
-                    foreach(var f in spec.Fields)if(f.Key.EndsWith("EnhancementSlots",StringComparison.Ordinal)){int original=f.Key=="metalArmorEnhancementSlots"?3:2;Add(DirectRow(spec,new DirectField(f,original,original+" slots","slots")),148);}else Add(SettingCard(spec,"",f),148);
+                    foreach(var f in spec.Fields)if(f.Key.EndsWith("EnhancementSlots",StringComparison.Ordinal)){int original=f.Key=="shotgunEnhancementSlots"?1:f.Key=="metalArmorEnhancementSlots"?3:2;Add(DirectRow(spec,new DirectField(f,original,original+" slots","slots")),148);}else Add(SettingCard(spec,"",f),148);
                 }
                 else if(feat)
                 {
@@ -433,7 +433,7 @@ internal sealed partial class EditorForm : Form
         };
         number.ValueChanged+=(s,e)=>{if(custom.Checked){values[spec][key]=Encoded();MarkDirty();changed?.Invoke();}};
         reset.Click+=(s,e)=>custom.Checked=false;
-        tips.SetToolTip(number,(f.Max==int.MaxValue?"No editor cap beyond the game?s signed 32-bit integer range.":$"Allowed: {number.Minimum} to {number.Maximum} {direct.Unit}").TrimEnd());
+        tips.SetToolTip(number,(f.Max==int.MaxValue?"No editor cap beyond the game's signed 32-bit integer range.":$"Allowed: {number.Minimum} to {number.Maximum} {direct.Unit}").TrimEnd());
         return row;
     }
     private bool Applicable(PanelSpec spec,string section,Field f)
@@ -442,7 +442,12 @@ internal sealed partial class EditorForm : Form
         if(!spec.Sectioned||spec.Id=="melee"||f.Key is "damagePercent" or "baseAttackAp")return true;
         if(values[spec].ContainsKey((section,f.Key)))return true;
         var group=section.StartsWith("category:")?section:Friendly.Group(section);
-        return group is "category:pistol" or "category:smg" or "category:assaultRifle" or "category:sniper";
+        if(group is "category:pistol" or "category:smg" or "category:assaultRifle" or "category:sniper")return true;
+        if(group is "category:crossbow" or "category:energy" or "category:shotgun")
+            return f.Key is "criticalChance" or "criticalDamageBonus" or "precisionBonus" or "optimalRangePercent" or "reloadCostPercent" ||
+                group=="category:shotgun" && (section=="category:shotgun"||section=="subtype:Shotgun_Combat"||WeaponReferences.Find(section)?.subtype=="Shotgun_Combat") &&
+                f.Key is "burstPrecision" or "extraBurstRounds";
+        return false;
     }
     private static bool Basic(Field f)=>f.Key is "damageMin" or "damageMax" or "damagePercent" or "baseAttackAp" or "criticalChance" or "criticalDamageBonus" or "reloadCostPercent";
     private Control SettingCard(PanelSpec spec,string section,Field f,DirectField direct=null)

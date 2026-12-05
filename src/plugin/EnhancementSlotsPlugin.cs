@@ -15,7 +15,7 @@ namespace UnderrailBalance.Plugin
     public sealed class EnhancementSlotsPlugin:BasePlugin
     {
         private static readonly Dictionary<Type,int> limits=new Dictionary<Type,int>();
-        private static MethodInfo slots,match,definition,kind,armorApply;
+        private static MethodInfo slots,match,definition,kind,armorApply,crossbowApply,technical;
         private static FieldInfo optional,filter;
         private static Type component;
         private static FieldInfo layoutOptional,layoutRecipe,pointX,pointY,sizeWidth,sizeHeight;
@@ -31,7 +31,7 @@ namespace UnderrailBalance.Plugin
                 if(!File.Exists(path))return;
                 CraftingSettings settings;
                 using(var stream=File.OpenRead(path))settings=CraftingSettings.Read(stream);
-                if(settings.PistolEnhancementSlots==2&&settings.RifleEnhancementSlots==2&&settings.MetalArmorEnhancementSlots==3)return;
+                if(settings.PistolEnhancementSlots==2&&settings.RifleEnhancementSlots==2&&settings.MetalArmorEnhancementSlots==3&&settings.CrossbowEnhancementSlots==2&&settings.ShotgunEnhancementSlots==1&&settings.EnergyPistolEnhancementSlots==2)return;
                 var m=SteamBuild.Resolve(Paths.ExecutablePath).GetDamage.Module;
                 slots=(MethodInfo)SteamBuild.Verify(m,0x060097CD,"80cc699cbd95dc7eb167bb15668509a273427b339251207abef324e356f78c50");
                 SteamBuild.Verify(m,0x060097DF,"d95562c17a24b91efc0a4c3e3491dbc375e08bbd97793fa1c8071631f97fbd93");
@@ -42,6 +42,7 @@ namespace UnderrailBalance.Plugin
                 match=a.GetType("cb6",true).GetMethod("ahb",new[]{a.GetType("coh",true)});
                 definition=component.GetMethods().Single(x=>x.Name=="fu"&&x.GetParameters().Length==0&&x.ReturnType.FullName=="a1k");
                 kind=a.GetType("a1k",true).GetMethod("i",Type.EmptyTypes);
+                technical=a.GetType("bk3",true).GetMethod("a5",Type.EmptyTypes);
                 if(slots.DeclaringType.FullName!="cwp"||!typeof(IDictionary).IsAssignableFrom(slots.ReturnType)||optional.FieldType!=typeof(bool)||match==null||match.ReturnType!=typeof(bool)||kind.ReturnType.FullName!="ms")
                     throw new InvalidDataException("Unexpected enhancement slot mapping.");
                 if(settings.PistolEnhancementSlots>2)
@@ -52,6 +53,15 @@ namespace UnderrailBalance.Plugin
                     Install(m,"dp",settings.RifleEnhancementSlots,0x06009B0B,"6f34419eb67f5a2128ebcce2bccf6582d1bf0b38a713cd04d07053604c935bbe",0x06009B0D,"a9b3575d5c0b451c48f3f3fa2c76eac4692cfae9f2f0d97a07f34bf65d0493d0",false,originals);
                     Install(m,"coo",settings.RifleEnhancementSlots,0x06009B8C,"9854d6d25333f85b32dcbc48ffc2035dbbcc36802d1d6611ec982d5a9ac8598d",0x06009B8E,"d5ebc48d7706f6a1eae037cd96b290b1014f16504479d895a77658b27e66b608",false,originals);
                 }
+                if(settings.CrossbowEnhancementSlots>2)
+                {
+                    crossbowApply=(MethodInfo)SteamBuild.Verify(m,0x06009BAD,"513fad8e898710c85ab52a5537aefd97e297e8918e32de280b4ecbf70bdef85d");
+                    Install(m,"bg",settings.CrossbowEnhancementSlots,0x06009BAA,"34a6f37700dac213e1b66b5588d3bf2c80eefa291daed26a2afa837afa9da0db",0x06009BAC,"088e0fc76581eefddb5628b7f46152d2459b488faf5a7a228ca4bafb85086e07",false,originals);
+                }
+                if(settings.ShotgunEnhancementSlots>1)
+                    Install(m,"dmq",settings.ShotgunEnhancementSlots,0x06009980,"e2bfa0e0c2a75e86802dcfc8f13a7d21e1febf2a84dcfd3f7a40de261618b04d",0x06009982,"d584fa922bd30696b7543208429a99ada8ee093f07d6596060b566661528e631",false,originals);
+                if(settings.EnergyPistolEnhancementSlots>2)
+                    Install(m,"cfm",settings.EnergyPistolEnhancementSlots,0x06009B54,"88a4c997ca8af71006b9e1b4d5196fec35e540727f396ecd5fdfbcfb546d8126",0x06009B56,"1b1a8aedf07471470f9d8d68efcd72937968d1df21f2b90f1f898813c9946d17",false,originals);
                 if(settings.MetalArmorEnhancementSlots>3)
                 {
                     armorApply=(MethodInfo)SteamBuild.Verify(m,0x06009B7D,"c307f54e54e06f52baba68530e5f5a33a8bcd066b263df36779f1bd8fe7d1ae5");
@@ -91,7 +101,7 @@ namespace UnderrailBalance.Plugin
                 throw new InvalidDataException("Unexpected recipe mapping: "+type);
             limits.Add(ctor.DeclaringType,maximum);
             originals.Add(ctor);HarmonyInstance.Patch(ctor,postfix:Hook(nameof(AddSlots)));
-            originals.Add(build);HarmonyInstance.Patch(build,prefix:new HarmonyMethod(typeof(EnhancementSlotsPlugin).GetMethod(nameof(Validate),BindingFlags.Static|BindingFlags.NonPublic).MakeGenericMethod(build.ReturnType)),transpiler:Hook(armor?nameof(ExpandArmor):nameof(Expand)));
+            originals.Add(build);HarmonyInstance.Patch(build,prefix:new HarmonyMethod(typeof(EnhancementSlotsPlugin).GetMethod(nameof(Validate),BindingFlags.Static|BindingFlags.NonPublic).MakeGenericMethod(build.ReturnType)),transpiler:Hook(armor?nameof(ExpandArmor):type=="bg"?nameof(ExpandCrossbow):nameof(Expand)));
         }
         private static void PositionExtraSlots(object __instance)
         {
@@ -117,7 +127,7 @@ namespace UnderrailBalance.Plugin
         {
             var type=__instance.GetType();
             if(!limits.TryGetValue(type,out var maximum))return;
-            int original=type.FullName=="bdd"?3:2;
+            int original=type.FullName=="bdd"?3:type.FullName=="dmq"?1:2;
             var table=(IDictionary)slots.Invoke(__instance,null);
             if(!table.Contains("enhancement1")||!table.Contains("enhancement"+original)||!(bool)optional.GetValue(table["enhancement"+original]))
                 throw new InvalidDataException("Unexpected native enhancement slots.");
@@ -135,7 +145,7 @@ namespace UnderrailBalance.Plugin
                 var part=__1[key];if(part==null)continue;
                 if(!component.IsInstanceOfType(part)||!(bool)match.Invoke(filter.GetValue(table[key]),new[]{part}))
                 {__2="Incompatible enhancement.";__result=null;return false;}
-                if(!armor&&!seen.Add(kind.Invoke(definition.Invoke(part,null),null)))
+                if(!armor&&!seen.Add((__instance.GetType().FullName=="dmq"||__instance.GetType().FullName=="cfm")?technical.Invoke(definition.Invoke(part,null),null):kind.Invoke(definition.Invoke(part,null),null)))
                 {__2="Cannot use multiple enhancements of the same type.";__result=null;return false;}
             }
             return true;
@@ -152,15 +162,72 @@ namespace UnderrailBalance.Plugin
             var matches=code.Select((ins,i)=>new{c=ins,i}).Where(x=>x.c.opcode==OpCodes.Newarr&&Equals(x.c.operand,component)).ToArray();
             if(matches.Length!=1)throw new InvalidDataException("Unexpected enhancement array count.");
             int start=matches[0].i-1;
-            var c=code.Skip(start).Take(10).ToArray();
-            if(c.Length!=10||c[0].opcode!=OpCodes.Ldc_I4_2||c[1].opcode!=OpCodes.Newarr||c[2].opcode!=OpCodes.Dup||c[3].opcode!=OpCodes.Ldc_I4_0||
-                !IsLocal(c[4])||c[5].opcode!=OpCodes.Stelem_Ref||c[6].opcode!=OpCodes.Dup||c[7].opcode!=OpCodes.Ldc_I4_1||!IsLocal(c[8])||c[9].opcode!=OpCodes.Stelem_Ref||
+            int original=code[start].opcode==OpCodes.Ldc_I4_1?1:2;
+            int length=2+4*original;
+            var c=code.Skip(start).Take(length).ToArray();
+            if(c.Length!=length||c[0].opcode!=(original==1?OpCodes.Ldc_I4_1:OpCodes.Ldc_I4_2)||c[1].opcode!=OpCodes.Newarr||c[2].opcode!=OpCodes.Dup||c[3].opcode!=OpCodes.Ldc_I4_0||
+                !IsLocal(c[4])||c[5].opcode!=OpCodes.Stelem_Ref||(original==2&&(c[6].opcode!=OpCodes.Dup||c[7].opcode!=OpCodes.Ldc_I4_1||!IsLocal(c[8])||c[9].opcode!=OpCodes.Stelem_Ref))||
                 c.Skip(1).Any(x=>x.labels.Count!=0||x.blocks.Count!=0))
                 throw new InvalidDataException("Unexpected native enhancement construction.");
             var first=new CodeInstruction(OpCodes.Ldarg_0);first.labels.AddRange(c[0].labels);first.blocks.AddRange(c[0].blocks);
-            code.RemoveRange(start,10);
+            code.RemoveRange(start,length);
             code.InsertRange(start,new[]{first,new CodeInstruction(OpCodes.Ldarg_2),new CodeInstruction(OpCodes.Call,typeof(EnhancementSlotsPlugin).GetMethod(nameof(Parts),BindingFlags.Static|BindingFlags.NonPublic).MakeGenericMethod(component))});
             return code;
+        }
+        // The verified crossbow recipe uses two hard-coded locals for both
+        // attachment application and its name/artwork flags. Read all slots
+        // before calculating damage, and select its single native scope.
+        private static IEnumerable<object> CrossbowParts(IDictionary items)
+        {
+            for(int i=1;i<=5;i++)
+            {
+                var part=items["enhancement"+i];
+                if(part!=null)yield return part;
+            }
+        }
+        private static T CrossbowKind<T>(IDictionary items,int k) where T:class =>
+            CrossbowParts(items).FirstOrDefault(p=>Convert.ToInt32(kind.Invoke(definition.Invoke(p,null),null))==k) as T;
+        private static bool CrossbowHasKind(IDictionary items,int k)=>CrossbowKind<object>(items,k)!=null;
+        private static bool CrossbowHasReflex(IDictionary items)=>CrossbowParts(items).Any(p=>Equals(technical.Invoke(definition.Invoke(p,null),null),"reflexSight"));
+        private static int CrossbowCount(IDictionary items)=>CrossbowParts(items).Count();
+        private static void ApplyCrossbowAll(object recipe,object weapon,IDictionary items,ref float multiplier,ref string error)
+        {
+            foreach(var part in CrossbowParts(items))
+            {
+                var args=new object[]{weapon,part,multiplier,error};
+                crossbowApply.Invoke(recipe,args);
+                multiplier=(float)args[2];error=(string)args[3];
+            }
+        }
+        private static IEnumerable<CodeInstruction> ExpandCrossbow(IEnumerable<CodeInstruction> instructions)
+        {
+            var c=instructions.ToList();
+            // Instruction positions are pinned by the exact verified IL hash.
+            if(c.Count!=461||c[121].opcode!=OpCodes.Ldloc_1||c[215].opcode!=OpCodes.Ldarg_1||
+                c[330].opcode!=OpCodes.Ldloc_1||c[341].opcode!=OpCodes.Ldloc_S||
+                c[432].opcode!=OpCodes.Ldloc_1||c[436].opcode!=OpCodes.Ldloc_S)
+                throw new InvalidDataException("Unexpected crossbow enhancement instructions: "+c.Count);
+            MethodInfo H(string n)=>typeof(EnhancementSlotsPlugin).GetMethod(n,BindingFlags.Static|BindingFlags.NonPublic);
+            void Replace(int start,int end,params CodeInstruction[] replacement)
+            {
+                var removed=c.Skip(start).Take(end-start).ToArray();
+                if(removed.Any(i=>i.blocks.Count!=0))throw new InvalidDataException("Unexpected crossbow exception block.");
+                replacement[0].labels.AddRange(removed[0].labels);
+                c.RemoveRange(start,end-start);c.InsertRange(start,replacement);
+            }
+            // Apply replacements back-to-front so original indices stay valid.
+            var done=c[433].operand;
+            Replace(432,436,new CodeInstruction(OpCodes.Ldarg_2),new CodeInstruction(OpCodes.Call,H(nameof(CrossbowCount))),new CodeInstruction(OpCodes.Ldc_I4_2),new CodeInstruction(OpCodes.Blt,done));
+            var storeScope=new CodeInstruction(c[340].opcode,c[340].operand);
+            Replace(330,341,new CodeInstruction(OpCodes.Ldarg_2),new CodeInstruction(OpCodes.Ldc_I4_S,(sbyte)16),new CodeInstruction(OpCodes.Call,H(nameof(CrossbowKind)).MakeGenericMethod(component)),storeScope);
+            CodeInstruction Copy(int index)=>new CodeInstruction(c[index].opcode,c[index].operand);
+            Replace(121,215,
+                new CodeInstruction(OpCodes.Ldarg_2),new CodeInstruction(OpCodes.Ldc_I4_S,(sbyte)16),new CodeInstruction(OpCodes.Call,H(nameof(CrossbowHasKind))),Copy(139),
+                new CodeInstruction(OpCodes.Ldarg_2),new CodeInstruction(OpCodes.Call,H(nameof(CrossbowHasReflex))),Copy(159),
+                new CodeInstruction(OpCodes.Ldarg_2),new CodeInstruction(OpCodes.Ldc_I4_S,(sbyte)15),new CodeInstruction(OpCodes.Call,H(nameof(CrossbowHasKind))),
+                new CodeInstruction(OpCodes.Ldarg_2),new CodeInstruction(OpCodes.Ldc_I4_S,(sbyte)14),new CodeInstruction(OpCodes.Call,H(nameof(CrossbowHasKind))),Copy(196),
+                Copy(197),Copy(198),new CodeInstruction(OpCodes.Ldarg_0),Copy(202),new CodeInstruction(OpCodes.Ldarg_2),Copy(204),new CodeInstruction(OpCodes.Ldarg_3),new CodeInstruction(OpCodes.Call,H(nameof(ApplyCrossbowAll))));
+            return c;
         }
         private static bool IsLocal(CodeInstruction c)=>c.opcode==OpCodes.Ldloc||c.opcode==OpCodes.Ldloc_S||c.opcode==OpCodes.Ldloc_0||c.opcode==OpCodes.Ldloc_1||c.opcode==OpCodes.Ldloc_2||c.opcode==OpCodes.Ldloc_3;
         private static IEnumerable<CodeInstruction> ExpandArmor(IEnumerable<CodeInstruction> instructions)

@@ -14,7 +14,7 @@ namespace UnderrailBalance.Plugin
     public sealed class SightCompatibilityPlugin : BasePlugin
     {
         private const BindingFlags Instance=BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic;
-        private static MethodInfo slots,definition,technical,convert,apply,nameGet,nameSet,descriptionGet,descriptionSet,moveGet,moveSet,family;
+        private static MethodInfo slots,definition,technical,convert,apply,nameGet,nameSet,descriptionGet,descriptionSet,moveGet,moveSet,family,common;
         private static FieldInfo filter,ids,focus;
         private static readonly Dictionary<Type,string[]> allowed=new Dictionary<Type,string[]>();
         public override void Load()
@@ -32,6 +32,8 @@ namespace UnderrailBalance.Plugin
                 definition=a.GetType("fv",true).GetMethod("fu",Instance,null,Type.EmptyTypes,null);
                 technical=(MethodInfo)SteamBuild.Verify(module,0x060089E2,"fd07f583ce562732939acc7ca4bf71fde94f54d60d69ef0d5fa732243df7c8be");
                 convert=(MethodInfo)SteamBuild.Verify(module,0x0600979E,"f539de1ad4a5a0dde9a5d0d80f1ae4108e87f67150628a91c6e9e662ac135a9a");
+                common=(MethodInfo)SteamBuild.Verify(module,0x0600981F,"d3c78c6384ed8b6de45ae4e8e9ea51707ab8d4af03782fa234d9530348aa6326");
+                if(!common.IsStatic||common.ReturnType!=typeof(bool)||common.GetParameters().Length!=3||common.DeclaringType.FullName!="c4r")throw new InvalidDataException("Unexpected common attachment mapping.");
                 var scope=a.GetType("e6l",true);var weapon=a.GetType("bke",true);var baseDef=a.GetType("bk3",true);
                 apply=scope.GetMethod("a",Instance,null,new[]{weapon,typeof(double)},null);
                 focus=scope.GetField("d",Instance);
@@ -53,7 +55,8 @@ namespace UnderrailBalance.Plugin
                 Register("ezh",0x06009B9B,"47dea1bc1152c1daec8e96a1433d010216884dc67fa8cc45e31c4786b80962c9",0x06009BA0,"f07bf9d4915b695ebe4e7361e87f67011e63764179da36c678aa79afcf29813f",new[]{"reflexSight"},nameof(ApplyPistolSmg));
                 Register("d81",0x06009B6C,"54f5da456cd30805b09a732433047533e7836e9f28d9d67f3aa20bc5a763f6b5",0x06009B71,"6b64299b10615641d30f77eab3f3a2c1a0e174c6acbca242dbef7b0b98f1d028",new[]{"reflexSight"},nameof(ApplyPistolSmg));
                 Register("dp",0x06009B0B,"6f34419eb67f5a2128ebcce2bccf6582d1bf0b38a713cd04d07053604c935bbe",0x06009B10,"c918fc7a6a827a5389ce0756548bade314d21faeb282283eb8a1c3d0bc9bb42a",new[]{"laserSight"},nameof(ApplyRifle));
-                Register("dmq",0x06009980,"e2bfa0e0c2a75e86802dcfc8f13a7d21e1febf2a84dcfd3f7a40de261618b04d",0x06009983,"d4af06d7ec23cdbc82af4a65e63e7a5089b53c75c6dc5e3900649fce26e025d8",new[]{"reflexSight","laserSight"},nameof(ApplyShotgun));
+                Register("dmq",0x06009980,"e2bfa0e0c2a75e86802dcfc8f13a7d21e1febf2a84dcfd3f7a40de261618b04d",0x06009983,"d4af06d7ec23cdbc82af4a65e63e7a5089b53c75c6dc5e3900649fce26e025d8",new[]{"reflexSight","laserSight","rapidReloader"},nameof(ApplyShotgun));
+                Register("cfm",0x06009B54,"88a4c997ca8af71006b9e1b4d5196fec35e540727f396ecd5fdfbcfb546d8126",0x06009B58,"bf39f91aad3ef7191c8bba558edb6e12c2844196e2037e58049a8558ddc4e625",new[]{"reflexSight","laserSight","rapidReloader"},nameof(ApplyEnergy));
                 Log.LogInfo("Expanded sight crafting compatibility installed.");
             }
             catch(Exception error)
@@ -80,6 +83,15 @@ namespace UnderrailBalance.Plugin
         private static void ApplyShotgun(object __0,object __2)
         {
             ApplyExtra(__0,__2,"reflexSight");ApplyExtra(__0,__2,"laserSight");
+        }
+        private static void ApplyEnergy(object __0,object __1)
+        {
+            ApplyExtra(__0,__1,"reflexSight");ApplyExtra(__0,__1,"laserSight");
+            if(__1!=null&&Equals(technical.Invoke(definition.Invoke(__1,null),null),"rapidReloader"))
+            {
+                if(!(bool)common.Invoke(null,new object[]{__0,__1,new List<string>()}))
+                    throw new InvalidDataException("Native rapid reloader application failed.");
+            }
         }
         private static void ApplyExtra(object weapon,object part,string expected)
         {
