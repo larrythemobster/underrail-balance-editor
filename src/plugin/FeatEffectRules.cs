@@ -46,6 +46,7 @@ namespace UnderrailBalance.Plugin
             new Rule("dtc","gunslingerApReduction","AP cost reduction",3,0,50,"AP","Base attack AP reduction for eligible weapons; the native minimum still applies."),
             new Rule("dtc","gunslingerInitiative","Initiative bonus",7,0,100,"points","Base bonus while wielding an eligible weapon; specialization still applies."),
             new Rule("dtc","gunslingerPistols","Firearm pistols",1,0,1,"","Original firearm-pistol eligibility."),
+            new Rule("dtc","gunslingerEnergyPistols","Energy pistols",0,0,1,"","Allows the Gunslinger AP and initiative bonus with energy pistols."),
             new Rule("dtc","gunslingerSmgs","Submachine guns",0,0,1,"","Allows the Gunslinger AP and initiative bonus with SMGs."),
             new Rule("dtc","gunslingerRifles","Assault rifles",0,0,1,"","Allows the Gunslinger AP and initiative bonus with assault rifles."),
             new Rule("dtc","gunslingerSnipers","Sniper rifles",0,0,1,"","Allows the Gunslinger AP and initiative bonus with sniper rifles."),

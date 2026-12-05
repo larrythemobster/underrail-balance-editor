@@ -14,7 +14,7 @@ namespace UnderrailBalance.Plugin
     public sealed class AttributeEffectsPlugin:BasePlugin
     {
         private static Dictionary<string,int> values;
-        private static MethodInfo nativeDex, nativeLightDex, actorOf, selected, eligible, nativeSkill, abilityName;
+        private static MethodInfo nativeDex, nativeLightDex, actorOf, selected, eligible, nativeSkill, abilityName, weaponDefinition, weaponSubtype;
         private static PropertyInfo abilities, dex;
         public override void Load()
         {
@@ -48,7 +48,7 @@ namespace UnderrailBalance.Plugin
                     Patch(m,0x06002B71,"2692b53ab29702e3a3278ce24c770e71788d88418b91689e9df75689c0da5dca","efk","k",false,typeof(void),0,nameof(Carry),originals);
                 if(Has("agilityMovementThreshold")||Has("agilityMovementPerPoint"))
                     Patch(m,0x06009CE3,"894bbf9fb1c8d702c6fb456cc1afa6c2df292112face0b0f34be8f9581663dd6","dcu","d",false,typeof(void),0,nameof(Movement),originals);
-                if(Has("dexterityApThreshold")||Has("dexterityApReduction"))
+                if(Has("dexterityApThreshold")||Has("dexterityApReduction")||Value("dexterityExtendedWeapons",0)==1)
                 {
                     nativeDex=(MethodInfo)SteamBuild.Verify(m,0x06009CB0,"adde42741ef856cf873bd932aae84bc41c1d1c69b6192d15421091b398f81c0c");
                     nativeLightDex=(MethodInfo)SteamBuild.Verify(m,0x06009D71,"bab8ed43a71b5a14cf84bec7e22b1d6ff571237a6177db592feeccbd64973c28");
@@ -56,6 +56,10 @@ namespace UnderrailBalance.Plugin
                     actorOf=a.GetType("dzz",true).GetMethod("a1",Type.EmptyTypes);
                     selected=a.GetType("dcu",true).GetMethod("u",Type.EmptyTypes);
                     eligible=a.GetType("euf",true).GetMethod("a",new[]{a.GetType("cd1",true)});
+                    weaponDefinition=a.GetType("cd1",true).GetMethods().Single(x=>x.Name=="fu"&&x.GetParameters().Length==0&&x.ReturnType.FullName=="bke");
+                    weaponSubtype=a.GetType("euf",true).GetMethod("d",new[]{weaponDefinition.ReturnType});
+                    if(weaponSubtype==null||!weaponSubtype.IsStatic||Nullable.GetUnderlyingType(weaponSubtype.ReturnType)?.FullName!="TimelapseVertigo.Rules.Combat.WeaponSubtype")
+                        throw new InvalidDataException("Unexpected Dexterity weapon subtype mapping.");
                     abilities=a.GetType("efk",true).GetProperty("BaseAbilities");
                     dex=abilities.PropertyType.GetProperty("Dexterity");
                     if(nativeDex.DeclaringType.FullName!="dcu"||nativeLightDex.DeclaringType.FullName!="euf"||actorOf.ReturnType.FullName!="efk"||selected.ReturnType.FullName!="cd1"||eligible.ReturnType!=typeof(bool)||!eligible.IsStatic||dex.PropertyType!=typeof(int))
@@ -63,9 +67,12 @@ namespace UnderrailBalance.Plugin
                     // Do not detour double-return methods on the x86 CLR. Rewrite
                     // their integer-return callers instead (avoids native return-buffer glue).
                     Patch(m,0x06009CB1,"eba0a4450e4fc07dd013c97560170509b89da1bde7ff52674f3045577686149d","dcu","av",false,typeof(int),0,nameof(WeaponDexterity),originals);
+                    if(Has("dexterityApThreshold")||Has("dexterityApReduction"))
+                    {
                     Patch(m,0x0600AED7,"bca7368e110f4e60b903a5bbb3d9aa67f276cfd4c6220c4e20b8162cc85f8beb","brm","hi",false,typeof(int),1,nameof(ThrowingDexterity),originals);
                     Patch(m,0x0600AEF6,"d5d34b66380b6c46d5f4396fd33eeda4c378e836b1b695f74000ebc6f7e1ceb6","ew2","hi",false,typeof(int),1,nameof(ThrowingDexterity),originals);
                     Patch(m,0x0600AF0C,"d5d34b66380b6c46d5f4396fd33eeda4c378e836b1b695f74000ebc6f7e1ceb6","a0y","hi",false,typeof(int),1,nameof(ThrowingDexterity),originals);
+                    }
                 }
                 if(ProgressionSettings.SkillAttributeNames.Any(name=>Has("skill"+name+"EffectPercent")))
                 {
@@ -150,7 +157,14 @@ namespace UnderrailBalance.Plugin
         }
         private static double WeaponFactor(object offense)
         {
-            if(!(bool)eligible.Invoke(null,new[]{selected.Invoke(offense,null)}))return 1;
+            var weapon=selected.Invoke(offense,null);
+            if(!(bool)eligible.Invoke(null,new[]{weapon}))
+            {
+                if(weapon==null||Value("dexterityExtendedWeapons",0)!=1)return 1;
+                var def=weaponDefinition.Invoke(weapon,null);
+                var subtype=def==null?null:weaponSubtype.Invoke(null,new[]{def})?.ToString();
+                if(!new[]{"assaultRifle","crossbow","sniper","shotgun","energy"}.Any(f=>Array.IndexOf(FirearmRules.Families[f],subtype)>=0))return 1;
+            }
             return DexterityFactor(actorOf.Invoke(offense,null));
         }
         private static float SkillFactor(object attribute,int bonus)

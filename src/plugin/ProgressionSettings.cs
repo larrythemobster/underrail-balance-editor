@@ -60,8 +60,9 @@ namespace UnderrailBalance.Plugin
             new Rule("strengthFortitudeWeight","Strength: fortitude weight (%)",20,0,200,"Original 20% of Strength contributes to the native fortitude calculation."),
             new Rule("strengthCarryBase","Strength: base carrying capacity",100,0,100000,"Base carry weight before Strength and difficulty modifiers."),
             new Rule("strengthCarryPerPoint","Strength: carry weight per point",10,0,10000,"Original 10 per Strength point. Difficulty and equipment bonuses remain."),
-            new Rule("dexterityApThreshold","Dexterity: AP reduction threshold",5,0,30,"Only points above this value reduce AP for eligible light weapons."),
-            new Rule("dexterityApReduction","Dexterity: AP reduction per point (%)",3,0,100,"Percentage points per Dexterity above threshold. Native eligibility, minimum AP and feat modifiers remain."),
+            new Rule("dexterityExtendedWeapons","Dexterity: extend attack AP reduction",0,0,1,"1 enables assault rifles, crossbows, sniper rifles, shotguns and energy pistols; native light weapon eligibility remains. 0 retains the original categories."),
+            new Rule("dexterityApThreshold","Dexterity: AP reduction threshold",5,0,30,"Only points above this value reduce AP for eligible weapons."),
+            new Rule("dexterityApReduction","Dexterity: AP reduction per point (%)",3,0,100,"Percentage points per Dexterity above threshold. Minimum AP and feat modifiers remain; extended eligibility is optional."),
             new Rule("agilityMovementThreshold","Agility: movement bonus threshold",5,0,30,"Only points above this value add movement points."),
             new Rule("agilityMovementPerPoint","Agility: movement points per point",3,0,10000,"Bonus movement points per Agility above threshold. Armor penalties remain.")
         };

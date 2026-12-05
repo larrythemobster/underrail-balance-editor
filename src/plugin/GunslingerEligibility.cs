@@ -13,12 +13,14 @@ namespace UnderrailBalance.Plugin
     // Keep both checks local to this feat; never reclassify a weapon globally.
     internal static class GunslingerEligibility
     {
-        private static MethodInfo offense,currentWeapon,definition,category,nativeFirearm;
+        private static MethodInfo offense,currentWeapon,definition,category,nativeFirearm,subtype;
+        private static bool energySelected;
         private static readonly bool[] Selected=new bool[6];
         private static readonly string[] Keys={"gunslingerPistols","gunslingerSmgs","gunslingerRifles","gunslingerSnipers","gunslingerShotguns","gunslingerCrossbows"};
         internal static void Install(Harmony harmony,Module module,FeatSettings settings,List<MethodInfo> patched)
         {
-            if(!Keys.Any(settings.Has))return;
+            if(!Keys.Any(settings.Has)&&!settings.Has("gunslingerEnergyPistols"))return;
+            energySelected=settings.Get("gunslingerEnergyPistols",0)==1;
             for(int i=0;i<Keys.Length;i++)Selected[i]=settings.Get(Keys[i],i==0?1:0)==1;
             var method=SteamBuild.Verify(module,0x0600AA28,"0b85baa48c502a06b8977cfd7864ce51c921d2f9996acc0427471b2c6fa8f081") as MethodInfo;
             var assembly=module.Assembly;
@@ -31,6 +33,9 @@ namespace UnderrailBalance.Plugin
             offense=Find("efk","u","dcu");currentWeapon=Find("dcu","u","cd1");
             definition=Find("cd1","fu","bke");category=Find("bke","e","btz");
             nativeFirearm=Find("euf","m","System.Boolean",assembly.GetType("cd1",true));
+            subtype=assembly.GetType("euf",true).GetMethod("d",new[]{definition.ReturnType});
+            if(subtype==null||!subtype.IsStatic||Nullable.GetUnderlyingType(subtype.ReturnType)?.FullName!="TimelapseVertigo.Rules.Combat.WeaponSubtype")
+                throw new InvalidDataException("Unexpected Gunslinger subtype mapping.");
             if(Enum.GetUnderlyingType(category.ReturnType)!=typeof(int))throw new InvalidDataException("Unexpected Gunslinger weapon category.");
             patched.Add(method);
             harmony.Patch(method,transpiler:new HarmonyMethod(typeof(GunslingerEligibility).GetMethod(nameof(Rewrite),BindingFlags.Static|BindingFlags.NonPublic)));
@@ -43,9 +48,12 @@ namespace UnderrailBalance.Plugin
         private static bool Eligible(object weapon)
         {
             int kind=Category(weapon);
-            if(kind<0||kind>=Selected.Length||!Selected[kind])return false;
-            // Preserve the original conventional-firearm predicate for pistols.
-            return kind!=0||(bool)nativeFirearm.Invoke(null,new[]{weapon});
+            if(kind<0||kind>=Selected.Length)return false;
+            if(kind!=0)return Selected[kind];
+            // Keep conventional and energy pistol switches independent.
+            if((bool)nativeFirearm.Invoke(null,new[]{weapon}))return Selected[0];
+            var def=definition.Invoke(weapon,null);
+            return energySelected&&Array.IndexOf(FirearmRules.Families["energy"],subtype.Invoke(null,new[]{def})?.ToString())>=0;
         }
         private static int EquippedCategory(object actor)
         {
