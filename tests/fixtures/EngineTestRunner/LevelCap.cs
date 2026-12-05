@@ -36,7 +36,7 @@ namespace UnderrailBalance.Testing
                 var abilities=actorType.GetProperty("BaseAbilities").GetValue(actor,null);
                 SetNativeStat(M(T("bn2"),"a",typeof(Type)).Invoke(abilities,new object[]{T("av8")}),5);
                 // Grant XP through the native method, then use native eligibility and level-up.
-                for(int next=30;next<=actual+1;next++)
+                for(int next=30;next<=(actual==int.MaxValue?250:actual+1);next++)
                 {
                     foreach(var setter in setters)setter.Invoke(actor,new object[]{0});
                     M(player,"e",typeof(int)).Invoke(actor,new object[]{0});
@@ -55,6 +55,13 @@ namespace UnderrailBalance.Testing
                     CheckProgressionReload(player,actor,level,getters,points,next);
                     rows.Add(new{mode,next,cost,can,points,xp=(int)M(player,"i").Invoke(actor,null)});
                 }
+            }
+            if(actual==int.MaxValue)
+            {
+                int extreme=(int)required.Invoke(null,new object[]{1000000,Enum.Parse(modeType,"Classic"),5});
+                if(extreme!=int.MaxValue)throw new InvalidOperationException("Classic XP overflow was not prevented");
+                int oddityExtreme=(int)required.Invoke(null,new object[]{int.MaxValue,Enum.Parse(modeType,"Oddity"),5});
+                if(oddityExtreme!=70)throw new InvalidOperationException("Oddity XP overflow was not prevented");
             }
             // Verify an explicitly configured custom cap still wins.
             explicitCap.SetValue(preset,42);

@@ -25,7 +25,7 @@ try{
  foreach($stage in 'vanilla','custom','progression'){
   foreach($f in Get-ChildItem $cfg -Filter 'underrailbalance.*.cfg'){Remove-Item -LiteralPath $f.FullName}
   if($stage -ne 'vanilla'){
-   @('schemaVersion=1','difficultyDominatingMaxLevel=50')|Set-Content (Join-Path $cfg 'underrailbalance.gameplay.cfg') -Encoding ascii
+   @('schemaVersion=1','difficultyDominatingUncapped=1')|Set-Content (Join-Path $cfg 'underrailbalance.gameplay.cfg') -Encoding ascii
   }
   if($stage -eq 'progression'){
    @('schemaVersion=1','levelSkills=55','featInterval=1','levelFeats=2','startingSkillCap=25','skillCapGrowth=7')|Set-Content (Join-Path $cfg 'underrailbalance.progression.cfg') -Encoding ascii
@@ -54,8 +54,8 @@ try{
 }
 foreach($stage in 'vanilla','custom','progression'){
  $report=Get-Content (Join-Path $out "$stage.json") -Raw|ConvertFrom-Json
- $expected=if($stage -eq 'vanilla'){30}else{50}
- if($report.actual -ne $expected -or $report.rows.Count -ne (2*($expected-28))){throw "Unexpected cap or incomplete level matrix: $stage"}
+ $expected=if($stage -eq 'vanilla'){30}else{[int]::MaxValue}
+ if($report.actual -ne $expected -or $report.rows.Count -ne $(if($stage -eq 'vanilla'){4}else{442})){throw "Unexpected cap or incomplete level matrix: $stage"}
  foreach($r in $report.rows){
   if($r.can -ne ($r.next -le $expected)){throw 'Unexpected eligibility'}
   if(!$r.can){continue}
@@ -64,4 +64,4 @@ foreach($stage in 'vanilla','custom','progression'){
   if($r.points[0] -ne 0 -or $r.points[1] -ne $skills -or $r.points[2] -ne $feats -or $r.points[3] -ne ($r.next-15)){throw "Wrong award at $stage $($r.next)"}
  }
 }
-Write-Host 'PASS 92 native level eligibility / XP / award cases, with detached character serialization at each successful level'
+Write-Host 'PASS 888 native level eligibility / XP / award cases, with detached character serialization at each successful level'

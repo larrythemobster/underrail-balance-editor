@@ -9,7 +9,7 @@ namespace UnderrailBalance.Plugin
     {
         internal const string FileName="underrailbalance.gameplay.cfg";
         internal static readonly ProgressionSettings.Rule[] Rules={
-            new ProgressionSettings.Rule("difficultyDominatingMaxLevel","DOMINATING maximum level",30,30,50,"With Expedition, increases the default DOMINATING level cap to the selected level. Custom difficulty caps and other difficulty mechanics remain unchanged."),
+            new ProgressionSettings.Rule("difficultyDominatingUncapped","DOMINATING: remove level cap",0,0,1,"1 removes the gameplay level cap with Expedition. 0 retains the original cap. Native integer storage limits still apply. Explicit Custom caps and other difficulty mechanics remain unchanged."),
             new ProgressionSettings.Rule("difficultyNpcHealthPercent","Enemy health multiplier",100,1,1000,"Absolute difficulty percentage. Applies on any selected difficulty when customized; 100% = normal, 200% = DOMINATING. Other health modifiers remain."),
             new ProgressionSettings.Rule("difficultyBossHealthPercent","Boss health multiplier",100,1,1000,"Absolute difficulty percentage; 100% = normal, 400% = DOMINATING. Other health modifiers remain."),
             new ProgressionSettings.Rule("difficultyDegradationPercent","Item degradation rate",100,0,1000,"Absolute durability-loss percentage; 25% = quarter wear, 0% = no difficulty-scaled wear. Applies on any selected difficulty."),

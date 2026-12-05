@@ -58,7 +58,7 @@ internal sealed partial class EditorForm
                 rows.Controls.Add(DirectRow(spec,new DirectField(spec.Fields.Single(f=>f.Key==rule.Key),0,"0 (original)","")),0,rows.RowCount++);
                 continue;
             }
-            string unit=(rule.Key=="sightCompatibilityExpanded"||rule.Key=="weaponRetrofitEnabled")?"":rule.Key.StartsWith("fishing")?"seconds":rule.Key.EndsWith("Percent")?"%":rule.Key.StartsWith("generatedQuality",StringComparison.Ordinal)?"quality":rule.Key=="difficultyDominatingMaxLevel"?"levels":rule.Key=="attachmentAnatomicalPrecisionBonus"||rule.Key=="attachmentDigitalPrecisionBonus"?"percentage points":rule.Key=="attachmentMuzzleRounds"?"rounds":rule.Key=="taserAp"?"AP":"turns";
+            string unit=(rule.Key=="sightCompatibilityExpanded"||rule.Key=="weaponRetrofitEnabled")?"":rule.Key.StartsWith("fishing")?"seconds":rule.Key.EndsWith("Percent")?"%":rule.Key.StartsWith("generatedQuality",StringComparison.Ordinal)?"quality":rule.Key=="difficultyDominatingUncapped"?"":rule.Key=="attachmentAnatomicalPrecisionBonus"||rule.Key=="attachmentDigitalPrecisionBonus"?"percentage points":rule.Key=="attachmentMuzzleRounds"?"rounds":rule.Key=="taserAp"?"AP":"turns";
             rows.RowStyles.Add(new RowStyle(SizeType.Absolute,120));
             rows.Controls.Add(DirectRow(spec,new DirectField(spec.Fields.Single(f=>f.Key==rule.Key),rule.Original,(rule.Key=="difficultyNpcHealthPercent"?"100% Normal / 200% DOMINATING":rule.Key=="difficultyBossHealthPercent"?"100% Normal / 400% DOMINATING":rule.Key=="generatedQualityMax"?"Default Q300 when active":rule.Original+" "+unit),unit)),0,rows.RowCount++);
         }
