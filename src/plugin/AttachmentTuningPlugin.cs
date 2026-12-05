@@ -86,6 +86,10 @@ namespace UnderrailBalance.Plugin
                 default:return;
             }
             for(int i=0;i<keys.Length;i++)if(keys[i]!=null&&rules.ContainsKey(keys[i]))scopeFields[i].SetValue(__result,Scale((double)scopeFields[i].GetValue(__result),keys[i]));
+            // These scope types have no native precision bonus to multiply.
+            string added=id=="anatomicallyAwareScope"?"attachmentAnatomicalPrecisionBonus":id=="highResolutionDigitalScope"?"attachmentDigitalPrecisionBonus":null;
+            if(added!=null&&rules.TryGetValue(added,out int points))
+                scopeFields[0].SetValue(__result,(double)scopeFields[0].GetValue(__result)+points/100.0);
         }
         private static float? Magazine(float? value,int percent)=>value.HasValue?(float?)(percent/100f):value;
         private static float? BipodPrecision(float? value,int percent)=>value.HasValue?(float?)(value.Value*percent/100f):value;

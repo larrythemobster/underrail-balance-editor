@@ -41,6 +41,8 @@ namespace UnderrailBalance.Plugin
             new ProgressionSettings.Rule("attachmentBipodApPercent","Bipod: AP penalty",100,0,300,"Percent of native AP penalty; native family rounding and scaling remain."),
             new ProgressionSettings.Rule("attachmentScopePrecisionPercent","Scope: precision bonus",100,0,300,"Percent of the standard scope's native precision bonus."),
             new ProgressionSettings.Rule("attachmentScopeCritPercent","Scope: critical chance bonus",100,0,300,"Percent of native critical chance contribution."),
+            new ProgressionSettings.Rule("attachmentAnatomicalPrecisionBonus","Anatomically aware scope: added precision",0,0,100,"Additional percentage points of weapon precision; 0 preserves native behavior. Applies when crafting or installing the scope."),
+            new ProgressionSettings.Rule("attachmentDigitalPrecisionBonus","Digital scope: added precision",0,0,100,"Additional percentage points of weapon precision; 0 preserves native behavior. Applies when crafting or installing the scope."),
             new ProgressionSettings.Rule("attachmentAnatomicalCritDamagePercent","Anatomically aware scope: critical damage",100,0,300,"Percent of native critical damage bonus."),
             new ProgressionSettings.Rule("attachmentDigitalCritPercent","Digital scope: critical chance",100,0,300,"Percent of native critical chance bonus."),
             new ProgressionSettings.Rule("attachmentReflexPrecisionPercent","Reflex sight: precision bonus",100,0,300,"Percent of native precision bonus."),

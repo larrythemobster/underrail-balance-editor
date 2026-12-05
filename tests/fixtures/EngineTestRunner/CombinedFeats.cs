@@ -8,6 +8,7 @@ namespace UnderrailBalance.Testing
     {
         private static string CombinedFeats()
         {
+            if(Environment.GetEnvironmentVariable("UBE_SCOPE_PRECISION_TEST")=="1")return ScopePrecision();
             if(Environment.GetEnvironmentVariable("UBE_EXTENDED_AP_TEST")=="1")return ExtendedWeaponAp();
             var create=Map(0x06008903,"2230a9bcf0a95e8c3a1240312e5e019e83a57463edc021f1adc7995493823f6b","ez2","a");
             var aggregate=Map(0x06009C6A,"fc560d7d33d1ff1fc070639575abe074a6787dfb3a9f7f81f8c7433cf19d4cc1","nw","a");
