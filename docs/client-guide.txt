@@ -1,4 +1,4 @@
-UNDERRAIL BALANCE EDITOR - 0.35 PREVIEW
+UNDERRAIL BALANCE EDITOR - 0.37 PREVIEW
 =======================================
 
 UPDATING FROM EARLIER PREVIEWS
@@ -235,15 +235,48 @@ ATTRIBUTE EFFECTS AND ADDITIONAL ENHANCEMENTS
   Back up your saves before testing.
 
 RETROFIT WEAPONS (EXPERIMENTAL)
-- Gameplay > Install attachments on existing crafted guns: set to 1,
+- Gameplay > Install attachments on existing weapons: set to 1,
   save changes and restart the game.
-- Carry an eligible crafted firearm and compatible enhancement in your
-  own inventory. Right-click the firearm outside combat, then left-click
+- Carry an eligible weapon and compatible enhancement in your
+  own inventory. Right-click the weapon outside combat, then left-click
   the enhancement icon on the native action wheel. The >> icon cycles through
   additional choices. Right-click to cancel.
 - The original crafting requirements, configured slot limits and
   duplicate restrictions still apply. Exactly one component is consumed.
-  Existing attachments cannot be removed; unique weapons and equipped
-  weapons are excluded. Put the gun in your inventory first.
+  Existing attachments cannot be removed. Put the weapon in your inventory
+  first. Supported types include conventional firearms, crossbows and energy
+  pistols, including eligible named and unique weapons. Heavy weapons and
+  melee weapons are not supported.
 - Test on a separate manual save. This feature is independent of expanded
   sight compatibility and expanded enhancement slot counts.
+
+SNIPE FIRING PREPARATION DELAY
+- Feats > Snipe > Firing preparation delay: 4000 ms is vanilla,
+  500 ms matches Aimed Shot's preparation delay, and 0 removes it.
+  Normal firing animation and cooldown remain independent.
+
+EXPANDED WEAPON ENHANCEMENT SLOTS
+- Crafting > Global balancing: set crossbow, shotgun and energy pistol
+  enhancement slots independently, up to 5. Save and restart.
+- Enable Gameplay > Expanded sight compatibility for the new combinations.
+  Crossbows accept Super String, a conventional scope, a reflex sight,
+  a laser sight and either a Pneumatic Reloader or Rapid Reloader.
+  The two reloader types cannot be combined. Duplicate types are rejected.
+- Regular and combat shotguns and energy pistols support five distinct
+  compatible enhancements, including the newly supported sights and
+  rapid reloaders. The limits also apply when retrofitting eligible weapons.
+
+COMBAT AND PROGRESSION
+- Character Progression > Dexterity: extend attack AP reduction enables
+  the additional firearm and crossbow categories without changing native
+  eligibility. Enable the desired Gunslinger weapon categories separately.
+- Interloper: edit stealth movement penalty and retained movement points.
+  The retained points cannot exceed available movement points. Opening
+  combat from stealth preserves the permitted amount; subsequent attacks
+  do not restore spent movement.
+- Gameplay > DOMINATING: remove level cap is opt-in. Native integer limits
+  still apply; explicit Custom caps are retained.
+- Gameplay attachment settings allow additional precision for anatomically
+  aware and high-resolution digital scopes when crafted or installed.
+- Unique firearm overrides remain effective after compatible attachments
+  are installed. The attachment bonuses and native special effects remain.
