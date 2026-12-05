@@ -67,7 +67,7 @@ internal static class Friendly
     internal static string Unit(Field f)=>Multiplier(f)||new[]{"criticalChance","criticalDamageBonus","precisionBonus","burstPrecision"}.Contains(f.Key)?"%":f.Key=="baseAttackAp"?"AP":f.Key=="extraBurstRounds"?"rounds":f.Key is "expertiseDamageCap" or "damageMin" or "damageMax"?"damage":"points";
     internal static string Explain(Field f)=>f.Key switch
     {
-        "damageMin"=>"Sets the lower base damage. Generated weapons scale this value relative to the original reference.","damageMax"=>"Sets the upper base damage. Generated weapons scale this value relative to the original reference.","damagePercent"=>"Scales each weapon?s own base damage. 100% is unchanged; 150% adds 50%. Individual damage bounds take priority.",
+        "damageMin"=>"Sets the lower base damage. Generated weapons scale this value relative to the original reference.","damageMax"=>"Sets the upper base damage. Generated weapons scale this value relative to the original reference.","damagePercent"=>"Scales each weapon's own base damage. 100% is unchanged; 150% adds 50%. Individual damage bounds take priority.",
         "baseAttackAp"=>"Base AP shown on the item. The actual attack cost still uses Dexterity for eligible weapons, feats and the native minimum AP.",
         "criticalChance"=>"Base critical hit chance before character bonuses.",
         "criticalDamageBonus"=>"Extra critical hit damage. 100% means double damage.",
