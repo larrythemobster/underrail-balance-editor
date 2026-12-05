@@ -26,16 +26,16 @@ namespace UnderrailBalance.Testing
                 new[]{"cfm","PlasmaDischarger"},
                 new[]{"cfm","ElectroshockGenerator"},
                 new[]{"dmq","xpbl\\ShotgunFrame1"},
-                new[]{"dmq","xpbl\\CombatShotgunFrame1"}
+                new[]{"dmq","xpbl\\CombatShotgunFrame1"}, new[]{"bg","CrossbowParts1"}, new[]{"bg","CrossbowParts2"}, new[]{"bg","CrossbowParts3"}, new[]{"bg","CrossbowParts4"}, new[]{"bg","CrossbowParts5"}
             };
             foreach(var spec in specs)
             foreach(int quality in new[]{20,40,60})
             {
-                bool energy=spec[0]=="cfm";
+                bool energy=spec[0]=="cfm"; bool crossbow=spec[0]=="bg";
                 var recipe=Activator.CreateInstance(T(spec[0]));
                 var slots=(IDictionary)T("cwp").GetProperty("Slots").GetValue(recipe,null);
                 int count=slots.Keys.Cast<string>().Count(k=>k.StartsWith("enhancement"));
-                if(count!=(expanded?5:energy?2:1))throw new InvalidOperationException("Wrong slots "+spec[1]+": "+count);
+                if(count!=(expanded?5:(energy||crossbow)?2:1))throw new InvalidOperationException("Wrong slots "+spec[1]+": "+count);
 
                 object Load(string key,int q)
                 {
@@ -48,7 +48,7 @@ namespace UnderrailBalance.Testing
                 {
                     var input=(IDictionary)Activator.CreateInstance(typeof(Dictionary<,>).MakeGenericType(typeof(string),T("coh")));
                     foreach(string key in slots.Keys)input.Add(key,null);
-                    if(energy)
+                    if(crossbow) input["basicParts"]=Load("Weapons\\"+spec[1],quality); else if(energy)
                     {
                         input["frame"]=Load("Weapons\\EnergyPistolFrame",quality);
                         input["projector"]=Load("Weapons\\"+spec[1],quality);
@@ -90,11 +90,12 @@ namespace UnderrailBalance.Testing
                     }
                     return (int)offenseAp.Invoke(offense,null);
                 }
-                var vanillaPart=energy?"SmartModule":"xpbl\\ShotgunChoke";
-                var fullParts=energy?new[]{"SmartModule","CircularWaveAmplifier","LaserSight","ReflexSight","RapidReloader"}:
+                var vanillaPart=crossbow?"PneumaticReloader":energy?"SmartModule":"xpbl\\ShotgunChoke";
+                var fullParts=crossbow?new[]{"CrossbowSuperString","Scope","ReflexSight","LaserSight","RapidReloader"}:energy?new[]{"SmartModule","CircularWaveAmplifier","LaserSight","ReflexSight","RapidReloader"}:
                     new[]{"xpbl\\ShotgunChoke","xpbl\\ShotgunTubeExtension","VerticalForegrip","LaserSight","RapidReloader"};
                 var cases=new List<string[]>{new string[0],new[]{vanillaPart}};
                 if(expanded)cases.AddRange(new[]{new[]{"LaserSight"},new[]{"ReflexSight"},new[]{"RapidReloader"},new[]{"LaserSight","ReflexSight","RapidReloader"},fullParts});
+                if(expanded&&crossbow)cases.Add(new[]{"CrossbowSuperString","Scope","ReflexSight","LaserSight","PneumaticReloader"});
                 foreach(var parts in cases)
                 {
                     var weapon=Make(parts);
@@ -103,7 +104,7 @@ namespace UnderrailBalance.Testing
                     var d=def.GetValue(weapon,null);
                     var props=M(T("bk3"),"a7").Invoke(d,null);
                     var components=(IList)props.GetType().GetProperty("Item").GetValue(props,new object[]{"Components"});
-                    if(components.Count!=(energy?3:2)+parts.Length)throw new InvalidOperationException("Missing component provenance");
+                    if(components.Count!=(crossbow?1:energy?3:2)+parts.Length)throw new InvalidOperationException("Missing component provenance");
                     var serializer=T("eoq");
                     var save=serializer.GetMethod("SerializeToBinary").MakeGenericMethod(T("coh"));
                     var deserialize=serializer.GetMethod("DeserializeFromBinary").MakeGenericMethod(T("coh"));
@@ -121,7 +122,7 @@ namespace UnderrailBalance.Testing
                     if(spec[1]=="ElectroshockGenerator"&&!Effects(d).Split('|').Contains("ElectroboltChain"))throw new InvalidOperationException("Missing native electroshock effect");
                     if(stage=="ap")
                     {
-                        int expected=18;
+                        int expected=18; if(crossbow&&parts.Contains("PneumaticReloader"))expected-=4;
                         if(spec[1]=="xpbl\\ShotgunFrame1"&&parts.Contains("VerticalForegrip"))expected-=5;
                         if(rapid)expected-=Math.Max(1,(int)(expected*.2));
                         if(ap5!=expected||ap15!=(int)(expected*.7)||gunslinger!=Math.Max(5,ap15-3))

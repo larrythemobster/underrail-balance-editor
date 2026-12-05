@@ -26,12 +26,12 @@ try{
   foreach($f in Get-ChildItem $cfg -Filter 'underrailbalance.*.cfg'){Remove-Item -LiteralPath $f.FullName}
   if($stage -ne 'vanilla'){
    @('schemaVersion=1','sightCompatibilityExpanded=1')|Set-Content (Join-Path $cfg 'underrailbalance.gameplay.cfg') -Encoding ascii
-   @('schemaVersion=1','energyPistolEnhancementSlots=5','shotgunEnhancementSlots=5')|Set-Content (Join-Path $cfg 'underrailbalance.crafting.cfg') -Encoding ascii
+   @('schemaVersion=1','energyPistolEnhancementSlots=5','shotgunEnhancementSlots=5','crossbowEnhancementSlots=5')|Set-Content (Join-Path $cfg 'underrailbalance.crafting.cfg') -Encoding ascii
   }
   if($stage -eq 'ap'){
-   @('schemaVersion=1','[category:energy]','baseAttackAp=18','[category:shotgun]','baseAttackAp=18')|Set-Content (Join-Path $cfg 'underrailbalance.firearms.cfg') -Encoding ascii
+   @('schemaVersion=1','[category:energy]','baseAttackAp=18','[category:shotgun]','baseAttackAp=18','[category:crossbow]','baseAttackAp=18')|Set-Content (Join-Path $cfg 'underrailbalance.firearms.cfg') -Encoding ascii
    @('schemaVersion=1','dexterityExtendedWeapons=1')|Set-Content (Join-Path $cfg 'underrailbalance.progression.cfg') -Encoding ascii
-   @('schemaVersion=1','gunslingerShotguns=1','gunslingerEnergyPistols=1')|Set-Content (Join-Path $cfg 'underrailbalance.feats.cfg') -Encoding ascii
+   @('schemaVersion=1','gunslingerShotguns=1','gunslingerEnergyPistols=1','gunslingerCrossbows=1')|Set-Content (Join-Path $cfg 'underrailbalance.feats.cfg') -Encoding ascii
   }
   $game=Start-Process (Join-Path $copy 'BepInEx.NET.Framework.Launcher.exe') -WorkingDirectory $copy -Environment @{UBE_DISPOSABLE_SESSION=[guid]::NewGuid().ToString('N');UBE_EXTENDED_CRAFTING_TEST='1';UBE_EXTENDED_CRAFTING_MODE=$stage} -WindowStyle Minimized -PassThru
   $ready=$false
