@@ -53,6 +53,11 @@ namespace UnderrailBalance.Plugin
             if(EnhancementSuffix==null||EnhancementSuffix.IndexOf('r')<0)
                 return Math.Max(1,target+(StatsReference?.Ap.HasValue==true?native-StatsReference.Ap.Value:0));
             int baseline=StatsReference.Ap.Value;
+            if(CraftedFamily=="shotgun"&&EnhancementSuffix.IndexOf('c')>=0)
+            {
+                baseline=Math.Max(1,baseline-5);
+                target=Math.Max(1,target-5);
+            }
             bool bipod=EnhancementSuffix.IndexOf('i')>=0;
             // Native Rifle Bipod has ApModifier=5; assault rifles divide it
             // twice by two, snipers use the full integer value.

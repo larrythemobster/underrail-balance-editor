@@ -24,9 +24,10 @@ namespace UnderrailBalance.Plugin
             foreach(var row in rows.OfType<Dictionary<string,object>>())
             {
                 if(!row.TryGetValue("model",out var model)||model==null||!row.TryGetValue("subtype",out var subtype))continue;
-                string key=Equals(model,"additional")&&Equals(subtype,"Crossbow")
+                bool expanded=Equals(subtype,"Crossbow")||Array.IndexOf(FirearmRules.Families["energy"],subtype as string)>=0||Array.IndexOf(FirearmRules.Families["shotgun"],subtype as string)>=0;
+                string key=Equals(model,"additional")&&expanded
                     ?CraftedSelector.Key((string)subtype,row["visual"] as string):"variant:"+model+"@"+subtype;
-                if(key==null||(!keys.Contains(key)&&!key.StartsWith("crafted:Crossbow@",StringComparison.Ordinal))||result.ContainsKey(key))continue;
+                if(key==null||(!keys.Contains(key)&&!key.StartsWith("crafted:",StringComparison.Ordinal))||result.ContainsKey(key))continue;
                 result.Add(key,new CraftedStatReference(Integer(row,"ap"),Number(row,"crit"),Number(row,"critBonus"),Number(row,"precision"),Number(row,"burst"),Integer(row,"rounds"),Number(row,"reload")));
             }
             return result;

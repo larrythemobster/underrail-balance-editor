@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Collections.Generic;
+using System.Collections;
 using System.Reflection;
 using BepInEx;
 using BepInEx.NET.Common;
@@ -64,9 +65,19 @@ namespace UnderrailBalance.Plugin
                 {
                     var visual = Map(module, 0x060089de, "f2c628b39c5cbf77aac3565ff7a6980da3f8bf421b1b1fbb49bcd7c91ecee85f", "bk3", "a3");
                     var technical = Map(module, 0x060089e2, "fd07f583ce562732939acc7ca4bf71fde94f54d60d69ef0d5fa732243df7c8be", "bk3", "a5");
+                    var effects=module.Assembly.GetType("bke",true).GetMethod("aa",Type.EmptyTypes);
+                    var effectKey=module.Assembly.GetType("edm",true).GetField("b",BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic);
+                    if(effects==null||!typeof(IList).IsAssignableFrom(effects.ReturnType)||effectKey?.FieldType!=typeof(string))throw new InvalidDataException("Unexpected attack effect mapping.");
                     modelResolver = (definition,key,fallback)=> {
                         string v=(string)visual.Invoke(definition,null), id=(string)technical.Invoke(definition,null);
-                        var result=profile==null?fallback:profile.ResolveModel(key,v,id,fallback);
+                        bool rapid=false;
+                        string subtypeName=key.ToString();
+                        if(string.IsNullOrEmpty(id)&&(Array.IndexOf(FirearmRules.Families["energy"],subtypeName)>=0||Array.IndexOf(FirearmRules.Families["shotgun"],subtypeName)>=0))
+                        {
+                            var list=(IList)effects.Invoke(definition,null);
+                            if(list!=null)foreach(var effect in list)if(Equals(effectKey.GetValue(effect),"rapidReload")){rapid=true;break;}
+                        }
+                        var result=profile==null?fallback:profile.ResolveModel(key,v,id,fallback,rapid);
                         return meleeProfile==null?result:meleeProfile.ResolveNamed(key,id,v,result);
                     };
                 }

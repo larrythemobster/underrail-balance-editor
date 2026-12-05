@@ -202,7 +202,7 @@ namespace UnderrailBalance.Plugin
             return true;
         }
 
-        internal PistolSettings ResolveModel(object subtype, string visualKey, string technicalId, PistolSettings fallback)
+        internal PistolSettings ResolveModel(object subtype, string visualKey, string technicalId, PistolSettings fallback, bool rapid=false)
         {
             if(subtype!=null && !string.IsNullOrEmpty(technicalId))
             {
@@ -217,16 +217,20 @@ namespace UnderrailBalance.Plugin
                 if(crafted!=null)
                 {
                     sections.TryGetValue(crafted,out var exact);
-                    if(exact!=null||(subtype.ToString()=="Crossbow"&&fallback!=null))
+                    if(exact!=null||((subtype.ToString()=="Crossbow"||Array.IndexOf(Families["energy"],subtype.ToString())>=0||Array.IndexOf(Families["shotgun"],subtype.ToString())>=0)&&fallback!=null))
                     {
                         var resolved=PistolSettings.Merge(exact,fallback);
 #if !NET10_0_OR_GREATER
                         // Pneumatic reloaders subtract a flat native AP amount, not a percentage.
-                        if(subtype.ToString()=="Crossbow"&&resolved.HasAbsoluteStats)
+                        if((subtype.ToString()=="Crossbow"||Array.IndexOf(Families["energy"],subtype.ToString())>=0||Array.IndexOf(Families["shotgun"],subtype.ToString())>=0)&&resolved.HasAbsoluteStats)
                         {
                             CraftedStatReference reference=null;
                             statReferences?.TryGetValue(crafted,out reference);
-                            resolved=resolved.WithStatsReference(reference,null,"crossbow",rapidPercent,bipodPercent);
+                            string suffix=subtype.ToString()!="Crossbow"&&rapid?"r":null;
+                            // A regular shotgun's native grip subtracts five AP before the rapid reloader.
+                            var visualParts=visualKey.Split('.');
+                            if(suffix!=null&&subtype.ToString()=="Shotgun_Regular"&&visualParts.Length==4&&visualParts[3].IndexOf('c')>=0)suffix+="c";
+                            resolved=resolved.WithStatsReference(reference,suffix,subtype.ToString()=="Crossbow"?"crossbow":Array.IndexOf(Families["energy"],subtype.ToString())>=0?"energy":"shotgun",rapidPercent,bipodPercent);
                         }
 #endif
                         return resolved;
