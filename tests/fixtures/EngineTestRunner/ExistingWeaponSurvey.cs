@@ -44,6 +44,37 @@ namespace UnderrailBalance.Testing
             double Precision(object d)=>(double)M(T("bke"),"ab").Invoke(d,null);
             void Add(object item)=>M(T("dcw"),"z3",T("coh"),typeof(bool)).Invoke(inventory,new[]{item,(object)false});
             bool Install(object w,object part,out string error){var args=new[]{player,w,part,null};bool success=(bool)install.Invoke(null,args);error=(string)args[3];return success;}
+            bool namedOverrides=Environment.GetEnvironmentVariable("UBE_NAMED_RETROFIT_TEST")=="1";
+            var weaponRead=plugin.Assembly.GetType("UnderrailBalance.Plugin.PistolReadPatch",true);
+            var extraRead=plugin.Assembly.GetType("UnderrailBalance.Plugin.FirearmExtraPatch",true);
+            var nativeDamage=(MethodInfo)game.ResolveMethod(0x06008973);
+            var readDamage=weaponRead.GetMethod("ReadDamage",flags).MakeGenericMethod(nativeDamage.ReturnType.GetGenericArguments()[0]);
+            var readAp=weaponRead.GetMethod("ReadAp",flags);
+            void CheckNamedOverride(object original,object changed,string part)
+            {
+                if(!namedOverrides)return;
+                int nativeBefore=(int)M(T("bke"),"v").Invoke(original,null);
+                int nativeAfter=(int)M(T("bke"),"v").Invoke(changed,null);
+                int expectedAp=18+nativeAfter-nativeBefore;
+                if(part=="RapidReloader")expectedAp=15;
+                if((int)readAp.Invoke(null,new[]{original})!=18||(int)readAp.Invoke(null,new[]{changed})!=expectedAp)
+                    throw new InvalidOperationException("Named AP override failed: "+Name(changed)+" expected "+expectedAp+" got "+readAp.Invoke(null,new[]{changed}));
+                double expectedPrecision=.20+Precision(changed)-Precision(original);
+                double editedPrecision=(double)extraRead.GetMethod("Precision",flags).Invoke(null,new[]{changed});
+                if(Math.Abs(editedPrecision-expectedPrecision)>.0001)throw new InvalidOperationException("Named precision override lost attachment contribution: "+Name(changed));
+                var baseRanges=(IList)nativeDamage.Invoke(original,null);var newRanges=(IList)nativeDamage.Invoke(changed,null);
+                var effective=(IList)readDamage.Invoke(null,new[]{changed});
+                if(baseRanges.Count==1&&newRanges.Count==1)
+                {
+                    var type=T("a1q");
+                    int oldLo=(int)M(type,"a").Invoke(baseRanges[0],null),oldHi=(int)M(type,"b").Invoke(baseRanges[0],null);
+                    int newLo=(int)M(type,"a").Invoke(newRanges[0],null),newHi=(int)M(type,"b").Invoke(newRanges[0],null);
+                    int Want(int native,int baseline,int target)=>(int)Math.Round(baseline==0?native+target:native*(double)target/baseline,MidpointRounding.AwayFromZero);
+                    int lo=Want(newLo,oldLo,40),hi=Want(newHi,oldHi,60);
+                    if((int)M(type,"a").Invoke(effective[0],null)!=Math.Min(lo,hi)||(int)M(type,"b").Invoke(effective[0],null)!=hi)
+                        throw new InvalidOperationException("Named damage override lost attachment contribution: "+Name(changed));
+                }
+            }
             var rows=new List<object>();var errors=new List<string>();var ids=new List<string>();
             foreach(var spec in new[]{
                 new[]{"weapons\\ak","ReflexSight","Caliber_762_Std"},
@@ -52,10 +83,12 @@ namespace UnderrailBalance.Testing
                 new[]{"weapons\\mp5","LaserSight","Caliber_86_Std"},
                 new[]{"weapons\\blackarrow","Bipod","Caliber_127_Std"},
                 new[]{"weapons\\dragunov","Bipod","Caliber_762_Std"},
+                new[]{"weapons\\blackarrow","RapidReloader","Caliber_127_Std"},
                 new[]{"weapons\\xpbl\\doublebarreledshotgun","xpbl\\ShotgunChoke",""},
                 new[]{"weapons\\xpbl\\rancor","VerticalForegrip",""},
                 new[]{"weapons\\needler","ReflexSight","Bolts"},
                 new[]{"weapons\\rathoundkingcrossbow","CrossbowSuperString","Bolts"},
+                new[]{"weapons\\rathoundkingcrossbow","PneumaticReloader","Bolts"},
                 new[]{"weapons\\phasegun","SmartModule",""},
                 new[]{"weapons\\xpbl\\lemurianblaster","SmartModule",""}})
             {
@@ -70,7 +103,8 @@ namespace UnderrailBalance.Testing
                     if(!((object[])compatible.Invoke(null,new[]{player,w})).Any(x=>Tech(def.GetValue(x,null))==Tech(def.GetValue(part,null))))throw new InvalidOperationException("Missing candidate");
                     if(!Install(w,part,out var error))throw new InvalidOperationException(error);
                     var changed=def.GetValue(w,null);
-                    if(!Equals(oldId,id.GetValue(w,null))||ReferenceEquals(original,changed)||Name(changed)!=name||Visual(changed)!=visual||Tech(changed)!=tech||(spec[1]!="xpbl\\ShotgunChoke"&&spec[1]!="CrossbowSuperString"&&Damage(changed)!=damage)||Effects(changed)!=effects||Math.Abs((double)dur.GetValue(w,null)-condition)>.001||!bag.Contains(part)||(int)stack.GetValue(part,null)!=1)throw new InvalidOperationException("Original stats/state changed: name="+Name(changed)+" tech="+Tech(changed)+" damage="+Damage(changed)+" original="+damage+" effects="+Effects(changed)+" condition="+dur.GetValue(w,null)+" old="+condition+" stack="+stack.GetValue(part,null));
+                    if(!Equals(oldId,id.GetValue(w,null))||ReferenceEquals(original,changed)||Name(changed)!=name||Visual(changed)!=visual||Tech(changed)!=tech||(spec[1]!="xpbl\\ShotgunChoke"&&spec[1]!="CrossbowSuperString"&&Damage(changed)!=damage)||(spec[1]=="RapidReloader"?!Effects(changed).Split(',').Contains("rapidReload"):Effects(changed)!=effects)||Math.Abs((double)dur.GetValue(w,null)-condition)>.001||!bag.Contains(part)||(int)stack.GetValue(part,null)!=1)throw new InvalidOperationException("Original stats/state changed: name="+Name(changed)+" tech="+Tech(changed)+" damage="+Damage(changed)+" original="+damage+" effects="+Effects(changed)+" condition="+dur.GetValue(w,null)+" old="+condition+" stack="+stack.GetValue(part,null));
+                    CheckNamedOverride(original,changed,spec[1]);
                     if(Name(def.GetValue(another,null))!=name||Precision(def.GetValue(another,null))!=before||Effects(def.GetValue(another,null))!=effects)throw new InvalidOperationException("Shared library definition changed");
                     if(Install(w,part,out error)||(int)stack.GetValue(part,null)!=1)throw new InvalidOperationException("Duplicate accepted");
                     ids.Add(oldId.ToString());rows.Add(new{key=spec[0],name,attachment=spec[1],precisionBefore=before,precisionAfter=Precision(changed),damage,damageAfter=Damage(changed),effects,identityPreserved=true});

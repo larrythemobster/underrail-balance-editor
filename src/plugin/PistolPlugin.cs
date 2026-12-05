@@ -65,6 +65,9 @@ namespace UnderrailBalance.Plugin
                 {
                     var visual = Map(module, 0x060089de, "f2c628b39c5cbf77aac3565ff7a6980da3f8bf421b1b1fbb49bcd7c91ecee85f", "bk3", "a3");
                     var technical = Map(module, 0x060089e2, "fd07f583ce562732939acc7ca4bf71fde94f54d60d69ef0d5fa732243df7c8be", "bk3", "a5");
+                    var properties=technical.DeclaringType.GetMethod("a7",Type.EmptyTypes);
+                    var metadata=properties?.ReturnType.GetProperty("Item");
+                    if(properties==null||metadata==null)throw new InvalidDataException("Unexpected weapon metadata mapping.");
                     var effects=module.Assembly.GetType("bke",true).GetMethod("aa",Type.EmptyTypes);
                     var effectKey=module.Assembly.GetType("edm",true).GetField("b",BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic);
                     if(effects==null||!typeof(IList).IsAssignableFrom(effects.ReturnType)||effectKey?.FieldType!=typeof(string))throw new InvalidDataException("Unexpected attack effect mapping.");
@@ -77,7 +80,14 @@ namespace UnderrailBalance.Plugin
                             var list=(IList)effects.Invoke(definition,null);
                             if(list!=null)foreach(var effect in list)if(Equals(effectKey.GetValue(effect),"rapidReload")){rapid=true;break;}
                         }
-                        var result=profile==null?fallback:profile.ResolveModel(key,v,id,fallback,rapid);
+                        string[] retrofitParts=null;
+                        if(profile!=null&&!string.IsNullOrEmpty(id))
+                        {
+                            var collection=properties.Invoke(definition,null);
+                            var saved=collection==null?null:metadata.GetValue(collection,new object[]{"ube.retrofit.parts"}) as string;
+                            if(!string.IsNullOrEmpty(saved))retrofitParts=saved.Split(new[]{','},StringSplitOptions.RemoveEmptyEntries);
+                        }
+                        var result=profile==null?fallback:profile.ResolveModel(key,v,id,fallback,rapid,retrofitParts);
                         return meleeProfile==null?result:meleeProfile.ResolveNamed(key,id,v,result);
                     };
                 }

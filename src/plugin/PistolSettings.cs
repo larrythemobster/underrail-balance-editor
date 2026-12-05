@@ -6,10 +6,10 @@ namespace UnderrailBalance.Plugin
 {
     internal sealed class CraftedStatReference
     {
-        internal readonly int? Ap, Rounds;
+        internal readonly int? Ap, Rounds, DamageMin, DamageMax;
         internal readonly double? Crit, CritBonus, Precision, Burst, Reload;
-        internal CraftedStatReference(int? ap,double? crit,double? critBonus,double? precision,double? burst,int? rounds,double? reload)
-        {Ap=ap;Crit=crit;CritBonus=critBonus;Precision=precision;Burst=burst;Rounds=rounds;Reload=reload;}
+        internal CraftedStatReference(int? ap,double? crit,double? critBonus,double? precision,double? burst,int? rounds,double? reload,int? damageMin=null,int? damageMax=null)
+        {Ap=ap;Crit=crit;CritBonus=critBonus;Precision=precision;Burst=burst;Rounds=rounds;Reload=reload;DamageMin=damageMin;DamageMax=damageMax;}
 
     }
 
@@ -50,6 +50,8 @@ namespace UnderrailBalance.Plugin
             // attachment changes. Retain the documented exact-value fallback.
             if(StatsReference?.Ap.HasValue!=true)return target;
             if(target==StatsReference.Ap.Value)return native;
+            if(CraftedFamily!=null&&CraftedFamily.StartsWith("named:",StringComparison.Ordinal))
+                return NamedRetrofitAp(native,target);
             if(EnhancementSuffix==null||EnhancementSuffix.IndexOf('r')<0)
                 return Math.Max(1,target+(StatsReference?.Ap.HasValue==true?native-StatsReference.Ap.Value:0));
             int baseline=StatsReference.Ap.Value;
@@ -85,6 +87,34 @@ namespace UnderrailBalance.Plugin
                 }
             }
             return Math.Max(1,target-RapidReduction(target,rate)+flat);
+        }
+
+        // For a named weapon the retrofit record retains installation order.
+        // Replay that order on the edited baseline only when it reproduces the
+        // actual stored native AP. Otherwise preserve the measured flat delta.
+        private int NamedRetrofitAp(int native,int target)
+        {
+            int original=StatsReference.Ap.Value;
+            int Apply(int start,int rapid,int bipod)
+            {
+                int ap=start;
+                foreach(char part in EnhancementSuffix??"")
+                {
+                    if(part=='r')ap-=RapidReduction(ap,rapid);
+                    else if(part=='p')ap-=4;
+                    else if(part=='c')ap-=5;
+                    else if(part=='i')
+                    {
+                        int penalty=(int)Math.Round(5*bipod/100.0,MidpointRounding.AwayFromZero);
+                        ap+=CraftedFamily=="named:sniper"?penalty:penalty/4;
+                    }
+                    ap=Math.Max(1,ap);
+                }
+                return ap;
+            }
+            if(Apply(original,RapidPercent,BipodPercent)==native)return Apply(target,RapidPercent,BipodPercent);
+            if(Apply(original,20,100)==native)return Apply(target,20,100);
+            return Math.Max(1,target+native-original);
         }
 
         private static bool TryRecoverRapid(int baseline,int stored,int preferred,out int rate)

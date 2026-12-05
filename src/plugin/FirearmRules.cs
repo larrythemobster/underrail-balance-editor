@@ -202,13 +202,36 @@ namespace UnderrailBalance.Plugin
             return true;
         }
 
-        internal PistolSettings ResolveModel(object subtype, string visualKey, string technicalId, PistolSettings fallback, bool rapid=false)
+        internal PistolSettings ResolveModel(object subtype, string visualKey, string technicalId, PistolSettings fallback, bool rapid=false,string[] retrofitParts=null)
         {
             if(subtype!=null && !string.IsNullOrEmpty(technicalId))
             {
                 bool supported=false; foreach(var members in Families.Values) if(Array.IndexOf(members,subtype.ToString())>=0) supported=true;
-                if(supported && sections.TryGetValue(NamedSelector.Key(technicalId,visualKey),out var named)) return PistolSettings.Merge(named,fallback);
-                return fallback;
+                                if(!supported)return fallback;
+                string namedKey=NamedSelector.Key(technicalId,visualKey);
+                sections.TryGetValue(namedKey,out var named);
+                if(named==null&&fallback==null)return null;
+                var resolved=PistolSettings.Merge(named,fallback);
+#if !NET10_0_OR_GREATER
+                // Preserve original exact edits until a named weapon is retrofitted.
+                if(retrofitParts!=null&&retrofitParts.Length>0&&statReferences!=null&&statReferences.TryGetValue(namedKey,out var original))
+                {
+                    string namedFamily=Array.IndexOf(Families["sniper"],subtype.ToString())>=0?"sniper":
+                        Array.IndexOf(Families["assaultRifle"],subtype.ToString())>=0?"rifle":"other";
+                    string suffix="";
+                    foreach(string part in retrofitParts)
+                    {
+                        if(part=="rapidReloader")suffix+="r";
+                        else if(part=="crossbowReloader")suffix+="p";
+                        else if(part=="forwardGrip"&&subtype.ToString()=="Shotgun_Regular")suffix+="c";
+                        else if(part=="rifleBipod")suffix+="i";
+                    }
+                    resolved=resolved.WithStatsReference(original,suffix,"named:"+namedFamily,rapidPercent,bipodPercent);
+                    if(resolved.AbsoluteDamage&&original.DamageMin.HasValue&&original.DamageMax.HasValue)
+                        resolved=resolved.WithReference(original.DamageMin.Value,original.DamageMax.Value);
+                }
+#endif
+                return resolved;
             }
             if(subtype!=null && subtype.ToString()=="RocketLauncher_84" && string.IsNullOrEmpty(technicalId) && visualKey=="xphw_Weapons.240" && sections.TryGetValue(NamedSelector.DisposableLauncher,out var disposable))return PistolSettings.Merge(disposable,fallback);
             if(subtype!=null && string.IsNullOrEmpty(technicalId) && subtype.ToString()!="Sledgehammer")

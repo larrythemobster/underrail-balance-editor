@@ -19,16 +19,19 @@ namespace UnderrailBalance.Plugin
             var result=new Dictionary<string,CraftedStatReference>(StringComparer.Ordinal);
             var keys=new HashSet<string>(FirearmRules.Variants(),StringComparer.Ordinal);
             // Older profiles may exist before a local reference catalog is generated.
-            if(!rules.Values.Any(r=>r.HasAbsoluteStats))return result;
+            if(!rules.Values.Any(r=>r.HasAbsoluteStats||r.AbsoluteDamage))return result;
             var rows=ReadRows(path);
             foreach(var row in rows.OfType<Dictionary<string,object>>())
             {
-                if(!row.TryGetValue("model",out var model)||model==null||!row.TryGetValue("subtype",out var subtype))continue;
+                if(!row.TryGetValue("model",out var model)||!row.TryGetValue("subtype",out var subtype))continue;
                 bool expanded=Equals(subtype,"Crossbow")||Array.IndexOf(FirearmRules.Families["energy"],subtype as string)>=0||Array.IndexOf(FirearmRules.Families["shotgun"],subtype as string)>=0;
-                string key=Equals(model,"additional")&&expanded
-                    ?CraftedSelector.Key((string)subtype,row["visual"] as string):"variant:"+model+"@"+subtype;
-                if(key==null||(!keys.Contains(key)&&!key.StartsWith("crafted:",StringComparison.Ordinal))||result.ContainsKey(key))continue;
-                result.Add(key,new CraftedStatReference(Integer(row,"ap"),Number(row,"crit"),Number(row,"critBonus"),Number(row,"precision"),Number(row,"burst"),Integer(row,"rounds"),Number(row,"reload")));
+                                string key=model==null?NamedSelector.Key(row["id"] as string,row["visual"] as string):
+                    Equals(model,"additional")&&expanded?CraftedSelector.Key((string)subtype,row["visual"] as string):"variant:"+model+"@"+subtype;
+                if(key==null||(!keys.Contains(key)&&!key.StartsWith("crafted:",StringComparison.Ordinal)&&!NamedSelector.Valid(key))||result.ContainsKey(key))continue;
+                var bounds=Regex.Match(row["damage"] as string??"",@"^(\d+)-(\d+) [^|]+$");
+                int? low=null,high=null;
+                if(bounds.Success&&int.TryParse(bounds.Groups[1].Value,out int lo)&&int.TryParse(bounds.Groups[2].Value,out int hi)&&hi>=lo){low=lo;high=hi;}
+                result.Add(key,new CraftedStatReference(Integer(row,"ap"),Number(row,"crit"),Number(row,"critBonus"),Number(row,"precision"),Number(row,"burst"),Integer(row,"rounds"),Number(row,"reload"),low,high));
             }
             return result;
         }

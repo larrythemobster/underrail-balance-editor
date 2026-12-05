@@ -8,6 +8,7 @@ namespace UnderrailBalance.Testing
     {
         private static string CombinedFeats()
         {
+            if(Environment.GetEnvironmentVariable("UBE_NAMED_MATRIX_TEST")=="1")return NamedMatrix();
             if(Environment.GetEnvironmentVariable("UBE_EXTENDED_CRAFTING_TEST")=="1")return ExtendedCrafting();
             if(Environment.GetEnvironmentVariable("UBE_STEALTH_FEATS_TEST")=="1")return StealthFeats();
             if(Environment.GetEnvironmentVariable("UBE_LEVEL_CAP_TEST")=="1")return LevelCap();

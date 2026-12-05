@@ -1,6 +1,6 @@
 #Requires -Version 7.4
 [CmdletBinding()]
-param([Parameter(Mandatory)][ValidateSet('vanilla','tuned')][string]$Mode,[ValidateRange(0,4000)][int]$Delay=4000,[switch]$Retrofit)
+param([Parameter(Mandatory)][ValidateSet('vanilla','tuned')][string]$Mode,[ValidateRange(0,4000)][int]$Delay=4000,[switch]$Retrofit,[switch]$NamedOverrides)
 # Development-only. Requires already built production and test runner DLLs
 # and the prepared disposable test copy with its original weapon catalog.
 $ErrorActionPreference='Stop'
@@ -72,6 +72,16 @@ attachmentReflexPrecisionPercent=200
 attachmentReflexCritPercent=200
 attachmentReflexFocusPercent=200
 "@ | Set-Content (Join-Path $cfg 'underrailbalance.gameplay.cfg') -Encoding ascii
+ if($NamedOverrides){
+   $cat=Get-Content (Join-Path $cfg 'underrailbalance.weapon-catalog.json') -Raw|ConvertFrom-Json
+   $lines=[System.Collections.Generic.List[string]]::new()
+   foreach($w in $cat.results|Where-Object {$null -eq $_.model -and $_.id -and $_.subtype -match '^(Pistol_|Smg_|AssaultRifle_|Sniper_|Shotgun_|Crossbow$)'}){
+     $lines.Add("[weapon:$($w.id)@$($w.visual)]")
+     if($w.damage -match '^\d+-\d+ [^|]+$'){$lines.Add('damageMin=40');$lines.Add('damageMax=60')}else{$lines.Add('damagePercent=150')}
+     $lines.Add('baseAttackAp=18');$lines.Add('precisionBonus=20')
+   }
+   $lines|Add-Content (Join-Path $cfg 'underrailbalance.firearms.cfg') -Encoding ascii
+ }
  if($Mode -eq 'vanilla'){
    $gameplay=Join-Path $cfg 'underrailbalance.gameplay.cfg'
    $lines=Get-Content -LiteralPath $gameplay | Where-Object {$_ -notmatch '^attachment'}
@@ -87,7 +97,7 @@ attachmentReflexFocusPercent=200
     Add-Content (Join-Path $cfg 'underrailbalance.gameplay.cfg') @('weaponRetrofitEnabled=1','sightCompatibilityExpanded=1')
  }
  if($Delay -ne 4000){ @('schemaVersion=1',('snipeFiringDelayMs='+$Delay))|Set-Content (Join-Path $cfg 'underrailbalance.feats.cfg') -Encoding ascii }
- $game=Start-Process (Join-Path $copy 'BepInEx.NET.Framework.Launcher.exe') -WorkingDirectory $copy -Environment @{UBE_DISPOSABLE_SESSION=$session;UBE_COMBINED_AP_TEST_MODE=$Mode;UBE_SNIPE_DELAY=[string]$Delay} -WindowStyle Minimized -PassThru
+ $game=Start-Process (Join-Path $copy 'BepInEx.NET.Framework.Launcher.exe') -WorkingDirectory $copy -Environment @{UBE_DISPOSABLE_SESSION=$session;UBE_COMBINED_AP_TEST_MODE=$Mode;UBE_SNIPE_DELAY=[string]$Delay;UBE_NAMED_RETROFIT_TEST=$(if($NamedOverrides){'1'}else{'0'})} -WindowStyle Minimized -PassThru
  $ready=$false
  for($i=0;$i -lt 18;$i++){Start-Sleep -Seconds 2;try{$r=& ./tests/engine-test.ps1 save-root -GamePid $game.Id -ReportPath (Join-Path $out 'save-root.json') 2>$null;if(($r|ConvertFrom-Json).ok -and ($r|ConvertFrom-Json).steamManagerConnected -eq $false -and ($r|ConvertFrom-Json).root.StartsWith($sessionRoot,[StringComparison]::OrdinalIgnoreCase)){$ready=$true;break}}catch{}}
  if(!$ready){throw 'Failed disposable save-root verification'}
@@ -118,7 +128,7 @@ attachmentReflexFocusPercent=200
    if(!$saved){throw 'Native save did not appear'}
    Start-Sleep -Seconds 3
    Stop-Process -Id $game.Id;$game.WaitForExit()
-   $game=Start-Process (Join-Path $copy 'BepInEx.NET.Framework.Launcher.exe') -WorkingDirectory $copy -Environment @{UBE_DISPOSABLE_SESSION=$session;UBE_COMBINED_AP_TEST_MODE=$Mode;UBE_SNIPE_DELAY=[string]$Delay} -WindowStyle Minimized -PassThru
+   $game=Start-Process (Join-Path $copy 'BepInEx.NET.Framework.Launcher.exe') -WorkingDirectory $copy -Environment @{UBE_DISPOSABLE_SESSION=$session;UBE_COMBINED_AP_TEST_MODE=$Mode;UBE_SNIPE_DELAY=[string]$Delay;UBE_NAMED_RETROFIT_TEST=$(if($NamedOverrides){'1'}else{'0'})} -WindowStyle Minimized -PassThru
    $ready=$false
    for($i=0;$i -lt 18;$i++){Start-Sleep -Seconds 2;try{$r=& ./tests/engine-test.ps1 save-root -GamePid $game.Id -ReportPath (Join-Path $out 'restart-save-root.json') 2>$null;if(($r|ConvertFrom-Json).ok -and ($r|ConvertFrom-Json).steamManagerConnected -eq $false -and ($r|ConvertFrom-Json).root.StartsWith($sessionRoot,[StringComparison]::OrdinalIgnoreCase)){$ready=$true;break}}catch{}}
    if(!$ready){throw 'Restart isolation check failed'}
