@@ -48,8 +48,9 @@ Click **Play unmodded**, or launch your original copy normally. The editor does 
 [Build and test](docs/development.md) · [Roadmap](docs/roadmap.md) · [Report a bug](https://github.com/larrythemobster/underrail-balance-editor/issues/new)
 
 Engine tests cover native DOMINATING calculations. A full campaign and first-time setup on a clean storefront installation still need testing.
+
 ## License
 
-The original project code is source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE). Noncommercial use, modification, and redistribution are permitted subject to its terms, including preservation of the [required notice](NOTICE).
+Underrail Balance Editor is free software under the [GNU General Public License v3.0](LICENSE) (GPL-3.0-only). You can use, modify and redistribute it, including commercially. If you distribute a modified version, you must release its source under the same license.
 
-Commercial use, including paid products or services incorporating this code, requires separate permission from the copyright holder. Contributions and reuse in compatible noncommercial projects are welcome. This is not an OSI-approved open-source license. Third-party dependencies and Underrail retain their respective licenses and rights.
+The [NOTICE](NOTICE) file adds a GPL section 7 permission so the plugin can be combined with Underrail, which is proprietary. Underrail and third-party dependencies keep their own licenses. Releases up to 0.39 were published under the PolyForm Noncommercial License 1.0.0 and stay available under those terms.

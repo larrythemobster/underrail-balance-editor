@@ -1,3 +1,20 @@
-Required Notice: Copyright (c) 2026 LarrytheMobster (https://github.com/larrythemobster)
+Underrail Balance Editor
+Copyright (C) 2026 LarrytheMobster (https://github.com/larrythemobster)
 
-Underrail Balance Editor's original project code is licensed under the PolyForm Noncommercial License 1.0.0. Third-party software and Underrail remain subject to their own licenses and rights.
+This program is free software: you can redistribute it and/or modify it
+under the terms of the GNU General Public License version 3 as published
+by the Free Software Foundation (SPDX: GPL-3.0-only). See LICENSE.
+
+This program is distributed in the hope that it will be useful, but
+WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+
+Additional permission under GNU GPL version 3 section 7:
+If you modify this program, or any covered work, by linking or combining
+it with Underrail (or a modified version of it), containing parts covered
+by the terms of Underrail's own license, the licensors of this program
+grant you additional permission to convey the resulting work. This does
+not grant any rights to Underrail itself.
+
+Third-party software and Underrail remain subject to their own licenses
+and rights.
