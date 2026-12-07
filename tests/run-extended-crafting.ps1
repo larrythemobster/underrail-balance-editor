@@ -1,6 +1,6 @@
 #Requires -Version 7.4
 [CmdletBinding()]
-param([ValidateSet('vanilla','custom','ap')][string[]]$Stages=@('vanilla','custom','ap'))
+param([ValidateSet('vanilla','custom','ap')][string[]]$Stages=@('vanilla','custom','ap'),[switch]$Live,[switch]$Tiles)
 $ErrorActionPreference='Stop'
 Set-Location (Join-Path $PSScriptRoot '..')
 $base=Join-Path $env:LOCALAPPDATA 'UnderrailBalanceEditor'
@@ -29,20 +29,40 @@ try{
    @('schemaVersion=1','energyPistolEnhancementSlots=5','shotgunEnhancementSlots=5','crossbowEnhancementSlots=5')|Set-Content (Join-Path $cfg 'underrailbalance.crafting.cfg') -Encoding ascii
   }
   if($stage -eq 'ap'){
-   @('schemaVersion=1','[category:energy]','baseAttackAp=18','[category:shotgun]','baseAttackAp=18','[category:crossbow]','baseAttackAp=18')|Set-Content (Join-Path $cfg 'underrailbalance.firearms.cfg') -Encoding ascii
+   if($Tiles){
+    @('schemaVersion=1','[category:energy]','baseAttackAp=18','maximumRangeTiles=20.25','optimalRangeTiles=12.5','[category:shotgun]','baseAttackAp=18','maximumRangeTiles=5.5','optimalRangeTiles=8.25','[category:crossbow]','baseAttackAp=18','maximumRangeTiles=24','optimalRangeTiles=16.75')|Set-Content (Join-Path $cfg 'underrailbalance.firearms.cfg') -Encoding ascii
+   }else{
+   @('schemaVersion=1','[category:energy]','baseAttackAp=18','maximumRangePercent=150','optimalRangePercent=75','[category:shotgun]','baseAttackAp=18','maximumRangePercent=50','optimalRangePercent=150','[category:crossbow]','baseAttackAp=18','maximumRangePercent=150','optimalRangePercent=125')|Set-Content (Join-Path $cfg 'underrailbalance.firearms.cfg') -Encoding ascii
+   }
    @('schemaVersion=1','dexterityExtendedWeapons=1')|Set-Content (Join-Path $cfg 'underrailbalance.progression.cfg') -Encoding ascii
    @('schemaVersion=1','gunslingerShotguns=1','gunslingerEnergyPistols=1','gunslingerCrossbows=1')|Set-Content (Join-Path $cfg 'underrailbalance.feats.cfg') -Encoding ascii
   }
-  $game=Start-Process (Join-Path $copy 'BepInEx.NET.Framework.Launcher.exe') -WorkingDirectory $copy -Environment @{UBE_DISPOSABLE_SESSION=[guid]::NewGuid().ToString('N');UBE_EXTENDED_CRAFTING_TEST='1';UBE_EXTENDED_CRAFTING_MODE=$stage} -WindowStyle Minimized -PassThru
+  $session=[guid]::NewGuid().ToString('N')
+  if($Live){
+   $seed=Join-Path $copy 'BepInEx/test-game-data/8fbcbc0e0d71476292ed1863c32eb0e5/Saves/quicksave'
+   if(!(Test-Path $seed)){throw 'Missing disposable seed'}
+   $sessionRoot=Join-Path $copy ('BepInEx/test-game-data/'+$session)
+   New-Item -ItemType Directory -Force (Join-Path $sessionRoot 'Saves')|Out-Null
+   Copy-Item -LiteralPath $seed -Destination (Join-Path $sessionRoot 'Saves/super-seed') -Recurse
+  }
+  $game=Start-Process (Join-Path $copy 'BepInEx.NET.Framework.Launcher.exe') -WorkingDirectory $copy -Environment @{UBE_DISPOSABLE_SESSION=$session;UBE_EXTENDED_CRAFTING_TEST='1';UBE_EXTENDED_CRAFTING_MODE=$stage;UBE_EXTENDED_CRAFTING_TILES=$(if($Tiles){'1'}else{'0'});UBE_EXTENDED_CRAFTING_LIVE=$(if($Live){'1'}else{'0'})} -WindowStyle Minimized -PassThru
   $ready=$false
   for($i=0;$i -lt 18;$i++){
    Start-Sleep -Seconds 2
    try{$r=& ./tests/engine-test.ps1 save-root -GamePid $game.Id -ReportPath (Join-Path $out "$stage-save-root.json") 2>$null;$j=$r|ConvertFrom-Json;if($j.ok -and $j.steamManagerConnected -eq $false -and $j.root.StartsWith((Join-Path $copy 'BepInEx/test-game-data'),[StringComparison]::OrdinalIgnoreCase)){$ready=$true;break}}catch{}
   }
   if(!$ready){throw "Failed disposable save-root verification: $stage"}
-  $r=& ./tests/engine-test.ps1 dominating-combined-feats -GamePid $game.Id -ReportPath (Join-Path $out "$stage.json")
+  if($Live){
+   Start-Sleep -Seconds 12
+   $load=& ./tests/engine-test.ps1 super-campaign-load-seed -GamePid $game.Id -ReportPath (Join-Path $out "$stage-campaign-load.json")
+   if(!($load|ConvertFrom-Json).ok){throw 'Campaign load failed'}
+   Start-Sleep -Seconds 12
+   $r=& ./tests/engine-test.ps1 combined-feats -GamePid $game.Id -ReportPath (Join-Path $out "$stage.json")
+  }else{
+   $r=& ./tests/engine-test.ps1 dominating-combined-feats -GamePid $game.Id -ReportPath (Join-Path $out "$stage.json")
+  }
   $j=$r|ConvertFrom-Json
-  if(!$j.ok -or $j.difficulty -ne 'Dominating'){throw "Failed $stage : $r"}
+  if(!$j.ok -or $j.suite -ne 'extended-crafting' -or @($j.rows).Count -eq 0){throw "Failed $stage : $r"}
   Write-Host "PASS engine invocation $stage ($($j.rows.Count) crafting cases)"
   # Complete numeric results are retained in the JSON report.
   $game.Refresh();if(!$game.HasExited){Stop-Process -Id $game.Id;$game.WaitForExit()};$game=$null

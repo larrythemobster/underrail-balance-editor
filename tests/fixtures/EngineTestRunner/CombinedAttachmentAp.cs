@@ -19,6 +19,10 @@ namespace UnderrailBalance.Testing
             var plugin=AppDomain.CurrentDomain.GetAssemblies().Single(a=>a.GetType("UnderrailBalance.Plugin.PistolReadPatch",false)!=null);
             var readAp=plugin.GetType("UnderrailBalance.Plugin.PistolReadPatch",true).GetMethod("ReadAp",BindingFlags.Static|BindingFlags.NonPublic);
             var rawAp=game.ResolveMethod(0x0600898f);
+            var rawMaximum=game.ResolveMethod(0x06008978);var rawOptimal=game.ResolveMethod(0x0600897a);
+            var extra=plugin.GetType("UnderrailBalance.Plugin.FirearmExtraPatch",true);
+            var readOptimal=extra.GetMethod("OptimalRange",BindingFlags.Static|BindingFlags.NonPublic);
+            var targeting=Map(0x060082f2,"e8a19a3d322e9bd5427be28a7c66f8d208f94db1ccf1ab6681997ac034ca988f","bon","f0");
             var rows=new List<object>();
             foreach(var spec in new[]{
                 new{Recipe="dp",Frame="AssaultRifleFrame1",Caliber="762",Target=5,Bipod=true},
@@ -57,7 +61,21 @@ namespace UnderrailBalance.Testing
                     int expectedNative=original-(parts.Contains("RapidReloader")?Math.Max(1,(int)(original*(rate/100.0))):0)+penalty;
                     int expected=spec.Target-(parts.Contains("RapidReloader")?Math.Max(1,(int)(spec.Target*(rate/100.0))):0)+penalty;
                     if(native!=expectedNative||actual!=Math.Max(1,expected))throw new InvalidOperationException(spec.Frame+" "+spec.Caliber+" Q"+quality+" "+string.Join("+",parts)+" native "+native+"/"+expectedNative+" edited "+actual+"/"+expected);
-                    rows.Add(new{frame=spec.Frame,caliber=spec.Caliber,quality,parts,native,actual,expected});
+                    double originalMax=Convert.ToDouble(rawMaximum.Invoke(definition,null)),originalOptimal=Convert.ToDouble(rawOptimal.Invoke(definition,null));
+                    double expectedMax=originalMax*(spec.Frame=="AssaultRifleFrame1"&&spec.Caliber=="762"?.5:1.5);
+                    double expectedOptimal=Math.Min(expectedMax,Math.Max(.25,(originalOptimal>0?originalOptimal:originalMax)*1.25));
+                    var actor=Activator.CreateInstance(T("efk"));
+                    var defaults=(IDictionary)T("efk").GetProperty("DefaultWeapons").GetValue(actor,null);
+                    foreach(var slot in Enum.GetValues(defaults.GetType().GetGenericArguments()[0]))defaults[slot]=item;
+                    M(T("dcu"),"o").Invoke(T("efk").GetProperty("Offense").GetValue(actor,null),null);
+                    var ctx=Activator.CreateInstance(T("eoj"),new[]{actor,item,item});
+                    double observedMax=Convert.ToDouble(targeting.Invoke(Activator.CreateInstance(T("c91")),new[]{ctx}));
+                    double observedOptimal=Convert.ToDouble(readOptimal.Invoke(null,new[]{definition}));
+                    if(Math.Abs(observedMax-expectedMax)>1e-4||Math.Abs(observedOptimal-expectedOptimal)>1e-4)
+                        throw new InvalidOperationException("Range inheritance or attachment mismatch "+spec.Frame+" "+spec.Caliber);
+                    if(Convert.ToDouble(rawMaximum.Invoke(definition,null))!=originalMax||Convert.ToDouble(rawOptimal.Invoke(definition,null))!=originalOptimal)
+                        throw new InvalidOperationException("Stored range changed");
+                    rows.Add(new{frame=spec.Frame,caliber=spec.Caliber,quality,parts,native,actual,expected,originalMax,originalOptimal,observedMax,observedOptimal});
                 }
             }
             return Json(new{ok=true,suite="combined-attachment-ap",mode,results=rows});

@@ -14,7 +14,7 @@ namespace UnderrailBalance.Plugin
         private static readonly Dictionary<MethodBase, int[]> Sites = new Dictionary<MethodBase, int[]>();
         private static readonly string[] Replacements = { "Chance", "Bonus", "Precision", "CachedChance", "CachedBonus", "OptimalRange", "BurstPrecision", "ExtraBurstRounds", "ReloadCost" };
         internal static void Install(Harmony harmony, MethodInfo[] getters, MethodInfo current, MethodInfo typedDefinition, MethodInfo maxRange,
-            MethodInfo tooltip, MethodInfo melee, MethodInfo ranged, MethodInfo accuracy, MethodInfo normalBurstPrecision, MethodInfo pistolBurstPrecision, MethodInfo normalBurstRounds, MethodInfo pistolBurstRounds, MethodInfo reloadAction)
+            MethodInfo tooltip, MethodInfo melee, MethodInfo ranged, MethodInfo accuracy, MethodInfo normalBurstPrecision, MethodInfo pistolBurstPrecision, MethodInfo normalBurstRounds, MethodInfo pistolBurstRounds, MethodInfo reloadAction, bool enableMaximumRange)
         {
             chance=getters[0]; bonus=getters[1]; precision=getters[2]; cachedChance=getters[3]; cachedBonus=getters[4]; optimalRange=getters[5]; maximumRange=maxRange; burstPrecision=getters[6]; extraBurstRounds=getters[7]; reloadCost=getters[8];
             currentWeapon=current; definition=typedDefinition;
@@ -31,6 +31,7 @@ namespace UnderrailBalance.Plugin
             {
                 foreach(var site in Sites.Keys)
                     harmony.Patch(site, transpiler:new HarmonyMethod(typeof(FirearmExtraPatch).GetMethod("Rewrite",BindingFlags.Static|BindingFlags.NonPublic)));
+                if(enableMaximumRange)MaximumRangePatch.Install(harmony,maxRange,optimalRange);
             }
             catch
             {
@@ -66,14 +67,16 @@ namespace UnderrailBalance.Plugin
         private static double Chance(object obj) => PistolReadPatch.RuleFor(obj)?.CriticalChanceValue(Value(chance,obj)) ?? Value(chance,obj);
         private static double Bonus(object obj) => PistolReadPatch.RuleFor(obj)?.CriticalBonusValue(Value(bonus,obj)) ?? Value(bonus,obj);
         private static double Precision(object obj) => PistolReadPatch.RuleFor(obj)?.PrecisionValue(Value(precision,obj)) ?? Value(precision,obj);
-        private static float OptimalRange(object obj)
+        internal static float MaximumRange(object obj)
         {
-            float original = (float)optimalRange.Invoke(obj,null);
-            var percent = PistolReadPatch.RuleFor(obj)?.OptimalRangePercent;
-            if (!percent.HasValue || percent.Value == 100) return original;
-            float max = (float)maximumRange.Invoke(obj,null);
-            if (max <= 0 || float.IsNaN(max) || float.IsInfinity(max)) return original;
-            return Math.Min(max, Math.Max(0.25f, (original > 0 ? original : max) * percent.Value / 100f));
+            float native=(float)maximumRange.Invoke(obj,null);
+            return PistolReadPatch.RuleFor(obj)?.MaximumRangeValue(native) ?? native;
+        }
+        internal static float OptimalRange(object obj)
+        {
+            float native=(float)optimalRange.Invoke(obj,null);
+            var rule=PistolReadPatch.RuleFor(obj);
+            return rule==null?native:rule.OptimalRangeValue(native,(float)maximumRange.Invoke(obj,null));
         }
 
         private static double BurstPrecision(object obj) => PistolReadPatch.RuleFor(obj)?.BurstPrecisionValue(Value(burstPrecision,obj)) ?? Value(burstPrecision,obj);

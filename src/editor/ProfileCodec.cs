@@ -28,7 +28,10 @@ internal static class Catalog
                 F("criticalChance","Crit chance %",0,100,"Base target; recognized crafted firearms retain attachment differences from their reference."),
                 F("criticalDamageBonus","Crit bonus %",0,500,"Base target; recognized crafted firearms retain attachment differences from their reference."),
                 F("precisionBonus","Precision %",-100,100,"Base target; recognized crafted firearms retain attachment differences (sniper reference includes standard scope)."),
-                F("optimalRangePercent","Optimal range %",25,300,"Multiplier; 100 = unchanged."),
+                F("optimalRangeTiles","Effective shooting range",1,100,"Distance in tiles."),
+                F("maximumRangeTiles","Maximum shooting range",1,100,"Distance in tiles."),
+                F("optimalRangePercent","Legacy effective range %",25,300,"Existing percentage override."),
+                F("maximumRangePercent","Legacy maximum range %",25,300,"Existing percentage override."),
                 F("burstPrecision","Burst precision %",-100,100,"Base target; recognized crafted firearms retain attachment differences."),
                 F("extraBurstRounds","Extra burst rounds",0,10,"Extra rounds, on supported burst attacks."),
                 F("reloadCostPercent","Reload cost %",25,300,"Multiplier; 100 = unchanged.")}).ToArray(),s=>FirearmRules.Read(s)),
@@ -99,6 +102,11 @@ internal static class ProfileCodec
                 if(!values.TryGetValue((section,f.Key),out var text))continue;
                 remaining.Remove((section,f.Key));
                 if(string.IsNullOrWhiteSpace(text))continue;
+                if(f.Key is "optimalRangeTiles" or "maximumRangeTiles")
+                {
+                    if(!decimal.TryParse(text.Trim(),NumberStyles.AllowDecimalPoint,CultureInfo.InvariantCulture,out var tiles)||tiles<f.Min||tiles>f.Max||decimal.Round(tiles,2)!=tiles)throw new InvalidDataException("Invalid tile range: "+text);
+                    rows.Add(f.Key+"="+tiles.ToString(CultureInfo.InvariantCulture));continue;
+                }
                 if(!int.TryParse(text.Trim(),NumberStyles.AllowLeadingSign,CultureInfo.InvariantCulture,out var n)||n<f.Min||n>f.Max)
                     throw new InvalidDataException(spec.Title+" / "+section+" / "+f.Label+": enter "+f.Min+" to "+f.Max+", or leave blank.");
                 rows.Add(f.Key+"="+n.ToString(CultureInfo.InvariantCulture));

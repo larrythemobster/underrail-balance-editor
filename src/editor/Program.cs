@@ -39,6 +39,22 @@ internal static class Program
             }
             catch(Exception error){File.WriteAllText(args[3],error.ToString());return 1;}
         }
+        if(args.Length==3&&args[0]=="--verify-range-controls")
+        {
+            try
+            {
+                var store=new ProfileStore(args[1]);var before=store.Snapshot();
+                using var form=new EditorForm();form.TestLoad(store);form.CreateControl();
+                int count=form.TestDefaultRangeControls();
+                var spec=Catalog.Panels.Single(p=>p.Id=="firearms");
+                int named=spec.Selectors.Count(s=>s.StartsWith("weapon:"));
+                int crafted=spec.Selectors.Count(s=>s.StartsWith("crafted:"));
+                if(named==0||crafted==0)throw new InvalidDataException("Missing live reference catalog");
+                store.CheckCurrent(before);
+                File.WriteAllText(args[2],$"PASS: {count} weapon selections; {named} named and {crafted} additional crafted entries; both range controls first, advanced disabled; no saved profiles changed.");return 0;
+            }
+            catch(Exception error){File.WriteAllText(args[2],error.ToString());return 1;}
+        }
         if(args.Length==3&&args[0]=="--verify-copy")
         {
             try

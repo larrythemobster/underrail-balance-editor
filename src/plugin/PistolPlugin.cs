@@ -119,7 +119,7 @@ namespace UnderrailBalance.Plugin
                     Map(module,0x060083f0,"0d8a88bcae5b775cf0df45222666b04135f684915e4676c7582d8b20d9df57af","d54","a"),
                     Map(module,0x0600b201,"18f66ea076cd21bc1902fdd24f96830028df100d2a8f428d463c58b158cb2203","c91","c"),
                     Map(module,0x060083f2,"65bd16017bd38e74a14d6f217ad3376d025faedb25643dfc94335c8a76e8ca85","d54","a"),
-                    Map(module,0x0600bcac,"b9ad7600b2d3ca39129d1e539fd62eb38cf026d5e86b3354b65af7c891f15713","a6u","cl"));
+                    Map(module,0x0600bcac,"b9ad7600b2d3ca39129d1e539fd62eb38cf026d5e86b3354b65af7c891f15713","a6u","cl"),profile.HasMaximumRange);
                 Log.LogInfo("Weapon read patch installed. Configured subtypes: " + rules.Count + "; model rules: " + (modelResolver != null));
             }
             catch (Exception error) { PistolReadPatch.Uninstall(HarmonyInstance); Log.LogError("Pistol read patch not enabled: " + error); }

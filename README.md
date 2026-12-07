@@ -7,12 +7,12 @@
 <p align="center">Tune Underrail's progression, combat, and economy from a Windows desktop app.</p>
 
 <p align="center">
-  <a href="https://github.com/larrythemobster/underrail-balance-editor/releases/download/v0.19-preview/UnderrailBalanceEditor-0.19-preview.zip"><strong>Download Windows ZIP</strong></a> ·
+  <a href="https://github.com/larrythemobster/underrail-balance-editor/releases/download/v0.39-preview/UnderrailBalanceEditor-0.39-preview.zip"><strong>Download Windows ZIP</strong></a> ·
   <a href="#getting-started">Getting started</a> ·
-  <a href="https://github.com/larrythemobster/underrail-balance-editor/releases/tag/v0.19-preview">Release notes</a>
+  <a href="https://github.com/larrythemobster/underrail-balance-editor/releases/tag/v0.39-preview">Release notes</a>
 </p>
 
-<p align="center"><sub>0.19 preview · Windows x64 · Underrail 1.3.1.2</sub></p>
+<p align="center"><sub>0.39 preview · Windows x64 · Underrail 1.3.1.2</sub></p>
 
 <p align="center">
   <img src="docs/editor-preview.png" width="900" alt="Character Progression page with original point values and individual Customize and Reset controls">
@@ -23,7 +23,8 @@
 Built for players who like DOMINATING's fights but would rather spend less time waiting for a merchant to restock. Change one setting or build a whole preset. Everything starts at the game's original values.
 
 - Set starting points, level-up rewards, and how often you earn attributes, feats, and specialization points.
-- Tune damage ranges, attack and reload costs, burst settings, and selected feat and psi effects. Weapon rules also apply to enemies using the same weapons.
+- Tune damage ranges, attack and reload costs, effective and maximum range, burst settings, and selected feat and psi effects. Weapon rules also apply to enemies using the same weapons.
+- Raise enhancement slot limits to 5, allow extra sight and reloader combinations, and install attachments on weapons you already own.
 - Adjust item weight, trade value, armor protection, and recipe requirements or quantities.
 - Change prices, restock timing, cash, and purchase limits for individual merchants. Adjust selected loot stacks in newly generated containers.
 

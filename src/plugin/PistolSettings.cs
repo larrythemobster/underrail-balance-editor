@@ -20,25 +20,26 @@ namespace UnderrailBalance.Plugin
         internal readonly CraftedStatReference StatsReference;
         internal readonly string EnhancementSuffix, CraftedFamily;
         internal readonly int RapidPercent, BipodPercent;
-        internal readonly int? BaseAttackAp, CriticalChance, CriticalBonus, PrecisionBonus, OptimalRangePercent, BurstPrecision, ExtraBurstRounds, ReloadCostPercent;
+        internal readonly float? OptimalRangeTiles, MaximumRangeTiles;
+        internal readonly int? BaseAttackAp, CriticalChance, CriticalBonus, PrecisionBonus, OptimalRangePercent, BurstPrecision, ExtraBurstRounds, ReloadCostPercent, MaximumRangePercent;
 
-        internal PistolSettings(int? damagePercent, int? baseAttackAp, int? criticalChance = null, int? criticalBonus = null, int? precisionBonus = null, int? optimalRangePercent = null, int? burstPrecision = null, int? extraBurstRounds = null, int? reloadCostPercent = null, int? damageMin = null, int? damageMax = null, int? referenceMin = null, int? referenceMax = null, CraftedStatReference statsReference = null,string enhancementSuffix = null,string craftedFamily = null,int rapidPercent = 20,int bipodPercent = 100)
+        internal PistolSettings(int? damagePercent, int? baseAttackAp, int? criticalChance = null, int? criticalBonus = null, int? precisionBonus = null, int? optimalRangePercent = null, int? burstPrecision = null, int? extraBurstRounds = null, int? reloadCostPercent = null, int? damageMin = null, int? damageMax = null, int? referenceMin = null, int? referenceMax = null, CraftedStatReference statsReference = null,string enhancementSuffix = null,string craftedFamily = null,int rapidPercent = 20,int bipodPercent = 100,int? maximumRangePercent = null,float? optimalRangeTiles=null,float? maximumRangeTiles=null)
         {
             DamagePercent = damagePercent; DamageMin=damageMin; DamageMax=damageMax; ReferenceMin=referenceMin; ReferenceMax=referenceMax; StatsReference=statsReference; EnhancementSuffix=enhancementSuffix; CraftedFamily=craftedFamily; RapidPercent=rapidPercent; BipodPercent=bipodPercent;
-            BaseAttackAp = baseAttackAp; CriticalChance = criticalChance; CriticalBonus = criticalBonus; PrecisionBonus = precisionBonus; OptimalRangePercent = optimalRangePercent; BurstPrecision = burstPrecision; ExtraBurstRounds = extraBurstRounds; ReloadCostPercent = reloadCostPercent;
+            BaseAttackAp = baseAttackAp; CriticalChance = criticalChance; CriticalBonus = criticalBonus; PrecisionBonus = precisionBonus; OptimalRangePercent = optimalRangePercent; BurstPrecision = burstPrecision; ExtraBurstRounds = extraBurstRounds; ReloadCostPercent = reloadCostPercent; MaximumRangePercent=maximumRangePercent; OptimalRangeTiles=optimalRangeTiles; MaximumRangeTiles=maximumRangeTiles;
         }
 
         internal bool AbsoluteDamage=>DamageMin.HasValue||DamageMax.HasValue;
-        internal bool Any => AbsoluteDamage || DamagePercent.HasValue || BaseAttackAp.HasValue || CriticalChance.HasValue || CriticalBonus.HasValue || PrecisionBonus.HasValue || OptimalRangePercent.HasValue || BurstPrecision.HasValue || ExtraBurstRounds.HasValue || ReloadCostPercent.HasValue;
+        internal bool Any => AbsoluteDamage || DamagePercent.HasValue || BaseAttackAp.HasValue || CriticalChance.HasValue || CriticalBonus.HasValue || PrecisionBonus.HasValue || OptimalRangePercent.HasValue || MaximumRangePercent.HasValue || OptimalRangeTiles.HasValue || MaximumRangeTiles.HasValue || BurstPrecision.HasValue || ExtraBurstRounds.HasValue || ReloadCostPercent.HasValue;
         internal static PistolSettings Merge(PistolSettings specific, PistolSettings common) =>
             new PistolSettings(specific?.DamagePercent ?? common?.DamagePercent, specific?.BaseAttackAp ?? common?.BaseAttackAp,
                 specific?.CriticalChance ?? common?.CriticalChance, specific?.CriticalBonus ?? common?.CriticalBonus,
-                specific?.PrecisionBonus ?? common?.PrecisionBonus, specific?.OptimalRangePercent ?? common?.OptimalRangePercent, specific?.BurstPrecision ?? common?.BurstPrecision, specific?.ExtraBurstRounds ?? common?.ExtraBurstRounds, specific?.ReloadCostPercent ?? common?.ReloadCostPercent, specific?.DamageMin ?? common?.DamageMin, specific?.DamageMax ?? common?.DamageMax, specific?.DamageMin.HasValue==true?specific.ReferenceMin:common?.ReferenceMin, specific?.DamageMax.HasValue==true?specific.ReferenceMax:common?.ReferenceMax);
+                specific?.PrecisionBonus ?? common?.PrecisionBonus, specific?.OptimalRangeTiles.HasValue==true?null:specific?.OptimalRangePercent ?? common?.OptimalRangePercent, specific?.BurstPrecision ?? common?.BurstPrecision, specific?.ExtraBurstRounds ?? common?.ExtraBurstRounds, specific?.ReloadCostPercent ?? common?.ReloadCostPercent, specific?.DamageMin ?? common?.DamageMin, specific?.DamageMax ?? common?.DamageMax, specific?.DamageMin.HasValue==true?specific.ReferenceMin:common?.ReferenceMin, specific?.DamageMax.HasValue==true?specific.ReferenceMax:common?.ReferenceMax,maximumRangePercent:specific?.MaximumRangeTiles.HasValue==true?null:specific?.MaximumRangePercent??common?.MaximumRangePercent,optimalRangeTiles:specific?.OptimalRangeTiles??(specific?.OptimalRangePercent.HasValue==true?null:common?.OptimalRangeTiles),maximumRangeTiles:specific?.MaximumRangeTiles??(specific?.MaximumRangePercent.HasValue==true?null:common?.MaximumRangeTiles));
         internal PistolSettings WithReference(int min,int max) =>
-            new PistolSettings(DamagePercent,BaseAttackAp,CriticalChance,CriticalBonus,PrecisionBonus,OptimalRangePercent,BurstPrecision,ExtraBurstRounds,ReloadCostPercent,DamageMin,DamageMax,min,max,StatsReference,EnhancementSuffix,CraftedFamily,RapidPercent,BipodPercent);
+            new PistolSettings(DamagePercent,BaseAttackAp,CriticalChance,CriticalBonus,PrecisionBonus,OptimalRangePercent,BurstPrecision,ExtraBurstRounds,ReloadCostPercent,DamageMin,DamageMax,min,max,StatsReference,EnhancementSuffix,CraftedFamily,RapidPercent,BipodPercent,MaximumRangePercent,OptimalRangeTiles,MaximumRangeTiles);
         internal bool HasAbsoluteStats=>BaseAttackAp.HasValue||CriticalChance.HasValue||CriticalBonus.HasValue||PrecisionBonus.HasValue||BurstPrecision.HasValue||ExtraBurstRounds.HasValue||ReloadCostPercent.HasValue;
         internal PistolSettings WithStatsReference(CraftedStatReference reference,string suffix,string family,int rapidPercent,int bipodPercent=100) =>
-            new PistolSettings(DamagePercent,BaseAttackAp,CriticalChance,CriticalBonus,PrecisionBonus,OptimalRangePercent,BurstPrecision,ExtraBurstRounds,ReloadCostPercent,DamageMin,DamageMax,ReferenceMin,ReferenceMax,reference,suffix,family,rapidPercent,bipodPercent);
+            new PistolSettings(DamagePercent,BaseAttackAp,CriticalChance,CriticalBonus,PrecisionBonus,OptimalRangePercent,BurstPrecision,ExtraBurstRounds,ReloadCostPercent,DamageMin,DamageMax,ReferenceMin,ReferenceMax,reference,suffix,family,rapidPercent,bipodPercent,MaximumRangePercent,OptimalRangeTiles,MaximumRangeTiles);
         // Recognized crafted weapons use the catalog baseline, including the
         // mandatory standard scope for snipers. Named items retain exact rules.
         internal static int RapidReduction(int ap,int percent)=>Math.Max(1,(int)(ap*(percent/100.0)));
@@ -134,6 +135,17 @@ namespace UnderrailBalance.Plugin
         internal double BurstPrecisionValue(double native)=>BurstPrecision.HasValue?Offset(native,BurstPrecision.Value/100.0,StatsReference?.Burst):native;
         internal int BurstRoundsValue(int native)=>ExtraBurstRounds.HasValue?Math.Max(0,ExtraBurstRounds.Value+(StatsReference?.Rounds.HasValue==true?native-StatsReference.Rounds.Value:0)):native;
         internal double ReloadValue(double native)=>ReloadCostPercent.HasValue?Math.Max(0,StatsReference?.Reload>0?native*(ReloadCostPercent.Value/100.0)/StatsReference.Reload.Value:ReloadCostPercent.Value/100.0):native;
+        internal float MaximumRangeValue(float native) => native<=0 || float.IsNaN(native) || float.IsInfinity(native) ? native : MaximumRangeTiles ?? (!MaximumRangePercent.HasValue || MaximumRangePercent.Value==100 ? native : Math.Max(.25f,native*MaximumRangePercent.Value/100f));
+        internal float OptimalRangeValue(float native,float nativeMax)
+        {
+            bool custom=OptimalRangeTiles.HasValue || (OptimalRangePercent.HasValue && OptimalRangePercent.Value!=100);
+            bool maxCustom=MaximumRangeTiles.HasValue || (MaximumRangePercent.HasValue && MaximumRangePercent.Value!=100);
+            if(!custom && !maxCustom)return native;
+            float max=MaximumRangeValue(nativeMax);
+            if(max<=0 || float.IsNaN(max) || float.IsInfinity(max))return native;
+            if(!custom)return native>0 ? Math.Min(native,max) : native;
+            return Math.Min(max,OptimalRangeTiles ?? Math.Max(.25f,(native>0?native:nativeMax)*OptimalRangePercent.Value/100f));
+        }
         private static double Offset(double native,double target,double? baseline)=>baseline.HasValue?target+native-baseline.Value:target;
         internal static int ScaleBound(int native,int target,int? reference)
         {

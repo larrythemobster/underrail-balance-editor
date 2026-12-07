@@ -246,7 +246,27 @@ movement penalties. Hawker hit chance fell from .95 to .80. Stored
 weapon values and cached offense values were unchanged. These are
 detached engine calculations, not full attack action or save tests.
 
-## Optimal range (0.5.0)
+## Maximum range (0.39)
+
+The preferred optimalRangeTiles and maximumRangeTiles fields take actual
+distances from 1 to 100 tiles, with up to two decimal places. More
+specific selectors override inherited settings. Legacy percentage fields
+remain supported. When a section has both, the tile value wins.
+
+The legacy maximumRangePercent field accepts 25 to 300; 100 is the
+original value. It is inherited through category, subtype, model and
+individual weapon selectors. It scales the native maximum independently
+of optimalRangePercent. The adjusted optimum cannot exceed the adjusted
+maximum. Both controls are visible by default in the editor.
+
+The maximum getter itself is not patched. MaximumRangePatch replaces
+fingerprint-checked reads in targeting, navigation, AI, weapon stat
+presentation and combat calculations, preserving native classification
+sentinels and construction reads in c4r, eg3 and cfm. No stored weapon
+range is mutated. Native vision, line of sight and special attack-specific
+limits remain in force. Matching NPC weapons share the same overrides.
+
+## Optimal range (0.5.0; original implementation)
 
 The modern profile supports optimalRangePercent from 25 to 300. This scales
 the weapon's original optimal range, not its maximum targeting range. A

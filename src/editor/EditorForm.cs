@@ -50,7 +50,7 @@ internal sealed partial class EditorForm : Form
         foreach(var weapon in Catalog.Panels.Where(p=>p.Sectioned))selections[weapon]=weapon.Selectors[0];
         side.RowStyles.Add(new RowStyle(SizeType.Percent,100));side.RowStyles.Add(new RowStyle(SizeType.Absolute,48));side.RowStyles.Add(new RowStyle(SizeType.Absolute,30));
         side.Controls.Add(summary,0,12);
-        side.Controls.Add(new Label{Text="Balance editor | 0.38 preview",ForeColor=Color.FromArgb(165,183,193),Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft},0,13);
+        side.Controls.Add(new Label{Text="Balance editor | 0.39 preview",ForeColor=Color.FromArgb(165,183,193),Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft},0,13);
         var main=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=1,RowCount=4,Padding=new Padding(22,14,22,12),Margin=new Padding(0)};
         main.RowStyles.Add(new RowStyle(SizeType.Absolute,82));main.RowStyles.Add(new RowStyle(SizeType.Absolute,36));main.RowStyles.Add(new RowStyle(SizeType.Percent,100));main.RowStyles.Add(new RowStyle(SizeType.Absolute,76));
         var toolbar=new FlowLayoutPanel{Dock=DockStyle.Fill,WrapContents=true,AutoScroll=true,Margin=new Padding(0)};
@@ -131,7 +131,7 @@ internal sealed partial class EditorForm : Form
                         block.Controls.Add(ReferenceText(original.OriginalSummary()),0,1);
                         cards.RowStyles.Add(new RowStyle(SizeType.Absolute,224));cards.Controls.Add(block,0,cards.RowCount++);
                     }
-                    foreach(var f in spec.Fields.Where(f=>(!spec.Sectioned || advanced || Basic(f)) && Applicable(spec,section,f)))
+                    foreach(var f in spec.Fields.Where(f=>(!spec.Sectioned || advanced || Basic(f)) && Applicable(spec,section,f)).OrderBy(f=>spec.Id=="firearms" && f.Key is ("optimalRangeTiles" or "maximumRangeTiles")?0:1))
                     {
                         cards.RowStyles.Add(new RowStyle(SizeType.Absolute,144));
                         cards.Controls.Add(SettingCard(spec,section,f),0,cards.RowCount++);
@@ -441,6 +441,8 @@ internal sealed partial class EditorForm : Form
         if(f.Key is "damageMin" or "damageMax")return WeaponReferences.Find(section)?.SingleDamage==true;
         if(!spec.Sectioned||spec.Id=="melee"||f.Key is "damagePercent" or "baseAttackAp")return true;
         if(values[spec].ContainsKey((section,f.Key)))return true;
+        if(spec.Id=="firearms" && (f.Key is "optimalRangePercent" or "maximumRangePercent"))return false;
+        if(spec.Id=="firearms" && (f.Key is "optimalRangeTiles" or "maximumRangeTiles"))return true;
         var group=section.StartsWith("category:")?section:Friendly.Group(section);
         if(group is "category:pistol" or "category:smg" or "category:assaultRifle" or "category:sniper")return true;
         if(group is "category:crossbow" or "category:energy" or "category:shotgun")
@@ -449,7 +451,7 @@ internal sealed partial class EditorForm : Form
                 f.Key is "burstPrecision" or "extraBurstRounds";
         return false;
     }
-    private static bool Basic(Field f)=>f.Key is "damageMin" or "damageMax" or "damagePercent" or "baseAttackAp" or "criticalChance" or "criticalDamageBonus" or "reloadCostPercent";
+    private static bool Basic(Field f)=>f.Key is "damageMin" or "damageMax" or "damagePercent" or "baseAttackAp" or "criticalChance" or "criticalDamageBonus" or "reloadCostPercent" or "optimalRangePercent" or "maximumRangePercent" or "optimalRangeTiles" or "maximumRangeTiles";
     private Control SettingCard(PanelSpec spec,string section,Field f,DirectField direct=null)
     {
         var card=new TableLayoutPanel{Dock=DockStyle.Fill,BackColor=Color.White,ColumnCount=2,RowCount=1,Padding=new Padding(13,9,12,9),Margin=new Padding(0,0,0,9)};
@@ -464,7 +466,9 @@ internal sealed partial class EditorForm : Form
         var key=(section,f.Key);bool has=values[spec].TryGetValue(key,out var raw);
         var custom=new CheckBox{Tag=f.Key,Text="Customize",Checked=has,Dock=DockStyle.Fill,ForeColor=Ink,Margin=new Padding(0)};
         var input=new FlowLayoutPanel{Dock=DockStyle.Fill,WrapContents=false,Margin=new Padding(0)};
-        var number=new NumericUpDown{Tag=f.Key,Minimum=f.Min,Maximum=f.Max,Value=has?decimal.Parse(raw,System.Globalization.CultureInfo.InvariantCulture):direct?.Original??reference?.Initial(f)??Friendly.Suggested(f),Width=100,Enabled=has,Font=new Font("Segoe UI",12),Margin=new Padding(0,0,6,0)};
+        bool tileRange=f.Key is "optimalRangeTiles" or "maximumRangeTiles";
+        decimal initial=tileRange&&reference!=null?Math.Clamp((decimal)(f.Key=="maximumRangeTiles"?reference.maxRange:reference.range>0?reference.range:reference.maxRange),f.Min,f.Max):direct?.Original??reference?.Initial(f)??Friendly.Suggested(f);
+        var number=new NumericUpDown{Tag=f.Key,Minimum=f.Min,Maximum=f.Max,DecimalPlaces=tileRange?2:0,Increment=tileRange?.25m:1m,Value=has?decimal.Parse(raw,System.Globalization.CultureInfo.InvariantCulture):initial,Width=100,Enabled=has,Font=new Font("Segoe UI",12),Margin=new Padding(0,0,6,0)};
         var unit=new Label{Text=direct?.Unit??Friendly.Unit(f),AutoSize=true,Padding=new Padding(0,5,0,0),ForeColor=Muted};
         input.Controls.Add(number);input.Controls.Add(unit);
         var info=new Label{Dock=DockStyle.Fill,ForeColor=Muted,Font=new Font("Segoe UI",9),Margin=new Padding(0)};
@@ -482,6 +486,7 @@ internal sealed partial class EditorForm : Form
         {
             if(spec.Sectioned&&section.StartsWith("model:"))return "Default: varies by caliber / group.";
             var inherited=Inherited();if(inherited!=null)return "Inherited: "+inherited+" "+Friendly.Unit(f);
+            if(tileRange&&reference!=null)return "Default: "+initial.ToString("0.##",System.Globalization.CultureInfo.InvariantCulture)+" tiles (original game).";
             if(Friendly.Multiplier(f))return "Default: 100% (original game).";
             if(direct!=null)return "Default: original "+direct.Original+" "+direct.Unit+" (see reference).";
             if(reference!=null && f.Key is "damageMin" or "damageMax")return "Default: "+reference.Value(f)+" damage.";
@@ -653,6 +658,23 @@ internal sealed partial class EditorForm : Form
         if(string.IsNullOrEmpty(value))values[spec].Remove(key);else values[spec][key]=value;
     }
     internal void TestPages(){foreach(var spec in Catalog.Panels)ShowPage(spec);}
+    internal int TestDefaultRangeControls()
+    {
+        var spec=Catalog.Panels.Single(p=>p.Id=="firearms");
+        advanced=false;
+        var sections=spec.Selectors.Where(x=>(x.StartsWith("category:")&&x!="category:fusion")||x.StartsWith("variant:")||x.StartsWith("weapon:")||x.StartsWith("crafted:")).Distinct().ToArray();
+        foreach(var section in sections)
+        {
+            selections[spec]=section;ShowPage(spec);
+            if(current!=spec||selections[spec]!=section)throw new InvalidOperationException("Weapon selection mismatch: "+section);
+            var controls=Children(page).OfType<NumericUpDown>().ToArray();
+            foreach(var key in new[]{"optimalRangeTiles","maximumRangeTiles"})
+                if(controls.Count(c=>Equals(c.Tag,key))!=1)throw new InvalidOperationException("Default range control missing: "+section+" / "+key);
+            if(!controls.Take(2).Select(c=>c.Tag).SequenceEqual(new object[]{"optimalRangeTiles","maximumRangeTiles"}))
+                throw new InvalidOperationException("Range controls must be first: "+section);
+        }
+        return sections.Length;
+    }
     private static IEnumerable<Control> Children(Control parent)
     {
         foreach(Control child in parent.Controls){yield return child;foreach(var nested in Children(child))yield return nested;}

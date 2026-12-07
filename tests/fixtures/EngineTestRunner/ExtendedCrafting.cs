@@ -21,6 +21,9 @@ namespace UnderrailBalance.Testing
 
             var stage=Environment.GetEnvironmentVariable("UBE_EXTENDED_CRAFTING_MODE");
             bool expanded=stage!="vanilla";
+            bool tiles=Environment.GetEnvironmentVariable("UBE_EXTENDED_CRAFTING_TILES")=="1";
+            bool live=Environment.GetEnvironmentVariable("UBE_EXTENDED_CRAFTING_LIVE")=="1";
+            var livePlayer=live?LivePlayer():null;
             var specs=new[]{
                 new[]{"cfm","LaserEmitter"},
                 new[]{"cfm","PlasmaDischarger"},
@@ -67,11 +70,45 @@ namespace UnderrailBalance.Testing
                     return M(T("cfe"),"a").Invoke(result,null);
                 }
                 double V(object definition,string method)=>Convert.ToDouble(M(T("bke"),method).Invoke(definition,null));
+                var rangeMethod=Map(0x060082f2,"e8a19a3d322e9bd5427be28a7c66f8d208f94db1ccf1ab6681997ac034ca988f","bon","f0");
+                void VerifyRange(object weapon)
+                {
+                    var d=def.GetValue(weapon,null);
+                    double rawMax=V(d,"ad"),rawOptimal=V(d,"h");
+                    double expectedMax=stage=="ap"?rawMax*(energy||crossbow?1.5:.5):rawMax;
+                    double expectedOptimal=stage=="ap"?Math.Min(expectedMax,Math.Max(.25,(rawOptimal>0?rawOptimal:rawMax)*(energy?.75:crossbow?1.25:1.5))):rawOptimal;
+                    if(stage=="ap"&&tiles){expectedMax=energy?20.25:crossbow?24:5.5;expectedOptimal=energy?12.5:crossbow?16.75:5.5;}
+                    var actor=Activator.CreateInstance(T("efk"));
+                    var defaults=(IDictionary)T("efk").GetProperty("DefaultWeapons").GetValue(actor,null);
+                    foreach(var key in Enum.GetValues(defaults.GetType().GetGenericArguments()[0]))defaults[key]=weapon;
+                    M(T("dcu"),"o").Invoke(T("efk").GetProperty("Offense").GetValue(actor,null),null);
+                    var context=Activator.CreateInstance(T("eoj"),new[]{actor,weapon,weapon});
+                    var attack=Activator.CreateInstance(T("c91"));
+                    double actual=Convert.ToDouble(rangeMethod.Invoke(attack,new[]{context}));
+                    if(Math.Abs(actual-expectedMax)>1e-4)throw new InvalidOperationException("Native target range mismatch "+spec[1]+" Q"+quality+": "+actual+" != "+expectedMax);
+                    if(stage=="ap")
+                    {
+                        var extra=AppDomain.CurrentDomain.GetAssemblies().Single(a=>a.GetType("UnderrailBalance.Plugin.FirearmExtraPatch",false)!=null).GetType("UnderrailBalance.Plugin.FirearmExtraPatch");
+                        double effective=Convert.ToDouble(extra.GetMethod("OptimalRange",BindingFlags.Static|BindingFlags.NonPublic).Invoke(null,new[]{d}));
+                        if(Math.Abs(effective-expectedOptimal)>1e-4)throw new InvalidOperationException("Effective range mismatch "+spec[1]);
+                    }
+                    if(live)
+                    {
+                    var body=Activator.CreateInstance(T("ecs"));
+                    Map(0x0600bef2,"be029b6012a5dd66323e7d15c8a04001554976be4cbf4089e09c6890138abc01","cq4","g").Invoke(null,new[]{body,weapon,livePlayer});
+                    string tooltip=(string)M(T("ecs"),"a").Invoke(body,null);
+                    var match=System.Text.RegularExpressions.Regex.Match(tooltip,@"Range:\s*(\d+(?:[.,]\d+)?)");
+                    if(!match.Success||Math.Abs(double.Parse(match.Groups[1].Value.Replace(',','.'),System.Globalization.CultureInfo.InvariantCulture)-expectedMax)>1e-4)throw new InvalidOperationException("Maximum tooltip mismatch: "+tooltip);
+                    var opt=System.Text.RegularExpressions.Regex.Match(tooltip,@"\(optimal:\s*(\d+(?:[.,]\d+)?)\)");
+                    if(expectedOptimal>0&&Math.Abs(expectedOptimal-expectedMax)>1e-4&&(!opt.Success||Math.Abs(double.Parse(opt.Groups[1].Value.Replace(',','.'),System.Globalization.CultureInfo.InvariantCulture)-expectedOptimal)>1e-4))throw new InvalidOperationException("Optimal tooltip mismatch: "+tooltip);
+                    }
+                    if(V(d,"ad")!=rawMax||V(d,"h")!=rawOptimal)throw new InvalidOperationException("Stored range changed");
+                }
                 string Effects(object definition)=>string.Join("|",((IList)M(T("bke"),"aa").Invoke(definition,null)).Cast<object>().Select(x=>effectType.GetField("b",BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic).GetValue(x)));
                 string Sig(object item)
                 {
                     var d=def.GetValue(item,null);
-                    return string.Join("|",new[]{"ab","ai","y","aj","v","f","k"}.Select(n=>V(d,n)))+"|"+Effects(d)+"|"+M(T("bk3"),"a3").Invoke(d,null);
+                    return string.Join("|",new[]{"ab","ai","y","aj","v","f","k","ad","h"}.Select(n=>V(d,n)))+"|"+Effects(d)+"|"+M(T("bk3"),"a3").Invoke(d,null);
                 }
                 int CombatAp(object weapon,int dex,bool gunslinger)
                 {
@@ -101,6 +138,7 @@ namespace UnderrailBalance.Testing
                     var weapon=Make(parts);
                     var gap=Make(parts,true);
                     if(Sig(weapon)!=Sig(gap))throw new InvalidOperationException("Noncontiguous recipe changed stats "+spec[1]);
+                    VerifyRange(weapon);
                     var d=def.GetValue(weapon,null);
                     var props=M(T("bk3"),"a7").Invoke(d,null);
                     var components=(IList)props.GetType().GetProperty("Item").GetValue(props,new object[]{"Components"});
@@ -113,6 +151,7 @@ namespace UnderrailBalance.Testing
                     {
                         var restored=deserialize.Invoke(null,new object[]{data,null,true,true});
                         if(Sig(restored)!=Sig(weapon))throw new InvalidOperationException("Weapon roundtrip changed stats");
+                        VerifyRange(restored);
                     }
                                         var ap5=CombatAp(weapon,5,false);
                     var ap15=CombatAp(weapon,15,false);
@@ -129,7 +168,7 @@ namespace UnderrailBalance.Testing
                             throw new InvalidOperationException("AP stack mismatch "+spec[1]+" "+string.Join("/",parts)+": "+ap5+"/"+ap15+"/"+gunslinger+" expected base "+expected);
                     }
                     rows.Add(new{family=spec[0],model=spec[1],quality,parts=string.Join("/",parts),storedAp=V(d,"v"),precision=V(d,"ab"),move=V(d,"aj"),crit=V(d,"ai"),critBonus=V(d,"y"),effects=Effects(d),components=components.Count,
-                        ap5,ap15,gunslinger});
+                        rawMaximum=V(d,"ad"),rawOptimal=V(d,"h"),ap5,ap15,gunslinger});
                 }
                 if(expanded)Make(new[]{"RapidReloader","RapidReloader"},false,true);
                 else

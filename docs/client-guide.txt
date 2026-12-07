@@ -1,4 +1,4 @@
-UNDERRAIL BALANCE EDITOR - 0.38 PREVIEW
+UNDERRAIL BALANCE EDITOR - 0.39 PREVIEW
 =======================================
 
 UPDATING FROM EARLIER PREVIEWS
@@ -64,7 +64,14 @@ Character Progression
 Weapons
   Balance weapon groups or select an individual weapon or crafted model.
   Change supported damage ranges, action point costs, critical chance,
-  critical damage, accuracy, effective range, burst and reload settings.
+  critical damage, accuracy, effective range, maximum range, burst and
+  reload settings. Both range controls are visible without Show advanced
+  settings. Effective range is the distance before accuracy drops;
+  maximum range is the farthest distance at which the weapon can target
+  an enemy. Both take actual distances of 1-100 tiles, including
+  fractional values, and work on named weapons. Existing percentage
+  overrides remain supported. Effective range is capped at the adjusted
+  maximum. Vision, line of sight and special attack limits still apply.
   Weapon rules apply to both you and enemies using matching weapons.
   Damage multiplier preserves quality scaling. For generated weapon
   models, individual minimum/maximum values now set the quality-40

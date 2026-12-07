@@ -25,8 +25,21 @@ try{
  foreach($f in Get-ChildItem $cfg -Filter 'underrailbalance.*.cfg'){Remove-Item -LiteralPath $f.FullName}
  @"
 schemaVersion=1
+[category:pistol]
+maximumRangePercent=150
+optimalRangePercent=125
+[category:smg]
+maximumRangePercent=150
+optimalRangePercent=125
+[category:assaultRifle]
+maximumRangePercent=150
+optimalRangePercent=125
+[category:sniper]
+maximumRangePercent=150
+optimalRangePercent=125
 [variant:Marauder@AssaultRifle_762]
 baseAttackAp=5
+maximumRangePercent=50
 [variant:Marauder@AssaultRifle_86]
 baseAttackAp=10
 [subtype:AssaultRifle_9]

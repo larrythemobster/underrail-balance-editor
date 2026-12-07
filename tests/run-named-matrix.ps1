@@ -1,6 +1,6 @@
 #Requires -Version 7.4
 [CmdletBinding()]
-param([switch]$Live)
+param([switch]$Live,[switch]$Tiles)
 $ErrorActionPreference='Stop'
 Set-Location (Join-Path $PSScriptRoot '..')
 $base=Join-Path $env:LOCALAPPDATA 'UnderrailBalanceEditor'
@@ -33,7 +33,7 @@ try{
    $lines.Add("[weapon:$($w.id)@$($w.visual)]")
    if($w.damage -match '^\d+-\d+ [^|]+$'){$lines.Add("damageMin=$(50+$i%20)");$lines.Add("damageMax=$(90+$i%20)")}
    else{$lines.Add('damagePercent=150')}
-   $lines.Add("baseAttackAp=$(12+$i%17)");$lines.Add("precisionBonus=$(15+$i%20)");$lines.Add('criticalChance=33');$lines.Add('criticalDamageBonus=175');$lines.Add('optimalRangePercent=75');$lines.Add('reloadCostPercent=80')
+   $lines.Add("baseAttackAp=$(12+$i%17)");$lines.Add("precisionBonus=$(15+$i%20)");$lines.Add('criticalChance=33');$lines.Add('criticalDamageBonus=175');if($Tiles){$lines.Add('optimalRangeTiles=12.50');$lines.Add('maximumRangeTiles=20.25')}else{$lines.Add('optimalRangePercent=75');$lines.Add('maximumRangePercent=150')};$lines.Add('reloadCostPercent=80')
    if($w.subtype -match '^(Smg_|AssaultRifle_|Shotgun_Combat$|LMG_|Minigun_)'){$lines.Add('burstPrecision=25');$lines.Add('extraBurstRounds=2')}
   }
   $lines|Set-Content (Join-Path $cfg 'underrailbalance.firearms.cfg') -Encoding ascii

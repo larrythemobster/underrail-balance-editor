@@ -73,14 +73,15 @@ namespace UnderrailBalance.Plugin
             bool schema = false;
             string section = null;
             int? min=null,max=null;
-            int? damage = null, ap = null, chance = null, bonus = null, precision = null, optimal = null, burstPrecision = null, burstRounds = null, reload = null;
+            float? optimalTiles=null,maximumTiles=null;
+            int? damage = null, ap = null, chance = null, bonus = null, precision = null, optimal = null, maximum = null, burstPrecision = null, burstRounds = null, reload = null;
             Action finish = () =>
             {
                 if (section == null) return;
                 if(min.HasValue&&max.HasValue&&min.Value>max.Value)throw new InvalidDataException("Minimum damage exceeds maximum: "+section);
-                if (!new PistolSettings(damage, ap, chance, bonus, precision, optimal, burstPrecision, burstRounds, reload,min,max).Any) throw new InvalidDataException("Empty firearm section: " + section);
+                if (!new PistolSettings(damage, ap, chance, bonus, precision, optimal, burstPrecision, burstRounds, reload,min,max,maximumRangePercent:maximum,optimalRangeTiles:optimalTiles,maximumRangeTiles:maximumTiles).Any) throw new InvalidDataException("Empty firearm section: " + section);
                 if (result.sections.ContainsKey(section)) throw new InvalidDataException("Duplicate firearm section: " + section);
-                result.sections.Add(section, new PistolSettings(damage, ap, chance, bonus, precision, optimal, burstPrecision, burstRounds, reload,min,max));
+                result.sections.Add(section, new PistolSettings(damage, ap, chance, bonus, precision, optimal, burstPrecision, burstRounds, reload,min,max,maximumRangePercent:maximum,optimalRangeTiles:optimalTiles,maximumRangeTiles:maximumTiles));
             };
 
             using (var reader = new StreamReader(stream))
@@ -101,10 +102,20 @@ namespace UnderrailBalance.Plugin
                         finish();
                         section = line.Substring(1, line.Length - 2);
                         if (!allowed.Contains(section) && !NamedSelector.Valid(section) && !(CraftedSelector.Valid(section) && !section.StartsWith("crafted:Sledgehammer@",StringComparison.Ordinal))) throw new InvalidDataException("Unsupported firearm selector: " + section);
-                        min=max=damage = ap = chance = bonus = precision = optimal = burstPrecision = burstRounds = reload = null;
+                        optimalTiles=maximumTiles=null;
+                        min=max=damage = ap = chance = bonus = precision = optimal = maximum = burstPrecision = burstRounds = reload = null;
                         continue;
                     }
                     int pos = line.IndexOf('=');
+                    if(section!=null && pos>0 && (line.Substring(0,pos).Trim()=="optimalRangeTiles" || line.Substring(0,pos).Trim()=="maximumRangeTiles"))
+                    {
+                        var key=line.Substring(0,pos).Trim();
+                        if(!decimal.TryParse(line.Substring(pos+1).Trim(),NumberStyles.AllowDecimalPoint,CultureInfo.InvariantCulture,out var tiles)||tiles<1||tiles>100||decimal.Round(tiles,2)!=tiles)throw new InvalidDataException("Invalid range in tiles: "+line);
+                        if(key=="optimalRangeTiles"&&!optimalTiles.HasValue)optimalTiles=(float)tiles;
+                        else if(key=="maximumRangeTiles"&&!maximumTiles.HasValue)maximumTiles=(float)tiles;
+                        else throw new InvalidDataException("Duplicate range setting: "+line);
+                        continue;
+                    }
                     int value;
                     if (section == null || pos < 1 || !int.TryParse(line.Substring(pos + 1).Trim(),
                         NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out value))
@@ -119,6 +130,7 @@ namespace UnderrailBalance.Plugin
                         case "criticalDamageBonus" when !bonus.HasValue && value >= 0 && value <= 500: bonus = value; break;
                         case "precisionBonus" when !precision.HasValue && value >= -100 && value <= 100: precision = value; break;
                         case "optimalRangePercent" when !optimal.HasValue && value >= 25 && value <= 300: optimal = value; break;
+                        case "maximumRangePercent" when !maximum.HasValue && value >= 25 && value <= 300: maximum = value; break;
                         case "burstPrecision" when !burstPrecision.HasValue && value >= -100 && value <= 100: burstPrecision = value; break;
                         case "extraBurstRounds" when !burstRounds.HasValue && value >= 0 && value <= 10: burstRounds = value; break;
                         case "reloadCostPercent" when !reload.HasValue && value >= 25 && value <= 300: reload = value; break;
@@ -166,8 +178,9 @@ namespace UnderrailBalance.Plugin
             return bound;
         }
 
-        internal bool HasExtra { get { foreach (var rule in sections.Values) if (rule.CriticalChance.HasValue || rule.CriticalBonus.HasValue || rule.PrecisionBonus.HasValue || rule.OptimalRangePercent.HasValue || rule.BurstPrecision.HasValue || rule.ExtraBurstRounds.HasValue || rule.ReloadCostPercent.HasValue) return true; return false; } }
+        internal bool HasExtra { get { foreach (var rule in sections.Values) if (rule.CriticalChance.HasValue || rule.CriticalBonus.HasValue || rule.PrecisionBonus.HasValue || rule.OptimalRangePercent.HasValue || rule.MaximumRangePercent.HasValue || rule.OptimalRangeTiles.HasValue || rule.MaximumRangeTiles.HasValue || rule.BurstPrecision.HasValue || rule.ExtraBurstRounds.HasValue || rule.ReloadCostPercent.HasValue) return true; return false; } }
 
+        internal bool HasMaximumRange { get { foreach(var rule in sections.Values)if(rule.MaximumRangeTiles.HasValue || (rule.MaximumRangePercent.HasValue && rule.MaximumRangePercent.Value!=100))return true;return false; } }
         internal bool HasCraftedStats { get { foreach(var rule in sections.Values)if(rule.HasAbsoluteStats)return true;return false; } }
         internal bool HasModels
         {

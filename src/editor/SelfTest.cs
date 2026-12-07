@@ -83,7 +83,7 @@ internal static class SelfTest
             using(var form=new EditorForm())
             {
                 form.TestLoad(store);
-                form.CreateControl();form.TestPages();
+                form.CreateControl();form.TestPages();form.TestDefaultRangeControls();
                 foreach(var pair in form.TestCollect())Check(ProfileStore.Equal(pair.Value,changed[pair.Key]),"Form roundtrip "+pair.Key);
                 form.TestControl("economy","","buyPricePercent",75);
                 var edited=form.TestCollect();
@@ -196,11 +196,15 @@ internal static class SelfTest
                 form.TestControl(loot.Id,"currency.sc",minimum,null);
                 form.TestControl(loot.Id,"currency.sc",maximum,null);
                 Check(!ProfileCodec.Decode(loot,form.TestCollect()[loot.FileName]).ContainsKey(("",minimum)),"Individual loot reset leaves the group setting");
+                form.TestControl("firearms","category:pistol","optimalRangeTiles",12.5m);
+                form.TestControl("firearms","category:pistol","maximumRangeTiles",20m);
                 form.TestControl("firearms","category:pistol","damagePercent",125);
                 form.TestControl("firearms","subtype:Pistol_5","damagePercent",null);
                 form.TestControl("firearms","model:Hawker","baseAttackAp",7);
                 var firearms=Catalog.Panels.Single(p=>p.Id=="firearms");
                 var rules=ProfileCodec.Decode(firearms,form.TestCollect()[firearms.FileName]);
+                Check(rules[("category:pistol","optimalRangeTiles")]=="12.50"||rules[("category:pistol","optimalRangeTiles")]=="12.5","Fractional effective range UI roundtrip");
+                Check(decimal.Parse(rules[("category:pistol","maximumRangeTiles")],System.Globalization.CultureInfo.InvariantCulture)==20m,"Maximum range UI roundtrip");
                 Check(rules[("category:pistol","damagePercent")]=="125"&&!rules.ContainsKey(("subtype:Pistol_5","damagePercent"))&&rules[("model:Hawker","baseAttackAp")]=="7","Category/model controls and default reset");
                 form.TestEdit("economy",0,"value","999");
                 bool rejected=false;try{form.TestCollect();}catch(InvalidDataException){rejected=true;}

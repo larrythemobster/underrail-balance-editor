@@ -53,7 +53,7 @@ internal static class Friendly
     internal static string Title(Field f)=>f.Key switch
     {
         "damageMin"=>"Minimum damage","damageMax"=>"Maximum damage","damagePercent"=>"Damage multiplier (keeps quality scaling)","baseAttackAp"=>"Base action points per attack","criticalChance"=>"Critical hit chance","criticalDamageBonus"=>"Critical hit damage bonus",
-        "precisionBonus"=>"Weapon accuracy bonus","optimalRangePercent"=>"Effective shooting range","burstPrecision"=>"Burst fire accuracy bonus",
+        "precisionBonus"=>"Weapon accuracy bonus","optimalRangeTiles"=>"Effective shooting range","maximumRangeTiles"=>"Maximum shooting range","optimalRangePercent"=>"Legacy effective range (%)","maximumRangePercent"=>"Legacy maximum range (%)","burstPrecision"=>"Burst fire accuracy bonus",
         "extraBurstRounds"=>"Additional rounds per burst","reloadCostPercent"=>"Reload action point cost",
         "buyPricePercent"=>"Prices you pay","sellPricePercent"=>"Money you receive","restockIntervalPercent"=>"Time between restocks",
         "merchantCurrencyPercent"=>"Merchant cash reserves","merchantDemandPercent"=>"Items merchants will buy",
@@ -62,9 +62,9 @@ internal static class Friendly
         "ripperDexterity"=>"Ripper — Dexterity requirement","ripperWill"=>"Ripper — Will requirement","ripperSkill"=>"Ripper — Melee or Throwing requirement",
         "shieldArmStrength"=>"Shield Arm — Strength requirement","expertiseDamageCap"=>"Expertise — maximum bonus damage",_=>f.Label
     };
-    internal static bool Multiplier(Field f)=>new[]{"damagePercent","optimalRangePercent","reloadCostPercent","buyPricePercent","sellPricePercent","restockIntervalPercent","merchantCurrencyPercent","merchantDemandPercent","currencyPercent","ammoPercent","consumablePercent","skillRequirementPercent","firearmQualityEffectPercent","consumableMaterialPercent"}.Contains(f.Key);
-    internal static int Suggested(Field f)=>Multiplier(f)?100:f.Key switch{"baseAttackAp"=>12,"criticalChance"=>10,"criticalDamageBonus"=>100,"ripperDexterity"=>10,"ripperWill"=>5,"ripperSkill"=>50,"shieldArmStrength"=>8,"expertiseDamageCap"=>20,_=>0};
-    internal static string Unit(Field f)=>Multiplier(f)||new[]{"criticalChance","criticalDamageBonus","precisionBonus","burstPrecision"}.Contains(f.Key)?"%":f.Key=="baseAttackAp"?"AP":f.Key=="extraBurstRounds"?"rounds":f.Key is "expertiseDamageCap" or "damageMin" or "damageMax"?"damage":"points";
+    internal static bool Multiplier(Field f)=>new[]{"damagePercent","optimalRangePercent","maximumRangePercent","reloadCostPercent","buyPricePercent","sellPricePercent","restockIntervalPercent","merchantCurrencyPercent","merchantDemandPercent","currencyPercent","ammoPercent","consumablePercent","skillRequirementPercent","firearmQualityEffectPercent","consumableMaterialPercent"}.Contains(f.Key);
+    internal static int Suggested(Field f)=>Multiplier(f)?100:f.Key switch{"optimalRangeTiles"=>10,"maximumRangeTiles"=>15,"baseAttackAp"=>12,"criticalChance"=>10,"criticalDamageBonus"=>100,"ripperDexterity"=>10,"ripperWill"=>5,"ripperSkill"=>50,"shieldArmStrength"=>8,"expertiseDamageCap"=>20,_=>0};
+    internal static string Unit(Field f)=>f.Key is "optimalRangeTiles" or "maximumRangeTiles"?"tiles":Multiplier(f)||new[]{"criticalChance","criticalDamageBonus","precisionBonus","burstPrecision"}.Contains(f.Key)?"%":f.Key=="baseAttackAp"?"AP":f.Key=="extraBurstRounds"?"rounds":f.Key is "expertiseDamageCap" or "damageMin" or "damageMax"?"damage":"points";
     internal static string Explain(Field f)=>f.Key switch
     {
         "damageMin"=>"Sets the lower base damage. Generated weapons scale this value relative to the original reference.","damageMax"=>"Sets the upper base damage. Generated weapons scale this value relative to the original reference.","damagePercent"=>"Scales each weapon's own base damage. 100% is unchanged; 150% adds 50%. Individual damage bounds take priority.",
@@ -72,7 +72,10 @@ internal static class Friendly
         "criticalChance"=>"Base critical hit chance before character bonuses.",
         "criticalDamageBonus"=>"Extra critical hit damage. 100% means double damage.",
         "precisionBonus"=>"Base accuracy modifier. Negative values reduce accuracy.",
-        "optimalRangePercent"=>"Scales the distance before accuracy drops, capped at maximum range.",
+        "optimalRangeTiles"=>"Sets the distance before accuracy drops, in tiles. Capped at maximum range.",
+        "maximumRangeTiles"=>"Sets the maximum targeting distance in tiles. Vision and line of sight still apply.",
+        "optimalRangePercent"=>"Legacy multiplier. A tile override in this section takes priority.",
+        "maximumRangePercent"=>"Legacy multiplier. A tile override in this section takes priority.",
         "burstPrecision"=>"Reduces or increases the accuracy penalty during burst fire. Applies only to supported burst attacks.",
         "extraBurstRounds"=>"Sets the weapon's extra rounds in a burst, not the total number of shots. Does not unlock burst fire or grant feats.",
         "reloadCostPercent"=>"Scales the AP cost to reload. 100% is unchanged.",
