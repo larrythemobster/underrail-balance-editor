@@ -50,7 +50,7 @@ internal sealed partial class EditorForm : Form
         foreach(var weapon in Catalog.Panels.Where(p=>p.Sectioned))selections[weapon]=weapon.Selectors[0];
         side.RowStyles.Add(new RowStyle(SizeType.Percent,100));side.RowStyles.Add(new RowStyle(SizeType.Absolute,48));side.RowStyles.Add(new RowStyle(SizeType.Absolute,30));
         side.Controls.Add(summary,0,12);
-        side.Controls.Add(new Label{Text="Balance editor | 0.39 preview",ForeColor=Color.FromArgb(165,183,193),Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft},0,13);
+        side.Controls.Add(new Label{Text="Balance editor | 0.40 preview",ForeColor=Color.FromArgb(165,183,193),Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft},0,13);
         var main=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=1,RowCount=4,Padding=new Padding(22,14,22,12),Margin=new Padding(0)};
         main.RowStyles.Add(new RowStyle(SizeType.Absolute,82));main.RowStyles.Add(new RowStyle(SizeType.Absolute,36));main.RowStyles.Add(new RowStyle(SizeType.Percent,100));main.RowStyles.Add(new RowStyle(SizeType.Absolute,76));
         var toolbar=new FlowLayoutPanel{Dock=DockStyle.Fill,WrapContents=true,AutoScroll=true,Margin=new Padding(0)};
@@ -157,7 +157,7 @@ internal sealed partial class EditorForm : Form
                     var name=Friendly.Name(entry.Section);
                     var reference=WeaponReferences.Find(entry.Section);
 
-                    if(entry.Section.StartsWith("subtype:")||entry.Section.StartsWith("model:"))name+=" (existing broad rule)";
+                    if(entry.Section.StartsWith("subtype:")||entry.Section.StartsWith("model:"))name+=entry.Panel.Id=="melee"&&entry.Section.StartsWith("subtype:")?" (weapon type)":" (existing broad rule)";
                     return name;
                 }
                 void ClearCards()
@@ -172,7 +172,7 @@ internal sealed partial class EditorForm : Form
                     var all=Catalog.Panels.Where(p=>p.Sectioned).SelectMany(p=>p.Selectors.Select(x=>(Panel:p,Section:x)));
                     shown=all.Where(x=>groups?x.Section.StartsWith("category:") && (x.Section!="category:fusion" || values[x.Panel].Keys.Any(k=>k.Section==x.Section)):
                         x.Section.StartsWith("weapon:")||x.Section.StartsWith("variant:")||x.Section.StartsWith("crafted:")||
-                        ((x.Section.StartsWith("subtype:")||x.Section.StartsWith("model:"))&&values[x.Panel].Keys.Any(k=>k.Section==x.Section)))
+                        ((x.Section.StartsWith("subtype:")||x.Section.StartsWith("model:"))&&(x.Panel.Id=="melee"&&x.Section.StartsWith("subtype:")||values[x.Panel].Keys.Any(k=>k.Section==x.Section))))
                         .Where(x=>groups||(Label(x)+" "+(WeaponReferences.Find(x.Section) is WeaponReference w?Friendly.Name("subtype:"+w.subtype):"")).Contains(search.Text.Trim(),StringComparison.OrdinalIgnoreCase)).OrderBy(Label,StringComparer.OrdinalIgnoreCase).ToArray();
                     weapon.Items.Clear();weapon.Items.AddRange(shown.Select(Label).ToArray());
                     int pos=Array.FindIndex(shown,x=>x.Panel==spec&&x.Section==selections[spec]);
@@ -186,7 +186,7 @@ internal sealed partial class EditorForm : Form
                     help.Text=selected.Section.StartsWith("category:")?"Changes apply to every weapon in this group unless an individual override is set.":
                         (selected.Section.StartsWith("variant:")||selected.Section.StartsWith("crafted:"))?"Q40 is an example. Model rules also match generated shop/loot weapons. Entered damage is the Q40 baseline; quality still scales it. Standard firearm variants retain native attachment effects on customized stats.":
                         selected.Section.StartsWith("weapon:")?(WeaponReferences.Find(selected.Section) is WeaponReference w?Friendly.Name("subtype:"+w.subtype)+" | ":"")+"Changes apply only to this weapon. Original stats are shown below.":
-                        "Previously customized broad rule. Clear its overrides to return to group defaults.";
+                        selected.Panel.Id=="melee"&&selected.Section.StartsWith("subtype:")?"Applies to all weapons of this type, including crafted weapons, unless an individual override is set. Damage percentage preserves native quality scaling.":"Previously customized broad rule. Clear its overrides to return to group defaults.";
                     RenderCards();
                 }
                 scope.SelectedIndex=selections[spec].StartsWith("category:")?0:1;
@@ -658,6 +658,24 @@ internal sealed partial class EditorForm : Form
         if(string.IsNullOrEmpty(value))values[spec].Remove(key);else values[spec][key]=value;
     }
     internal void TestPages(){foreach(var spec in Catalog.Panels)ShowPage(spec);}
+    internal void TestDefaultMeleeTypes()
+    {
+        var spec=Catalog.Panels.Single(p=>p.Id=="melee");
+        var previous=new Dictionary<(string Section,string Key),string>(values[spec]);
+        try
+        {
+            values[spec].Clear();advanced=false;
+            foreach(var section in spec.BaseSelectors.Where(x=>x.StartsWith("subtype:")))
+            {
+                selections[spec]=section;ShowPage(spec);
+                if(current!=spec||selections[spec]!=section)throw new InvalidOperationException("Default melee type missing: "+section);
+                var controls=Children(page).OfType<NumericUpDown>().ToArray();
+                foreach(var key in new[]{"damagePercent","baseAttackAp"})
+                    if(controls.Count(c=>Equals(c.Tag,key))!=1)throw new InvalidOperationException("Melee control missing: "+section+" / "+key);
+            }
+        }
+        finally{values[spec].Clear();foreach(var pair in previous)values[spec].Add(pair.Key,pair.Value);}
+    }
     internal int TestDefaultRangeControls()
     {
         var spec=Catalog.Panels.Single(p=>p.Id=="firearms");

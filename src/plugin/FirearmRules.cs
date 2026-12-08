@@ -101,7 +101,7 @@ namespace UnderrailBalance.Plugin
                     {
                         finish();
                         section = line.Substring(1, line.Length - 2);
-                        if (!allowed.Contains(section) && !NamedSelector.Valid(section) && !(CraftedSelector.Valid(section) && !section.StartsWith("crafted:Sledgehammer@",StringComparison.Ordinal))) throw new InvalidDataException("Unsupported firearm selector: " + section);
+                        if (!allowed.Contains(section) && !NamedSelector.Valid(section) && !(CraftedSelector.Valid(section) && !MeleeRules.IsCrafted(section))) throw new InvalidDataException("Unsupported firearm selector: " + section);
                         optimalTiles=maximumTiles=null;
                         min=max=damage = ap = chance = bonus = precision = optimal = maximum = burstPrecision = burstRounds = reload = null;
                         continue;
@@ -247,7 +247,7 @@ namespace UnderrailBalance.Plugin
                 return resolved;
             }
             if(subtype!=null && subtype.ToString()=="RocketLauncher_84" && string.IsNullOrEmpty(technicalId) && visualKey=="xphw_Weapons.240" && sections.TryGetValue(NamedSelector.DisposableLauncher,out var disposable))return PistolSettings.Merge(disposable,fallback);
-            if(subtype!=null && string.IsNullOrEmpty(technicalId) && subtype.ToString()!="Sledgehammer")
+            if(subtype!=null && string.IsNullOrEmpty(technicalId) && !MeleeRules.IsMeleeSubtype(subtype.ToString()))
             {
                 var crafted=CraftedSelector.Key(subtype.ToString(),visualKey);
                 if(crafted!=null)

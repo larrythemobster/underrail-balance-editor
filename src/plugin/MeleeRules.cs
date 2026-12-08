@@ -16,6 +16,17 @@ namespace UnderrailBalance.Plugin
             {"spear",new[]{"Spear"}},
             {"sword",new[]{"Sword","Machete_Straight","Machete_Curved"}}
         };
+        internal static bool IsCrafted(string section)
+        {
+            if(!CraftedSelector.Valid(section))return false;
+            var subtype=section.Substring(8,section.IndexOf('@')-8);
+            return IsMeleeSubtype(subtype);
+        }
+        internal static bool IsMeleeSubtype(string subtype)
+        {
+            foreach(var family in Families.Values)if(Array.IndexOf(family,subtype)>=0)return true;
+            return false;
+        }
         private readonly Dictionary<string,PistolSettings> sections=new Dictionary<string,PistolSettings>(StringComparer.Ordinal);
         internal static MeleeRules Read(Stream stream)
         {
@@ -53,7 +64,7 @@ namespace UnderrailBalance.Plugin
                     {
                         finish();
                         section=line.Substring(1,line.Length-2);
-                        if(!allowed.Contains(section) && !NamedSelector.Valid(section) && !(section.StartsWith("crafted:Sledgehammer@",StringComparison.Ordinal)&&CraftedSelector.Valid(section)))throw new InvalidDataException("Unsupported melee selector: "+section);
+                        if(!allowed.Contains(section) && !NamedSelector.Valid(section) && !IsCrafted(section))throw new InvalidDataException("Unsupported melee selector: "+section);
                         damage=ap=min=max=null;continue;
                     }
                     int pos=line.IndexOf('='),value;
@@ -76,7 +87,7 @@ namespace UnderrailBalance.Plugin
         internal PistolSettings ResolveNamed(object subtype,string id,string visual,PistolSettings fallback)
         {
             if(subtype==null)return fallback;
-            if(string.IsNullOrEmpty(id)){var crafted=CraftedSelector.Key(subtype.ToString(),visual);return subtype.ToString()=="Sledgehammer" && crafted!=null && sections.TryGetValue(crafted,out var exact)?PistolSettings.Merge(exact,fallback):fallback;}
+            if(string.IsNullOrEmpty(id)){var crafted=CraftedSelector.Key(subtype.ToString(),visual);return crafted!=null && IsCrafted(crafted) && sections.TryGetValue(crafted,out var exact)?PistolSettings.Merge(exact,fallback):fallback;}
             foreach(var family in Families.Values)if(Array.IndexOf(family,subtype.ToString())>=0 && sections.TryGetValue(NamedSelector.Key(id,visual),out var rule))return PistolSettings.Merge(rule,fallback);
             return fallback;
         }

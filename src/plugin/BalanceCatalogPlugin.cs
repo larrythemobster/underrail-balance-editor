@@ -11,7 +11,7 @@ using HarmonyLib;
 
 namespace UnderrailBalance.Plugin
 {
-    [BepInPlugin("underrailbalance.balancecatalog","Underrail Balance: Weapon, Crafting and Feat Catalogs","0.1.0")]
+    [BepInPlugin("underrailbalance.balancecatalog","Underrail Balance: Weapon, Crafting and Feat Catalogs","0.2.0")]
     public sealed class BalanceCatalogPlugin:BasePlugin
     {
         private static BalanceCatalogPlugin pending;
@@ -41,10 +41,12 @@ namespace UnderrailBalance.Plugin
         {
             weaponPath=Path.Combine(Paths.ConfigPath,"underrailbalance.weapon-catalog.json");
             balancePath=Path.Combine(Paths.ConfigPath,"underrailbalance.balance-catalog.json");
-            if(File.Exists(weaponPath)&&File.Exists(balancePath))return;
+
             try
             {
-                if(!OriginalProfiles(Paths.ConfigPath))
+                bool upgrade=File.Exists(weaponPath)&&KnifeCatalogMigration.NeedsUpgrade(weaponPath);
+                if(!upgrade&&File.Exists(weaponPath)&&File.Exists(balancePath))return;
+                if(!upgrade&&!OriginalProfiles(Paths.ConfigPath))
                 {
                     Log.LogWarning("Original catalogs are missing. Back up and reset balance settings before generating references.");
                     return;
@@ -70,8 +72,11 @@ namespace UnderrailBalance.Plugin
         }
         private void Generate()
         {
-            if(!OriginalProfiles(Paths.ConfigPath))throw new InvalidDataException("Balance settings changed during startup.");
+
             var source=new NativeBalanceCatalog(game,Paths.ExecutablePath);
+            if(File.Exists(weaponPath)&&KnifeCatalogMigration.NeedsUpgrade(weaponPath))
+                Log.LogInfo("Migrated original weapon catalog: "+KnifeCatalogMigration.Apply(weaponPath,source.KnifeRows())+" knife references added.");
+            if(!OriginalProfiles(Paths.ConfigPath))return;
             if(!File.Exists(weaponPath))Write(weaponPath,source.WeaponCatalog(),"catalog","results",null);
             if(!File.Exists(balancePath))Write(balancePath,source.BalanceCatalog(),"balance-catalog","feats","recipes");
         }

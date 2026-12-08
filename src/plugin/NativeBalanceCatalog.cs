@@ -66,6 +66,14 @@ namespace UnderrailBalance.Plugin
                     yield return Tuple.Create("eg3",new[]{"frame","barrel","magazine"},new[]{"Weapons\\xphw\\GrenadeLauncherFrame"+i,"Weapons\\xphw\\"+barrel,"Weapons\\xphw\\"+mag},1);
             for(int i=1;i<=5;i++)for(int mechanism=1;mechanism<=3;mechanism++)
                 yield return Tuple.Create("a6q",new[]{"launchTubeAssembly","firingMechanism"},new[]{"Weapons\\xphw\\RocketLauncherFrame"+i,"Weapons\\xphw\\RocketLauncherFiringMechanism"+mechanism},1);
+            foreach(string metal in new[]{"Steel","TungstenSteel","SuperSteel","Tichrome"})
+                foreach(string mold in new[]{"KnifeMold","DaggerMold","SerratedKnifeMold"})
+                {
+                    var parts=new[]{"MetalPlates\\"+metal,"Weapons\\"+mold,"Weapons\\KnifeHandle"};
+                    yield return Tuple.Create("dqx",new[]{"metal","mold","handle"},parts,1);
+                    foreach(string module in new[]{"Weapons\\ElectroshockGenerator","Weapons\\xpbl\\EnergyEdgeEmitter"})
+                        yield return Tuple.Create("dqx",new[]{"metal","mold","handle","module","core"},parts.Concat(new[]{module,"EnergyCores\\PlasmaCore"}).ToArray(),1);
+                }
             yield return Tuple.Create("bib",new[]{"metal","handle"},new[]{"MetalPlates\\Steel","Weapons\\SledgehammerHandle"},1);
         }
         private object MakeAdditional(Tuple<string,string[],string[],int> spec,int quality)
@@ -235,6 +243,27 @@ namespace UnderrailBalance.Plugin
             return result;
         }
 
+        // Migration reads only raw definition statistics of detached Q40 recipes.
+        // No patched tooltip, value/weight getters, actor crafting bonuses or saved items.
+        internal object[] KnifeRows()
+        {
+            var rows=new List<object>();
+            foreach(var recipe in AdditionalRecipes().Where(r=>r.Item1=="dqx"))
+            {
+                var weapon=MakeAdditional(recipe,40);
+                if(weapon==null)throw new InvalidDataException("Knife reference recipe failed.");
+                var def=T("coh").GetProperty("Definition").GetValue(weapon,null);
+                var raw=(IList)game.ResolveMethod(0x06008973).Invoke(def,null);
+                rows.Add(new {name=game.ResolveMethod(0x060089da).Invoke(def,null),id=game.ResolveMethod(0x060089e2).Invoke(def,null),
+                    visual=game.ResolveMethod(0x060089de).Invoke(def,null),model="additional",subtype=game.ResolveMethod(0x06008963).Invoke(def,null).ToString(),
+                    damage=string.Join(" | ",raw.Cast<object>().Select(x=>x.ToString())),ap=game.ResolveMethod(0x0600898f).Invoke(def,null),
+                    crit=game.ResolveMethod(0x06008980).Invoke(def,null),critBonus=game.ResolveMethod(0x06008982).Invoke(def,null),
+                    precision=game.ResolveMethod(0x06008993).Invoke(def,null),range=game.ResolveMethod(0x0600897a).Invoke(def,null),
+                    maxRange=game.ResolveMethod(0x06008978).Invoke(def,null),burst=game.ResolveMethod(0x06008995).Invoke(def,null),
+                    rounds=game.ResolveMethod(0x06008997).Invoke(def,null),reload=game.ResolveMethod(0x06008991).Invoke(def,null)});
+            }
+            return rows.ToArray();
+        }
         internal string WeaponCatalog()
         {
             var create=Map(0x06008903,"2230a9bcf0a95e8c3a1240312e5e019e83a57463edc021f1adc7995493823f6b","ez2","a");
@@ -272,7 +301,8 @@ namespace UnderrailBalance.Plugin
                 new {Recipe="coo",Frame="SniperFrame",Scope=true,Names=new[]{"Corsair","Harbinger","Reaper","Spearhead"},Calibers=new[]{"762 86 127","86 127","762 86","762"}}})
                 for(int i=0;i<4;i++)foreach(var caliber in family.Calibers[i].Split(' '))
                     add(MakeWeapon(family.Recipe,family.Frame+(i+1),caliber,family.Scope,40),null,family.Names[i]);
-            foreach(var recipe in AdditionalRecipes())
+            rows.AddRange(KnifeRows());
+            foreach(var recipe in AdditionalRecipes().Where(r=>r.Item1!="dqx"))
             {
                 try
                 {

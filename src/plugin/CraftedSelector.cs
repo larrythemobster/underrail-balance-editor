@@ -26,6 +26,9 @@ namespace UnderrailBalance.Plugin
                 case "GrenadeLauncher_25":pattern=@"\AgrenadeLauncher\.(petard|tsar)\.[0-9]+\.(short|long)(?=\.|\z)";break;
                 case "GrenadeLauncher_40":pattern=@"\AgrenadeLauncher\.(mangonel|onager)\.[0-9]+\.(short|long)(?=\.|\z)";break;
                 case "RocketLauncher_84":pattern=@"\ArocketLauncher\.(sting|stormbolt|scepter|beamer|maul)\.[0-2](?=\.|\z)";break;
+                case "Knife":pattern=@"\Aknife\.[1-4]\.1(?:\.m[01])?\z";break;
+                case "Dagger":pattern=@"\Aknife\.[1-4]\.2(?:\.m[01])?\z";break;
+                case "SerratedKnife":pattern=@"\Aknife\.[1-4]\.3(?:\.m[01])?\z";break;
                 case "Sledgehammer":pattern=@"\Asledgehammer\.[1-9](?=\.|\z)";break;
             }
             if(pattern==null)return null;

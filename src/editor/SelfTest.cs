@@ -83,7 +83,7 @@ internal static class SelfTest
             using(var form=new EditorForm())
             {
                 form.TestLoad(store);
-                form.CreateControl();form.TestPages();form.TestDefaultRangeControls();
+                form.CreateControl();form.TestPages();form.TestDefaultRangeControls();form.TestDefaultMeleeTypes();
                 foreach(var pair in form.TestCollect())Check(ProfileStore.Equal(pair.Value,changed[pair.Key]),"Form roundtrip "+pair.Key);
                 form.TestControl("economy","","buyPricePercent",75);
                 var edited=form.TestCollect();
