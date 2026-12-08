@@ -1,4 +1,4 @@
-UNDERRAIL BALANCE EDITOR - 0.39 PREVIEW
+UNDERRAIL BALANCE EDITOR - 0.40 PREVIEW
 =======================================
 
 UPDATING FROM EARLIER PREVIEWS
@@ -7,6 +7,8 @@ Close the game and old editor. Extract this ZIP into a NEW folder.
 Open the new editor and click Open prepared copy. Select your existing
 Underrail Balance Game folder; the plugin updates automatically and
 your saved settings remain. Do not prepare the game again.
+Launch Play with changes once, wait for the main menu, close the game
+and click Reload settings to see new knife entries. No preset reset is needed.
 
 GETTING STARTED
 
@@ -79,6 +81,18 @@ Weapons
   Existing settings are preserved and use the new behavior automatically.
   UPGRADE NOTE: crafted firearm AP, critical and precision targets now retain native attachment differences for recognized category, subtype, model and variant rules. The sniper reference includes a standard scope, so another scope can change the displayed target. Named weapons keep exact values.
   A matching local reference is needed for attachment differences. A missing or damaged optional catalog is logged; regenerate original references with settings disabled.
+  All supported melee types are visible under Individual weapons.
+  Plain, electroshock and energy-enhanced combat knives, daggers and
+  serrated knives are individually selectable for steel, tungsten steel,
+  TiChrome and super steel. The 36 entries have independent damage/AP
+  overrides; native attachment effects and quality scaling are retained.
+  Existing original catalogs automatically receive missing knife entries
+  on the next modded launch. A backup of the old catalog is retained.
+  No preset reset is needed. Close the game and click Reload settings.
+  Inventory critical chance is the base value; the selected weapon now
+  also shows effective critical chance before target modifiers.
+  With High-Technicalities, eligible energy weapons display the actual
+  feat damage bonus (8% per Intelligence above 5 before specialization).
   Named predefined weapons retain their individual base overrides.
   Base AP is the value shown on an item tooltip. Actual attack costs
   still use native Dexterity eligibility, feats and minimum AP.

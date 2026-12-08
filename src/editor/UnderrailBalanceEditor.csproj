@@ -6,6 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <PlatformTarget>x64</PlatformTarget>
     <AssemblyName>UnderrailBalanceEditor</AssemblyName>
+    <Version>0.40.0</Version>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../plugin/PsiRules.cs;../plugin/FeatEffectRules.cs;../plugin/DirectRules.cs;../plugin/CraftedSelector.cs;../plugin/NamedSelector.cs;../plugin/FirearmRules.cs;../plugin/PistolSettings.cs;../plugin/MeleeRules.cs;../plugin/EconomySettings.cs;../plugin/LootSettings.cs;../plugin/CraftingSettings.cs;../plugin/FeatSettings.cs" Link="Rules/%(Filename)%(Extension)" />

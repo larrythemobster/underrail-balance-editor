@@ -12,7 +12,7 @@
   <a href="https://github.com/larrythemobster/underrail-balance-editor/releases/tag/v0.39-preview">Release notes</a>
 </p>
 
-<p align="center"><sub>0.39 preview · Windows x64 · Underrail 1.3.1.2</sub></p>
+<p align="center"><sub>0.40 development preview (local); published ZIP: 0.39 preview · Windows x64 · Underrail 1.3.1.2</sub></p>
 
 <p align="center">
   <img src="docs/editor-preview.png" width="900" alt="Character Progression page with original point values and individual Customize and Reset controls">
@@ -45,7 +45,7 @@ Click **Play unmodded**, or launch your original copy normally. The editor does 
 
 ## Project links
 
-[Build and test](docs/development.md) · [Roadmap](docs/roadmap.md) · [Report a bug](https://github.com/larrythemobster/underrail-balance-editor/issues/new)
+[Changelog](docs/changelog.md) | [Build and test](docs/development.md) · [Roadmap](docs/roadmap.md) · [Report a bug](https://github.com/larrythemobster/underrail-balance-editor/issues/new)
 
 Engine tests cover native DOMINATING calculations. A full campaign and first-time setup on a clean storefront installation still need testing.
 
