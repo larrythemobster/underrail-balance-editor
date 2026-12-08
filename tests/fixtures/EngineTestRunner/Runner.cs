@@ -222,6 +222,7 @@ namespace UnderrailBalance.Testing
             if (command == "expanded") return ExpandedWeapons();
             if (command == "crafted-check") return CraftedCheck();
             if (command == "weapon-attributes") return WeaponAttributes();
+            if (command == "knife-energy-attributes") return KnifeAndEnergyAttributes();
             if (command == "combat-attributes") return CombatAttributes();
             if (command == "combined-feats") return CombinedFeats();
             if (command == "bullet-time") return BulletTimeCheck();
@@ -240,6 +241,7 @@ namespace UnderrailBalance.Testing
             if (command == "existing-weapon-inventory") return ExistingWeaponInventory();
             if (command == "snipe-delay") return SnipeDelayRegression();
             if (command.StartsWith("live-stealth-",StringComparison.Ordinal)) return LiveStealth(command);
+            if (command.StartsWith("live-knife-energy-",StringComparison.Ordinal)) return LiveKnifeEnergy(command);
             if (command == "retrofit-ui") return RetrofitUi();
             if (command.StartsWith("retrofit-visual-",StringComparison.Ordinal)) return RetrofitVisual(command);
             if (command == "retrofit-inventory") return RetrofitInventory();
@@ -502,6 +504,14 @@ namespace UnderrailBalance.Testing
                     yield return Tuple.Create("eg3",new[]{"frame","barrel","magazine"},new[]{"Weapons\\xphw\\GrenadeLauncherFrame"+i,"Weapons\\xphw\\"+barrel,"Weapons\\xphw\\"+mag},1);
             for(int i=1;i<=5;i++)for(int mechanism=1;mechanism<=3;mechanism++)
                 yield return Tuple.Create("a6q",new[]{"launchTubeAssembly","firingMechanism"},new[]{"Weapons\\xphw\\RocketLauncherFrame"+i,"Weapons\\xphw\\RocketLauncherFiringMechanism"+mechanism},1);
+            foreach(string metal in new[]{"Steel","TungstenSteel","SuperSteel","Tichrome"})
+                foreach(string mold in new[]{"KnifeMold","DaggerMold","SerratedKnifeMold"})
+                {
+                    var parts=new[]{"MetalPlates\\"+metal,"Weapons\\"+mold,"Weapons\\KnifeHandle"};
+                    yield return Tuple.Create("dqx",new[]{"metal","mold","handle"},parts,1);
+                    foreach(string module in new[]{"Weapons\\ElectroshockGenerator","Weapons\\xpbl\\EnergyEdgeEmitter"})
+                        yield return Tuple.Create("dqx",new[]{"metal","mold","handle","module","core"},parts.Concat(new[]{module,"EnergyCores\\PlasmaCore"}).ToArray(),1);
+                }
             yield return Tuple.Create("bib",new[]{"metal","handle"},new[]{"MetalPlates\\Steel","Weapons\\SledgehammerHandle"},1);
         }
         private static object MakeAdditional(Tuple<string,string[],string[],int> spec,int quality)

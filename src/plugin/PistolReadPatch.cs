@@ -114,7 +114,7 @@ namespace UnderrailBalance.Plugin
             active = null;
         }
 
-        internal static PistolSettings RuleFor(object definition) => active.Resolve(definition);
+        internal static PistolSettings RuleFor(object definition) => active?.Resolve(definition);
 
         private PistolSettings Resolve(object definition)
         {
