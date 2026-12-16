@@ -32,6 +32,20 @@ internal static class SelfTest
                     }
                     continue;
                 }
+                if(panel.Id=="zones")
+                {
+                    var zones=ProfileCodec.Encode(panel,new(){[("","zone.a-1")]="0",[("","zone.a-2")]="1",[("","zone.a_3")]="2"});
+                    var saved=ProfileCodec.Decode(panel,zones);
+                    Check(saved.Count==3&&saved[("","zone.a-1")]=="0"&&saved[("","zone.a-2")]=="1"&&saved[("","zone.a_3")]=="2","Zone levels changed");
+                    changed.Add(panel.FileName,zones);
+                    foreach(var invalidZone in new[]{"zone.a=3","zone.a=-1","zone.a=0\nzone.a=1","zone.=1","zone../a=1","zone.a=01","zone.a=1\nschemaVersion=1"})
+                    {
+                        bool zoneRefused=false;
+                        try{ProfileCodec.Decode(panel,System.Text.Encoding.UTF8.GetBytes("schemaVersion=1\n"+invalidZone));}catch(InvalidDataException){zoneRefused=true;}
+                        Check(zoneRefused,"Invalid zone profile accepted: "+invalidZone);
+                    }
+                    continue;
+                }
                 if(panel.Id=="psi")
                 {
                     var psiValues=new Dictionary<(string,string),string>{[("","psi.dzs.ap")]="12",[("","psi.dzs.cost")]="22",[("","psi.dxh.cooldown")]="3"};
@@ -70,6 +84,8 @@ internal static class SelfTest
             previousPreset["profiles"].AsObject().Remove(items.Id);
             previousPreset["profiles"].AsObject().Remove("gameplay");
             previousPreset["profiles"].AsObject().Remove("psi");
+            previousPreset["profiles"].AsObject().Remove("zones");
+            Check(ProfileBundle.Decode(System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(previousPreset))["underrailbalance.zones.cfg"]==null,"Older preset must retain vanilla zones");
             Check(ProfileBundle.Decode(System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(previousPreset))[progression.FileName]==null,"Older preset keeps original progression");
             foreach(var invalid in new[]{"{}","{\"schemaVersion\":2,\"profiles\":{}}","{\"schemaVersion\":1,\"schemaVersion\":1,\"profiles\":{}}","{\"schemaVersion\":1,\"profiles\":{\"unknown\":null}}"})
             {

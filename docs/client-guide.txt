@@ -10,6 +10,26 @@ your saved settings remain. Do not prepare the game again.
 Launch Play with changes once, wait for the main menu, close the game
 and click Reload settings to see new knife entries. No preset reset is needed.
 
+ZONE MANAGEMENT
+
+Open a prepared copy, then choose Zone Management. Search by map ID or
+location, or choose a location from the list. Vanilla shows the base map.
+Effective shows the setting after your changes. An asterisk marks an override.
+Save changes and restart the game. Use vanilla follows the game's own rules,
+including changes made by scripts. Reset area removes one override. Reset
+all zones clears the whole page, including areas hidden by a filter.
+
+For Abram's rescue of Maura, search for United Stations Embassy. The main
+level is jye1, the prison is jye2 and the elevator access is jye3. Nothing
+changes by default. Rooms and vents on one map share the same setting.
+
+In partially controlled zones a triggered trap can implicate its owner.
+In controlled zones even discovery can implicate the owner. Uncontrolled
+does not prevent witnesses, cameras or quest events from causing hostility.
+Overrides apply to the map's listed factions. On a map without a security
+list the selected level applies to all faction queries. Returning to vanilla
+does not undo hostility or quest events already recorded by the game.
+
 GETTING STARTED
 
 You need:

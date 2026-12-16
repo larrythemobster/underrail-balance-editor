@@ -20,7 +20,7 @@ internal sealed class ProfileStore
         BackupRoot=Safe(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"UnderrailBalanceEditor","profile-backups",Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(Root.ToUpperInvariant())))[..16]));
         ValidateTarget();
     }
-    private static string Safe(string path)
+    internal static string Safe(string path)
     {
         if(!Path.IsPathFullyQualified(path)||path.StartsWith(@"\\")||path.Split('\\','/').Any(p=>p==".."||p.EndsWith(' ')||p.EndsWith('.')))
             throw new InvalidDataException("Use a normal local absolute path.");
@@ -90,7 +90,8 @@ internal sealed class ProfileStore
         return Names.ToDictionary(n=>n,n=>{
             var path=Safe(Path.Combine(Config,n));
             if(!File.Exists(path))return null;
-            if(new FileInfo(path).Length>(n==ItemSettings.FileName?ItemSettings.MaximumProfileBytes:n=="underrailbalance.economy.cfg"?65536:32768))throw new InvalidDataException("Unexpected oversized profile: "+n);
+            int limit=n switch{ItemSettings.FileName=>ItemSettings.MaximumProfileBytes,ZoneSettings.FileName=>ZoneSettings.MaximumBytes,"underrailbalance.economy.cfg"=>65536,_=>32768};
+            if(new FileInfo(path).Length>limit)throw new InvalidDataException("Unexpected oversized profile: "+n);
             return File.ReadAllBytes(path);
         },StringComparer.Ordinal);
     }

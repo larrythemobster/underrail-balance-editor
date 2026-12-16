@@ -194,6 +194,8 @@ namespace UnderrailBalance.Testing
         {
             if (command == "ping") return Json(new { ok = true, suite = "ping", ticks = ticks, thread = Thread.CurrentThread.ManagedThreadId });
             if (command == "save-root") return SaveRoot();
+            if (command == "zone-check") return ZoneCheck();
+            if (command.StartsWith("zone-",StringComparison.Ordinal)) return ZoneTransition(command);
             if (command == "matrix") return Matrix();
             if (command == "economy") return Economy();
             if (command == "restock") return Restock();
@@ -240,7 +242,7 @@ namespace UnderrailBalance.Testing
             if (command == "existing-weapon-retrofit") return ExistingWeaponRetrofit();
             if (command == "existing-weapon-inventory") return ExistingWeaponInventory();
             if (command == "snipe-delay") return SnipeDelayRegression();
-            if (command.StartsWith("live-stealth-",StringComparison.Ordinal)) return LiveStealth(command);
+            if (command.StartsWith("live-stealth-",StringComparison.Ordinal)||command.StartsWith("rapid-",StringComparison.Ordinal)) return LiveStealth(command);
             if (command.StartsWith("live-knife-energy-",StringComparison.Ordinal)) return LiveKnifeEnergy(command);
             if (command == "retrofit-ui") return RetrofitUi();
             if (command.StartsWith("retrofit-visual-",StringComparison.Ordinal)) return RetrofitVisual(command);

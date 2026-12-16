@@ -35,12 +35,12 @@ internal sealed partial class EditorForm : Form
         side.RowStyles.Add(new RowStyle(SizeType.Absolute,68));
         var brand=new Label{Text="UNDERRAIL\nBalance Editor",Font=new Font("Segoe UI Semibold",17),ForeColor=Color.White,Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft};
         side.Controls.Add(brand,0,0);
-        var pages=new[]{"progression","firearms","armor","items","crafting","economy","loot","feats","psi","gameplay"};
+        var pages=new[]{"progression","firearms","armor","items","crafting","economy","loot","feats","psi","gameplay","zones"};
         for(int i=0;i<pages.Length;i++)
         {
             bool armor=pages[i]=="armor";
             var spec=Catalog.Panels.Single(p=>p.Id==(armor?"items":pages[i]));
-            side.RowStyles.Add(new RowStyle(SizeType.Absolute,40));
+            side.RowStyles.Add(new RowStyle(SizeType.Absolute,36));
             var b=new Button{Text=armor?"Armor":spec.Id switch{"firearms"=>"Weapons","loot"=>"Loot",_=>spec.Title},FlatStyle=FlatStyle.Flat,Dock=DockStyle.Fill,ForeColor=Color.White,BackColor=Navy,TextAlign=ContentAlignment.MiddleLeft,Padding=new Padding(12,0,0,0),Margin=new Padding(0,3,0,3),Cursor=Cursors.Hand};
             b.FlatAppearance.BorderSize=0;b.FlatAppearance.MouseOverBackColor=Color.FromArgb(46,62,76);
             b.Click+=(s,e)=>{armorView=armor;ShowPage(spec.Sectioned&&current.Sectioned?current:spec);};if(armor)armorNav=b;else nav.Add(spec,b);side.Controls.Add(b,0,i+1);
@@ -100,6 +100,7 @@ internal sealed partial class EditorForm : Form
             foreach(Control child in page.Controls.Cast<Control>().ToArray()){page.Controls.Remove(child);child.Dispose();}
             if(spec.Id=="progression"){ShowProgression(spec);return;}
             if(spec.Id=="gameplay"){ShowGameplay(spec);return;}
+            if(spec.Id=="zones"){ShowZones(spec);return;}
             if(spec.Id=="psi"){ShowPsi(spec);return;}
             if(spec.Id=="economy"){ShowMerchants(spec);return;}
             if(spec.Id=="items"){ShowItems(spec);return;}
@@ -538,8 +539,9 @@ internal sealed partial class EditorForm : Form
         loading=true;
         try
         {
+            store=next;zoneAreas=null;
             Populate(decoded);
-            store=next;loaded=snapshot;dirty=false;forceEmpty.Clear();SetEnabled(true);
+            loaded=snapshot;dirty=false;forceEmpty.Clear();SetEnabled(true);
             target.Text="Game ready  |  "+Path.GetFileName(store.Root);tips.SetToolTip(target,store.Root);
             status.Text="Loaded balance profiles. Game must be closed before applying changes.";
             if(LegacyActive("firearms")||LegacyActive("melee"))status.Text="Older weapon settings are active. Reset that weapon page or choose custom values to replace them.";
@@ -744,6 +746,7 @@ internal sealed partial class EditorForm : Form
         armorView=id=="armor";
         ShowPage(Catalog.Panels.Single(p=>p.Id==(armorView?"items":id)));
         Show();
+        if(id=="zones")TestZoneControls(prefix);
         foreach(var size in new[]{MinimumSize,new Size(1210,850)})
         {
             Size=size;PerformLayout();Application.DoEvents();

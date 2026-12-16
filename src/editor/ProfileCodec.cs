@@ -49,13 +49,15 @@ internal static class Catalog
                 .Select(r=>F(r.Key,r.Label,r.Min,r.Max,r.Detail)).ToArray(),s=>ProgressionSettings.Read(s)),
         new("items","Items","",[],[],s=>ItemSettings.Read(s)),
         new("gameplay","Taser & gameplay","",[],FishingSettings.Rules.Select(r=>F(r.Key,r.Label,r.Min,r.Max,r.Detail)).ToArray(),s=>FishingSettings.Read(s)),
-        new("psi","Psionics","",[],[],s=>PsiRules.Read(s))
+        new("psi","Psionics","",[],[],s=>PsiRules.Read(s)),
+        new("zones","Zone Management","",[],[],s=>ZoneSettings.Read(s))
     ];
 }
 internal static class ProfileCodec
 {
     private static bool Direct(PanelSpec spec,string key,out int min,out int max)
     {
+        if(spec.Id=="zones"){min=0;max=ZoneSettings.Levels.Length-1;return ZoneSettings.IsKey(key);}
         if(spec.Id=="economy")return EconomySettings.Direct(key,out min,out max);
         if(spec.Id=="psi")return PsiRules.Field(key,out _,out _,out min,out max);
         if(spec.Id=="crafting")return DirectRules.Recipe(key,out min,out max);

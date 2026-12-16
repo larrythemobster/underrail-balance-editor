@@ -262,10 +262,15 @@ internal static class Program
             using var preview=new EditorForm();
             preview.OpenCopy(args[1]);preview.TestPreview(args[2]);return 0;
         }
-        if(args.Length==3&&args[0] is "--preview-progression" or "--preview-armor" or "--preview-items" or "--preview-loot" or "--preview-feats" or "--preview-psi" or "--preview-economy" or "--preview-gameplay" or "--preview-firearms" or "--preview-crafting")
+        if(args.Length==3&&args[0] is "--preview-zones" or "--preview-progression" or "--preview-armor" or "--preview-items" or "--preview-loot" or "--preview-feats" or "--preview-psi" or "--preview-economy" or "--preview-gameplay" or "--preview-firearms" or "--preview-crafting")
         {
-            using var preview=new EditorForm();
-            preview.OpenCopy(args[1]);preview.TestPagePreview(args[0][10..],args[2]);return 0;
+            Application.ThreadException+=(_,e)=>{File.WriteAllText(args[2]+"-error.txt",e.Exception.ToString());Environment.Exit(1);};
+            try
+            {
+                using var preview=new EditorForm();
+                preview.OpenCopy(args[1]);preview.TestPagePreview(args[0][10..],args[2]);return 0;
+            }
+            catch(Exception error){File.WriteAllText(args[2]+"-error.txt",error.ToString());return 1;}
         }
         using var editor=new EditorForm();
         if(args.Length==2&&args[0]=="--open-copy")
