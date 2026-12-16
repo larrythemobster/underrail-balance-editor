@@ -7,7 +7,7 @@ if(!$IsWindows){throw 'The editor requires Windows x64.'}
 if(!(Test-Path -LiteralPath $DotNet)){throw 'Run scripts/setup.ps1 first.'}
 $artifact=Join-Path $RepositoryRoot ('artifacts/editor-preview-'+[DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss')+'-'+[guid]::NewGuid().ToString('N').Substring(0,8))
 $project=Join-Path $RepositoryRoot 'src/editor/UnderrailBalanceEditor.csproj'
-& $DotNet publish $project "-p:OutputPath=$artifact-build/" -c Release --no-self-contained --nologo -o $artifact --configfile (Join-Path $RepositoryRoot 'NuGet.Config') '-p:AppHostDotNetSearch=AppRelative' '-p:AppHostRelativeDotNet=runtime'
+& $DotNet publish $project "-p:OutputPath=$artifact-build/" -c Release --no-self-contained --nologo -o $artifact --configfile (Join-Path $RepositoryRoot 'NuGet.Config') '-p:AppHostDotNetSearch=AppRelative' '-p:AppHostRelativeDotNet=runtime' '-p:DebugType=None'
 if($LASTEXITCODE -ne 0){throw 'Editor publish failed.'}
 $runtime=Join-Path $artifact 'runtime'
 [void][IO.Directory]::CreateDirectory($runtime)

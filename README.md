@@ -7,12 +7,12 @@
 <p align="center">Tune Underrail's progression, combat, and economy from a Windows desktop app.</p>
 
 <p align="center">
-  <a href="https://github.com/larrythemobster/underrail-balance-editor/releases/download/v0.39-preview/UnderrailBalanceEditor-0.39-preview.zip"><strong>Download Windows ZIP</strong></a> ·
+  <a href="https://github.com/larrythemobster/underrail-balance-editor/releases/download/v0.43-preview/UnderrailBalanceEditor-0.43-preview.zip"><strong>Download Windows ZIP</strong></a> ·
   <a href="#getting-started">Getting started</a> ·
-  <a href="https://github.com/larrythemobster/underrail-balance-editor/releases/tag/v0.39-preview">Release notes</a>
+  <a href="https://github.com/larrythemobster/underrail-balance-editor/releases/tag/v0.43-preview">Release notes</a>
 </p>
 
-<p align="center"><sub>0.40 development preview (local); published ZIP: 0.39 preview · Windows x64 · Underrail 1.3.1.2</sub></p>
+<p align="center"><sub>0.43 preview · Windows x64 · Underrail 1.3.1.2</sub></p>
 
 <p align="center">
   <img src="docs/editor-preview.png" width="900" alt="Character Progression page with original point values and individual Customize and Reset controls">
@@ -27,6 +27,7 @@ Built for players who like DOMINATING's fights but would rather spend less time 
 - Raise enhancement slot limits to 5, allow extra sight and reloader combinations, and install attachments on weapons you already own.
 - Adjust item weight, trade value, armor protection, and recipe requirements or quantities.
 - Change prices, restock timing, cash, and purchase limits for individual merchants. Adjust selected loot stacks in newly generated containers.
+- Set how strictly each map is policed on the Zone Management page, and set a minimum chance for random encounters.
 
 The editor shows original values beside the settings you can change. Reset individual settings or export a preset to reuse later.
 
