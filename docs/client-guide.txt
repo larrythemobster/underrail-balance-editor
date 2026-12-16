@@ -221,6 +221,16 @@ Taser & gameplay
   campaign. Uses native generation and respects difficulty, DLC, available
   entrances and prerequisites. Does not guarantee every possible dungeon,
   mutually exclusive quest, or random event. Existing campaigns are unchanged.
+  Random encounter minimum chance: each random encounter rolls at this
+  chance or its own, whichever is higher. Most encounters start at 2%.
+  100% makes every eligible roll succeed; 0% keeps the original chances.
+  Encounters the game has switched off, such as ones waiting on a quest
+  stage, stay off. The game still rolls only when you enter a zone after
+  its 2-hour in-game cooldown, and spawns at most one encounter per map
+  area. Unique encounters still happen once per playthrough.
+  Fixed-location encounters roll only on your first visit to a zone, so
+  zones you have already visited will not get them. Works in existing
+  campaigns after a restart.
   Disable ordinary timed enemy respawns: set to 1 to suppress ordinary
   timed character respawns when returning to areas. Globally tracked
   characters and other scripted spawns are not disabled. Turning this

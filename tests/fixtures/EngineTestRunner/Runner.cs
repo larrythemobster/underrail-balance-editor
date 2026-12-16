@@ -229,6 +229,9 @@ namespace UnderrailBalance.Testing
             if (command == "combined-feats") return CombinedFeats();
             if (command == "bullet-time") return BulletTimeCheck();
             if (command == "world-fragments") return WorldFragments();
+            if (command == "random-encounters") return RandomEncounters();
+            if (command.StartsWith("random-encounter-roll", StringComparison.Ordinal)) return RandomEncounterRoll(command);
+            if (command.StartsWith("random-encounter-scan-", StringComparison.Ordinal)) return RandomEncounterScan(command);
             if (command == "client-feedback") return ClientFeedback();
             if (command == "attribute-enhancements") return AttributeEnhancements();
             if (command == "attachment-regression") return AttachmentRegression();

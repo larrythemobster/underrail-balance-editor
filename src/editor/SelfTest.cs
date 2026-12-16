@@ -144,7 +144,8 @@ internal static class SelfTest
                     ["enemyPenetration9Percent"]=10,
                     ["enemyPenetration44Percent"]=20,
                     ["enemyPenetration86Percent"]=25,
-                    ["enemyPenetration127Percent"]=30
+                    ["enemyPenetration127Percent"]=30,
+                    ["randomEncounterMinimumChancePercent"]=100
                 };
                 foreach(var entry in newGameplayControls) form.TestControl("gameplay","",entry.Key,entry.Value);
                 var newGameplayValues=ProfileCodec.Decode(attachmentPanel,form.TestCollect()[attachmentPanel.FileName]);

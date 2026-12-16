@@ -57,7 +57,8 @@ namespace UnderrailBalance.Plugin
             new ProgressionSettings.Rule("taserDamagePercent","Taser damage multiplier",100,0,1000,"Percent of native electrical damage; retains component quality scaling."),
             new ProgressionSettings.Rule("taserEnergyPercent","Taser energy cost multiplier",100,0,1000,"Percent of native battery charge consumption; retains component quality scaling."),
             new ProgressionSettings.Rule("disableTimedRespawns","Disable ordinary timed enemy respawns",0,0,1,"1 prevents ordinary timed character respawns on area reload. Globally tracked characters and scripted spawns remain. Re-enabling can allow pending timers to expire."),
-            new ProgressionSettings.Rule("expandedWorldContent","More random dungeons and side quests",0,0,1,"New campaign only. Enables more compatible random dungeon/quest fragments; native difficulty, DLC, entrance availability and prerequisites still apply. 0 = original, 1 = expanded. Does not unlock mutually exclusive story choices or random events.")
+            new ProgressionSettings.Rule("expandedWorldContent","More random dungeons and side quests",0,0,1,"New campaign only. Enables more compatible random dungeon/quest fragments; native difficulty, DLC, entrance availability and prerequisites still apply. 0 = original, 1 = expanded. Does not unlock mutually exclusive story choices or random events."),
+            new ProgressionSettings.Rule("randomEncounterMinimumChancePercent","Random encounter minimum chance",0,0,100,"Each encounter rolls at this chance or its own, whichever is higher. 100 = always, 0 = original. Encounters switched off by quests stay off; zone cooldowns still apply.")
         };
         internal static Dictionary<string,int> Read(Stream stream)=>ReadFor(stream,null);
         // The editor validates the entire document. Each runtime plugin validates
