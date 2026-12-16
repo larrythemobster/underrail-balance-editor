@@ -15,8 +15,9 @@ namespace UnderrailBalance.Plugin
     public sealed class ItemValuePlugin : BasePlugin
     {
         private static Dictionary<string,double> rules;
-        private static MethodInfo nativeStack,nativeSingle,tooltip,basket,condition,definition,provider,stacks,baseValue,noCondition;
+        private static MethodInfo nativeStack,nativeSingle,tooltip,basket,condition,definition,provider,stacks,baseValue,noCondition,valueProvider,componentBase,componentValue;
         private static ItemTradeEligibility eligibility;
+        private static Type componentInstance;
         private static readonly ConcurrentDictionary<Type,FieldInfo> paths=new ConcurrentDictionary<Type,FieldInfo>();
         private static readonly string Library="TimelapseVertigo.Rules.Items.LibraryItemDefinitionProvider`1";
         public override void Load()
@@ -37,6 +38,13 @@ namespace UnderrailBalance.Plugin
                 stacks=Map(module,0x060000BD,"8454a5567f378fefcb0f0f34396748fc2a28302619cd8a65b2e8d67f61f258ea","coh","agg",typeof(int));
                 baseValue=Map(module,0x060089EE,"8e6fec61a22fee33010798836ba88128e30768dda9be70e13f02716f542a03a5","bk3","bf",typeof(double?));
                 noCondition=Map(module,0x060089F5,"f073a0617b639a64c27563675ee5ad48fa0c6a2277d0ddf5242c527a00c8749f","bk3","a9",typeof(bool));
+                valueProvider=Map(module,0x060089F0,"a6a3d33598cd44261da8149872f0bd406f37878e8d099c1d7b9ed36264b96b11","bk3","a6",module.Assembly.GetType("d76",true));
+                componentBase=Map(module,0x06008AC5,"49083b1f25d652eea46a0d8ccc00967404e35fd22021439bb769400acb53f771","a1k","k",typeof(int));
+                componentValue=Map(module,0x06008ACB,"4eec0e89b6f3a57b2a53f1ed9e1790da2a4d1facd0d59ec3c710477bea83a041","a1k","tj",typeof(int));
+                componentInstance=module.Assembly.GetType("fv",true);
+                if(valueProvider.IsStatic||valueProvider.GetParameters().Length!=0||componentBase.IsStatic||componentBase.GetParameters().Length!=0||
+                    componentValue.IsStatic||componentValue.GetParameters().Length!=1||componentValue.GetParameters()[0].ParameterType!=nativeSingle.DeclaringType)
+                    throw new InvalidDataException("Unexpected calculated component value mapping.");
                 eligibility=new ItemTradeEligibility(module);
                 tooltip=Map(module,0x0600BEF9,"d12d14d47ebe8851499aace406bcb4dc8f94d8e723e884ce3ec81924e704e61a","cq4","a",typeof(void));
                 basket=Map(module,0x06008890,"1bafd1b1ee20eb0558821346fc6a22c1bd0c00fed9019e77eb5a719bea148d57","e7a","a",typeof(int));
@@ -92,7 +100,17 @@ namespace UnderrailBalance.Plugin
             var key=(string)field.GetValue(source);
             if(key==null||!rules.TryGetValue(key,out double price))return false;
             var def=definition.Invoke(item,null);
-            if(!eligibility.Editable(def)||baseValue.Invoke(def,null)==null)return false;
+            if(!eligibility.Editable(def))return false;
+            // Components with native computed prices have a zero-quality base
+            // plus a quality-dependent contribution. Replace only that base.
+            if(baseValue.Invoke(def,null)==null&&componentInstance.IsInstanceOfType(item)&&
+                componentBase.DeclaringType.IsInstanceOfType(def)&&valueProvider.Invoke(def,null)==null)
+            {
+                double native=(int)componentValue.Invoke(def,new[]{item});
+                price+=native-(int)componentBase.Invoke(def,null);
+            }
+            // Other calculated values use the configured absolute trade base.
+            price=Math.Max(0,price);
             if(!(bool)noCondition.Invoke(def,null))price=Math.Max(1,price*(double)condition.Invoke(item,null));
             value=(int)Math.Min(int.MaxValue,price);
             return true;

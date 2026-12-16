@@ -116,8 +116,10 @@ Armor
   or zero sample stat cannot be given a target.
 
 Items
-  Search other individual items and adjust weight and eligible base
-  trade values.
+  Search individual items and adjust weight and base
+  trade values, including crafting components and dynamically priced items.
+  Component prices set the zero-quality base; native quality bonuses and
+  merchant modifiers still apply. Game-protected prices remain unchanged.
 
 Crafting
   Change supported recipe ingredient quantities, crafting skill

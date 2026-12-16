@@ -171,6 +171,16 @@ internal static class Program
                     form.TestControl(items.Id,priced.key,priced.PriceKey,250);
                     if(ProfileCodec.Decode(items,form.TestCollect()[items.FileName])[("",priced.PriceKey)]!="250")throw new InvalidDataException("Item value did not serialize.");
                     form.TestControl(items.Id,priced.key,priced.PriceKey,null);
+                    var dynamicItems=ItemReferences.Items.Where(i=>i.tradeEditable&&!i.baseValue.HasValue).ToArray();
+                    if(dynamicItems.Length==0||dynamicItems.Any(i=>!i.PriceEditable))throw new InvalidDataException("Calculated value controls missing.");
+                    foreach(var calculated in dynamicItems.GroupBy(i=>i.group).Select(g=>g.First()).Concat(dynamicItems.Where(i=>i.key.EndsWith("rapidreloader",StringComparison.OrdinalIgnoreCase)||i.key.EndsWith("pneumaticreloader",StringComparison.OrdinalIgnoreCase))).Distinct())
+                    {
+                        form.TestControl(items.Id,calculated.key,calculated.PriceKey,251);
+                        if(ProfileCodec.Decode(items,form.TestCollect()[items.FileName])[("",calculated.PriceKey)]!="251")throw new InvalidDataException("Calculated item value did not serialize: "+calculated.key);
+                        form.TestControl(items.Id,calculated.key,calculated.PriceKey,null);
+                        var calculatedReset=form.TestCollect()[items.FileName];
+                        if(calculatedReset!=null&&ProfileCodec.Decode(items,calculatedReset).ContainsKey(("",calculated.PriceKey)))throw new InvalidDataException("Calculated item value did not reset: "+calculated.key);
+                    }
                     foreach(string group in UnderrailBalance.Plugin.ItemSettings.GeneratedArmorGroups)
                     foreach(string property in UnderrailBalance.Plugin.ItemSettings.GeneratedArmorProperties)
                     {
@@ -208,7 +218,7 @@ internal static class Program
                         if(restored!=null&&ProfileCodec.Decode(items,restored).ContainsKey(("",key)))throw new InvalidDataException("Armor control reset failed.");
                     }
                     File.AppendAllText(args[2]+".counts","Native armor definitions: "+ItemReferences.Items.Count(i=>i.armor!=null)+"; controls: "+armor.Length+Environment.NewLine);
-                    File.AppendAllText(args[2]+".counts","Native item definitions: "+ItemReferences.Items.Length+"; explicit base values: "+ItemReferences.Items.Count(i=>i.PriceEditable)+Environment.NewLine);
+                    File.AppendAllText(args[2]+".counts","Native item definitions: "+ItemReferences.Items.Length+"; editable trade values: "+ItemReferences.Items.Count(i=>i.PriceEditable)+Environment.NewLine);
                 }
                 if(PsiReferences.Abilities.Length>0)
                 {

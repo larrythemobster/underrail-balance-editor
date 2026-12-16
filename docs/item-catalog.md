@@ -6,7 +6,7 @@ The mod builds a local item list automatically on its first launch. Close the ga
 
 The isolated install returned 954 definitions across 12 groups, skipped 3, and reported no errors. Each accepted row exposed a native library provider path matching the asset path, with no collisions. Forty-nine lacked a technical ID. Use the serialized library provider path to identify predefined items rather than their display name or technical ID. Crafted and independently stored items do not use this key and must not inherit these rules by accident.
 
-Eligible base trade values are editable (see below). Maximum stack size, durability and energy capacity are reference only. Supported predefined armor resistance, threshold and penalty are editable; see [armor properties](armor.md). Some items compute their value instead of storing a fixed base value. The isolated install had 764 definitions with explicit base values. Crafted items and mounted vehicle weight are not changed by these rules.
+Eligible base trade values are editable (see below). Maximum stack size, durability and energy capacity are reference only. Supported predefined armor resistance, threshold and penalty are editable; see [armor properties](armor.md). Items with calculated values are also editable. For ordinary crafting components, the configured price replaces the zero-quality base and retains the native quality contribution; other calculated items use the configured absolute trade base. The isolated install had 764 definitions with explicit base values; the expanded editor exposes 953 eligible trade values overall (190 additional items). Crafted items and mounted vehicle weight are not changed by these rules.
 
 ## Exact-build reads
 

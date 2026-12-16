@@ -100,6 +100,7 @@ internal sealed partial class EditorForm
             Text(item.Category,28);
             Add(DirectRow(spec,item.WeightField),86);
             if(item.PriceEditable)Add(DirectRow(spec,item.PriceField),86);
+            else if(!item.tradeEditable)Text("Trade value is protected by the game.",30);
             var armor=item.ArmorFields().ToArray();
             if(armor.Length>0){Text("Armor combat stats",38,true);foreach(var field in armor)Add(DirectRow(spec,field),86);}
             Text("Original game statistics",38,true);

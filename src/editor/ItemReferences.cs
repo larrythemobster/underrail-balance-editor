@@ -26,9 +26,9 @@ internal sealed record ItemReference(string key,string group,string name,double 
         "devices"=>"Devices", "expendables"=>"Supplies", "grenades"=>"Grenades", "luxury"=>"Valuables",
         "traps"=>"Traps", "vehicleparts"=>"Vehicle parts", "weapons"=>"Weapons", _=>"Other items"
     };
-    internal bool PriceEditable=>tradeEditable&&baseValue.HasValue&&baseValue.Value>=0&&baseValue.Value<=ItemSettings.MaximumPrice;
+    internal bool PriceEditable=>tradeEditable&&(baseValue??value)>=0&&(baseValue??value)<=ItemSettings.MaximumPrice;
     internal string PriceKey=>"item."+key+ItemSettings.PriceSuffix;
-    internal DirectField PriceField=>new(new Field(PriceKey,"Base item value",0,ItemSettings.MaximumPrice,"Changes the value used in trade. Condition and merchant modifiers still apply."),(int)Math.Round(baseValue??value),(baseValue??value).ToString("0.##",CultureInfo.CurrentCulture),"");
+    internal DirectField PriceField=>new(new Field(PriceKey,"Base item value",0,ItemSettings.MaximumPrice,baseValue.HasValue?"Changes the value used in trade. Condition and merchant modifiers still apply.":group=="components"?"Base trade value at zero quality. Native component quality bonuses and merchant modifiers still apply.":"Replaces the calculated base trade value. Condition and merchant modifiers still apply."),(int)Math.Round(baseValue??value),(baseValue??value).ToString("0.##",CultureInfo.CurrentCulture),"");
     internal string WeightKey => "item."+key+ItemSettings.WeightSuffix;
     internal DirectField WeightField => new(new Field(WeightKey,"Weight per item",0,ItemSettings.MaximumWeight,
         "Changes the weight you carry and the weight shown on the item."),

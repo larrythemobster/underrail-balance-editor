@@ -35,10 +35,19 @@ namespace UnderrailBalance.Testing
                 new {name="fixed",path="Consumables\\Food\\JonSSpecial",count=1,damaged=false},
                 new {name="control",path="Ammo\\Caliber_762_Std",count=8,damaged=false},
                 new {name="currency",path="Currency\\StygianCoin",count=37,damaged=false},
+                new {name="rapid",path="Components\\Weapons\\RapidReloader",count=2,damaged=false},
+                new {name="pneumatic",path="Components\\Weapons\\PneumaticReloader",count=1,damaged=false},
+                new {name="frame0",path="Components\\Weapons\\PistolFrame1",count=1,damaged=false},
+                new {name="frame40",path="Components\\Weapons\\PistolFrame1",count=1,damaged=false},
+                new {name="frame100",path="Components\\Weapons\\PistolFrame1",count=1,damaged=false},
+                new {name="calculated",path="Weapons\\XAL-001",count=1,damaged=false},
+                new {name="zeroBase",path="Grenades\\PsimorphicBiocideGrenade",count=1,damaged=false},
                 new {name="crafted",path="",count=1,damaged=false}})
             {
                 var item=spec.path.Length==0?MakeWeapon("ezh","PistolFrame1","5",false,40):create.Invoke(null,new object[]{spec.path});
                 if(item==null)throw new InvalidOperationException("Missing test item "+spec.name);
+                if(spec.name.StartsWith("frame",StringComparison.Ordinal))
+                    T("fv").GetProperty("QualityLevel").SetValue(item,int.Parse(spec.name.Substring(5)),null);
                 stacks.SetValue(item,spec.count,null);
                 if(spec.damaged)itemType.GetProperty("Durability").SetValue(item,(double)(int)itemType.GetProperty("MaxDurability").GetValue(item,null)/2,null);
                 var def=definition.GetValue(item,null);
