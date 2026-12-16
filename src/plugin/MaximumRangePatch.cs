@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq.Expressions;
 using System.Reflection;
 using System.Reflection.Emit;
 using HarmonyLib;
@@ -20,6 +21,11 @@ namespace UnderrailBalance.Plugin
         }
         private static readonly Dictionary<MethodBase,Site> Sites=new Dictionary<MethodBase,Site>();
         private static MethodInfo maximum,optimal;
+        private static MethodInfo precision;
+        private static Type rapid,point;
+        private static Func<object,object> weaponDefinition;
+        private static Func<object,object,double,double> nativePrecision;
+        private static readonly MethodInfo AdjustPrecision=typeof(MaximumRangePatch).GetMethod(nameof(Precision),BindingFlags.Static|BindingFlags.NonPublic);
         private static readonly MethodInfo ReplaceMaximum=typeof(FirearmExtraPatch).GetMethod("MaximumRange",BindingFlags.Static|BindingFlags.NonPublic);
         private static readonly MethodInfo ReplaceOptimal=typeof(FirearmExtraPatch).GetMethod("OptimalRange",BindingFlags.Static|BindingFlags.NonPublic);
         private static readonly MethodInfo Transpiler=typeof(MaximumRangePatch).GetMethod("Rewrite",BindingFlags.Static|BindingFlags.NonPublic);
@@ -89,8 +95,12 @@ namespace UnderrailBalance.Plugin
             Add(0x060083f0,"0d8a88bcae5b775cf0df45222666b04135f684915e4676c7582d8b20d9df57af","d54","a",1,0,0);
             Add(0x060083fd,"c920231dad9e8a99699a4fbc5ac0cf79f699188f0b4acfbfdacdb475fea28e4c","enc","fr",3,0,0);
             Add(0x06009d28,"5d717be9650693a53cb13181a9dd04fe34e09b24963cd974eefe9d9a3dc812b8","euf","a",1,0,0);
-            Add(0x0600b0fd,"b2d9199be947f270665f1c9b0c0a5e812c39b30bfcfc14dec8ca7480949c24ee","uw","l9",1,0,0);
-            Add(0x0600b111,"602230d1f007c41ee28cb1d724076bc3ffa060e2ea4a690ce0e4089d8cf67d91","d5j","l9",1,0,0);
+            // A direct x86 Harmony detour of either double-return instance method
+            // shifts the invocation arguments. Keep virtual dispatch in managed code.
+            BindPrecision(module);
+            Add(0x06007423,"a01c529b54df15db5b88af4cb72a520574ff4009c73ba494b853dea5840b744d","awq","a",0,0,0);
+            Add(0x06007424,"b467f24a38e31e08ff88be2d17018dddda53458da216bc5db16a34266608ebd1","awq","a",0,0,0);
+            Add(0x06008332,"37960134c2e6cfbd3e9b8f7ce912561c55ec8b49c62acc8d8dffd1bebdefcc6e","nt","fr",0,0,0);
             Add(0x0600b200,"0d8a88bcae5b775cf0df45222666b04135f684915e4676c7582d8b20d9df57af","c91","a",1,0,0);
             Add(0x0600b26a,"3f77b609166a342d9d49f907b8fb6cd676a32ee71b36ab82ebbecfc0f2d56021","d9w","f0",1,0,0);
             Add(0x0600b3a3,"a3b9e77a4cd7d44e96ecc5b05f9636f8e7cd4f8b0ec030dd0438c036f7f7d4ec","dhh","f0",1,0,0);
@@ -106,14 +116,65 @@ namespace UnderrailBalance.Plugin
             }
         }
 
+        private static void BindPrecision(Module module)
+        {
+            precision=(MethodInfo)SteamBuild.Verify(module,0x060082ED,"b215a85bc1370c7d1d5305895fb00d3a764963c310a61a7d71ee5a894ca680d8");
+            var context=module.Assembly.GetType("cnm",true);
+            Type Attack(int token,string hash,string name)
+            {
+                var method=(MethodInfo)SteamBuild.Verify(module,token,hash);
+                if(method.DeclaringType.FullName!=name||method.GetBaseDefinition()!=precision)
+                    throw new InvalidDataException("Unexpected precision override: "+name);
+                return method.DeclaringType;
+            }
+            rapid=Attack(0x0600b0fd,"b2d9199be947f270665f1c9b0c0a5e812c39b30bfcfc14dec8ca7480949c24ee","uw");
+            point=Attack(0x0600b111,"602230d1f007c41ee28cb1d724076bc3ffa060e2ea4a690ce0e4089d8cf67d91","d5j");
+            var action=Expression.Parameter(typeof(object));
+            var invocation=Expression.Parameter(typeof(object));
+            var distance=Expression.Parameter(typeof(double));
+            var typed=Expression.Convert(invocation,context);
+            var resolve=Expression.Call(typed,context.GetMethod("b8",Type.EmptyTypes));
+            var actor=Expression.Variable(resolve.Type);
+            var weapon=Expression.Call(Expression.Property(actor,"Offense"),"u",Type.EmptyTypes);
+            var definition=Expression.Property(weapon,"TypedDefinition");
+            var lookup=Expression.Block(new[]{actor},Expression.Assign(actor,resolve),
+                Expression.Condition(Expression.ReferenceEqual(actor,Expression.Constant(null,actor.Type)),
+                    Expression.Constant(null,definition.Type),definition));
+            weaponDefinition=Expression.Lambda<Func<object,object>>(lookup,invocation).Compile();
+            var call=Expression.Call(Expression.Convert(action,precision.DeclaringType),precision,typed,distance);
+            nativePrecision=Expression.Lambda<Func<object,object,double,double>>(call,action,invocation,distance).Compile();
+        }
+
+        private static double Precision(object action,object invocation,double distance)
+        {
+            // Both penalties scale only the distance beyond two tiles. Preserve
+            // native clamping, Point Shot specialization and every other attack.
+            if(distance>2&&invocation!=null&&(action.GetType()==rapid||action.GetType()==point))
+            {
+                var definition=weaponDefinition(invocation);
+                var rule=PistolReadPatch.RuleFor(definition);
+                if(rule!=null)
+                {
+                    float raw=(float)maximum.Invoke(definition,null);
+                    float effective=rule.MaximumRangeValue(raw);
+                    if(raw!=effective)distance=2+(distance-2)*Math.Max(1f,raw)/Math.Max(1f,effective);
+                }
+            }
+            return nativePrecision(action,invocation,distance);
+        }
+
         private static IEnumerable<CodeInstruction> Rewrite(IEnumerable<CodeInstruction> instructions,MethodBase original)
         {
             var site=Sites[original];
             var output=new List<CodeInstruction>();
-            int maxCount=0,optCount=0;
+            int maxCount=0,optCount=0,precisionCount=0;
             foreach(var instruction in instructions)
             {
-                if(instruction.opcode==OpCodes.Callvirt&&Equals(instruction.operand,maximum))
+                if(instruction.opcode==OpCodes.Callvirt&&Equals(instruction.operand,precision))
+                {
+                    precisionCount++;instruction.opcode=OpCodes.Call;instruction.operand=AdjustPrecision;
+                }
+                else if(instruction.opcode==OpCodes.Callvirt&&Equals(instruction.operand,maximum))
                 {
                     if(++maxCount>site.SkipFirst)
                     {instruction.opcode=OpCodes.Call;instruction.operand=ReplaceMaximum;}
@@ -124,7 +185,7 @@ namespace UnderrailBalance.Plugin
                 }
                 output.Add(instruction);
             }
-            if(maxCount!=site.Maximum||optCount!=site.Optimal)
+            if(maxCount!=site.Maximum||optCount!=site.Optimal||(site.Maximum==0&&site.Optimal==0&&precisionCount!=1))
                 throw new InvalidDataException("Maximum range read count mismatch: "+original+" "+maxCount+"/"+optCount);
             return output;
         }

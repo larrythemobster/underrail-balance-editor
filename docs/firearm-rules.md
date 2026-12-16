@@ -266,6 +266,25 @@ sentinels and construction reads in c4r, eg3 and cfm. No stored weapon
 range is mutated. Native vision, line of sight and special attack-specific
 limits remain in force. Matching NPC weapons share the same overrides.
 
+### Rapid Fire and Point Shot (0.42)
+
+On Steam 1.3.1.2 (MVID `36eb253f-6e79-4887-af36-33cd9f957ba4`),
+the x86 detour for the instance signature `double l9(cnm, double)` inserted
+a return buffer before the context argument. With a maximum range configured,
+the native accuracy query could fail at `cnm.b8()` before firing.
+
+Keep both overrides of `bon.l9` native. The seven verified callers use a
+managed adapter that scales only the distance beyond two tiles by the ratio
+of original to edited maximum range. Both denominators retain the native
+one-tile floor. The game still applies the limits and specialization.
+At six tiles, a maximum of 10 gives a Rapid Fire multiplier of 0.736;
+a maximum of 16 gives 0.835. These are multipliers, not final hit chances.
+
+`tests/run-live-stealth.ps1 -Rapid` checks the native combat action in a
+disposable campaign. Use `-Mode vanilla` for the original range, or
+`-Attached` for a crafted pistol and custom AP rules. The repeated shot
+advances the cooldown clock, not the combat turn.
+
 ## Optimal range (0.5.0; original implementation)
 
 The modern profile supports optimalRangePercent from 25 to 300. This scales
