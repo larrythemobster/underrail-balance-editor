@@ -225,6 +225,7 @@ namespace UnderrailBalance.Testing
             if (command == "crafted-check") return CraftedCheck();
             if (command == "weapon-attributes") return WeaponAttributes();
             if (command == "knife-energy-attributes") return KnifeAndEnergyAttributes();
+            if (command == "energy-power") return EnergyPower();
             if (command == "combat-attributes") return CombatAttributes();
             if (command == "combined-feats") return CombinedFeats();
             if (command == "bullet-time") return BulletTimeCheck();

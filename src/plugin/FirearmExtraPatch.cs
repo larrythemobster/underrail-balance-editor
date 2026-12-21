@@ -14,7 +14,7 @@ namespace UnderrailBalance.Plugin
         private static readonly Dictionary<MethodBase, int[]> Sites = new Dictionary<MethodBase, int[]>();
         private static readonly string[] Replacements = { "Chance", "Bonus", "Precision", "CachedChance", "CachedBonus", "OptimalRange", "BurstPrecision", "ExtraBurstRounds", "ReloadCost" };
         internal static void Install(Harmony harmony, MethodInfo[] getters, MethodInfo current, MethodInfo typedDefinition, MethodInfo maxRange,
-            MethodInfo tooltip, MethodInfo melee, MethodInfo ranged, MethodInfo accuracy, MethodInfo normalBurstPrecision, MethodInfo pistolBurstPrecision, MethodInfo normalBurstRounds, MethodInfo pistolBurstRounds, MethodInfo reloadAction, bool enableMaximumRange)
+            MethodInfo tooltip, MethodInfo melee, MethodInfo ranged, MethodInfo accuracy, MethodInfo normalBurstPrecision, MethodInfo pistolBurstPrecision, MethodInfo normalBurstRounds, MethodInfo pistolBurstRounds, MethodInfo reloadAction, MethodInfo combatStats, bool enableMaximumRange)
         {
             chance=getters[0]; bonus=getters[1]; precision=getters[2]; cachedChance=getters[3]; cachedBonus=getters[4]; optimalRange=getters[5]; maximumRange=maxRange; burstPrecision=getters[6]; extraBurstRounds=getters[7]; reloadCost=getters[8];
             currentWeapon=current; definition=typedDefinition;
@@ -27,6 +27,8 @@ namespace UnderrailBalance.Plugin
             Sites.Add(normalBurstRounds,new[]{0,0,0,0,0,0,0,2,0});
             Sites.Add(pistolBurstRounds,new[]{0,0,0,0,0,0,0,2,0});
             Sites.Add(reloadAction,new[]{0,0,0,0,0,0,0,0,4});
+            // Character combat stats window: weapon critical chance and bonus. Its range reads belong to MaximumRangePatch.
+            Sites.Add(combatStats,new[]{0,0,0,1,1,0,0,0,0});
             try
             {
                 foreach(var site in Sites.Keys)
@@ -44,13 +46,14 @@ namespace UnderrailBalance.Plugin
         private static IEnumerable<CodeInstruction> Rewrite(IEnumerable<CodeInstruction> instructions, MethodBase original)
         {
             var getters=new[]{chance,bonus,precision,cachedChance,cachedBonus,optimalRange,burstPrecision,extraBurstRounds,reloadCost};
+            var expected=Sites[original];
             var count=new int[9];
             var output=new List<CodeInstruction>();
             foreach(var instruction in instructions)
             {
                 if(instruction.opcode==OpCodes.Callvirt)
                     for(int i=0;i<getters.Length;i++)
-                        if(Equals(instruction.operand,getters[i]))
+                        if(expected[i]!=0&&Equals(instruction.operand,getters[i]))
                         {
                             count[i]++;
                             instruction.opcode=OpCodes.Call;
@@ -60,7 +63,7 @@ namespace UnderrailBalance.Plugin
                 output.Add(instruction);
             }
             for(int i=0;i<count.Length;i++)
-                if(count[i]!=Sites[original][i]) throw new InvalidDataException("Extra stat call count mismatch: "+original+" "+i+" "+count[i]);
+                if(count[i]!=expected[i]) throw new InvalidDataException("Extra stat call count mismatch: "+original+" "+i+" "+count[i]);
             return output;
         }
         private static double Value(MethodInfo getter,object obj) => (double)getter.Invoke(obj,null);

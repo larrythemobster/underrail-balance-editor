@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.44 preview
+
+- Fix the Combat Stats window showing the game's original damage, critical chance and critical bonus for weapons with custom settings. It now uses the same values as the weapon tooltip and combat. The window still adds your skill damage bonus to the damage range, as in the base game.
+- Add an energy-per-shot multiplier for energy weapons on the Gameplay page, under Battery-powered devices.
+- Add a per-weapon Battery capacity setting for energy weapons on the Firearms page, and a plasma core capacity multiplier on the Gameplay page. Both apply to weapons you already own.
+- Add energy cost settings for the smart module, circular wave amplifier, polarizer and energy converter on energy pistols. They also apply to crafted energy pistols you already own.
+
 ## 0.43 preview
 
 - Add a random encounter minimum chance on the Gameplay page. Most encounters roll at 2%; at 100% every eligible encounter roll succeeds. Encounters keep their own chance when it is higher. Native cooldowns, level and DLC checks and once-per-playthrough limits still apply.

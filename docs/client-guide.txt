@@ -1,4 +1,4 @@
-UNDERRAIL BALANCE EDITOR - 0.43 PREVIEW
+UNDERRAIL BALANCE EDITOR - 0.44 PREVIEW
 =======================================
 
 UPDATING FROM EARLIER PREVIEWS
@@ -207,6 +207,21 @@ Taser & gameplay
   Battery-powered devices: independently scale lantern and night-vision
   battery use, including crafted night-vision goggles. 25% consumes one
   quarter of the original amount. Restart to apply.
+  Energy weapons: energy per shot scales the battery use of all energy
+  weapons, including weapons you already own. 50% doubles the shots per
+  charge. It applies after the attachment energy costs below.
+  Plasma core: weapon battery capacity scales the maximum energy of
+  crafted energy pistols built with a plasma core. It multiplies with the
+  Battery capacity setting of each energy weapon on the Firearms page,
+  which also covers unique energy weapons.
+  Attachment energy costs (Weapon attachments section): the smart
+  module, circular wave amplifier and polarizer each set how much extra
+  energy per shot they add; the energy converter sets how much it saves.
+  These apply to crafted energy pistols you already own. A weapon whose
+  stored cost does not match its parts keeps that stored cost.
+  The tooltip shows the adjusted values; stored item stats are unchanged.
+  Lowering capacity below a weapon's current charge leaves the extra
+  charge until it is used.
   Target mechanical defenses: independent resistance and threshold
   multipliers for player-origin attacks against other characters.
   Ammunition penetration: optional extra in-game mechanical penetration

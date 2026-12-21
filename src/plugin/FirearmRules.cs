@@ -74,14 +74,15 @@ namespace UnderrailBalance.Plugin
             string section = null;
             int? min=null,max=null;
             float? optimalTiles=null,maximumTiles=null;
-            int? damage = null, ap = null, chance = null, bonus = null, precision = null, optimal = null, maximum = null, burstPrecision = null, burstRounds = null, reload = null;
+            int? damage = null, ap = null, chance = null, bonus = null, precision = null, optimal = null, maximum = null, burstPrecision = null, burstRounds = null, reload = null, battery = null;
             Action finish = () =>
             {
                 if (section == null) return;
                 if(min.HasValue&&max.HasValue&&min.Value>max.Value)throw new InvalidDataException("Minimum damage exceeds maximum: "+section);
-                if (!new PistolSettings(damage, ap, chance, bonus, precision, optimal, burstPrecision, burstRounds, reload,min,max,maximumRangePercent:maximum,optimalRangeTiles:optimalTiles,maximumRangeTiles:maximumTiles).Any) throw new InvalidDataException("Empty firearm section: " + section);
+                var parsed = new PistolSettings(damage, ap, chance, bonus, precision, optimal, burstPrecision, burstRounds, reload,min,max,maximumRangePercent:maximum,optimalRangeTiles:optimalTiles,maximumRangeTiles:maximumTiles,batteryCapacityPercent:battery);
+                if (!parsed.Any) throw new InvalidDataException("Empty firearm section: " + section);
                 if (result.sections.ContainsKey(section)) throw new InvalidDataException("Duplicate firearm section: " + section);
-                result.sections.Add(section, new PistolSettings(damage, ap, chance, bonus, precision, optimal, burstPrecision, burstRounds, reload,min,max,maximumRangePercent:maximum,optimalRangeTiles:optimalTiles,maximumRangeTiles:maximumTiles));
+                result.sections.Add(section, parsed);
             };
 
             using (var reader = new StreamReader(stream))
@@ -103,7 +104,7 @@ namespace UnderrailBalance.Plugin
                         section = line.Substring(1, line.Length - 2);
                         if (!allowed.Contains(section) && !NamedSelector.Valid(section) && !(CraftedSelector.Valid(section) && !MeleeRules.IsCrafted(section))) throw new InvalidDataException("Unsupported firearm selector: " + section);
                         optimalTiles=maximumTiles=null;
-                        min=max=damage = ap = chance = bonus = precision = optimal = maximum = burstPrecision = burstRounds = reload = null;
+                        min=max=damage = ap = chance = bonus = precision = optimal = maximum = burstPrecision = burstRounds = reload = battery = null;
                         continue;
                     }
                     int pos = line.IndexOf('=');
@@ -134,6 +135,7 @@ namespace UnderrailBalance.Plugin
                         case "burstPrecision" when !burstPrecision.HasValue && value >= -100 && value <= 100: burstPrecision = value; break;
                         case "extraBurstRounds" when !burstRounds.HasValue && value >= 0 && value <= 10: burstRounds = value; break;
                         case "reloadCostPercent" when !reload.HasValue && value >= 25 && value <= 300: reload = value; break;
+                        case "batteryCapacityPercent" when !battery.HasValue && value >= 25 && value <= 500: battery = value; break;
                         default: throw new InvalidDataException("Unknown, duplicate or out-of-range firearm setting: " + line);
                     }
                 }
@@ -180,6 +182,7 @@ namespace UnderrailBalance.Plugin
 
         internal bool HasExtra { get { foreach (var rule in sections.Values) if (rule.CriticalChance.HasValue || rule.CriticalBonus.HasValue || rule.PrecisionBonus.HasValue || rule.OptimalRangePercent.HasValue || rule.MaximumRangePercent.HasValue || rule.OptimalRangeTiles.HasValue || rule.MaximumRangeTiles.HasValue || rule.BurstPrecision.HasValue || rule.ExtraBurstRounds.HasValue || rule.ReloadCostPercent.HasValue) return true; return false; } }
 
+        internal bool HasBattery { get { foreach(var rule in sections.Values)if(rule.BatteryCapacityPercent.HasValue&&rule.BatteryCapacityPercent.Value!=100)return true;return false; } }
         internal bool HasMaximumRange { get { foreach(var rule in sections.Values)if(rule.MaximumRangeTiles.HasValue || (rule.MaximumRangePercent.HasValue && rule.MaximumRangePercent.Value!=100))return true;return false; } }
         internal bool HasCraftedStats { get { foreach(var rule in sections.Values)if(rule.HasAbsoluteStats)return true;return false; } }
         internal bool HasModels

@@ -137,6 +137,12 @@ internal static class SelfTest
                     ["sightCompatibilityExpanded"]=1,
                     ["deviceLanternEnergyPercent"]=25,
                     ["deviceNightVisionEnergyPercent"]=50,
+                    ["deviceEnergyWeaponPercent"]=50,
+                    ["deviceEnergyCoreCapacityPercent"]=200,
+                    ["attachmentEnergySmartPercent"]=50,
+                    ["attachmentEnergyAmplifierPercent"]=50,
+                    ["attachmentEnergyPolarizerPercent"]=0,
+                    ["attachmentEnergyConverterPercent"]=150,
                     ["enemyMechanicalResistancePercent"]=50,
                     ["enemyMechanicalThresholdPercent"]=75,
                     ["enemyPenetration5Percent"]=5,
@@ -223,6 +229,9 @@ internal static class SelfTest
                 Check(rules[("category:pistol","optimalRangeTiles")]=="12.50"||rules[("category:pistol","optimalRangeTiles")]=="12.5","Fractional effective range UI roundtrip");
                 Check(decimal.Parse(rules[("category:pistol","maximumRangeTiles")],System.Globalization.CultureInfo.InvariantCulture)==20m,"Maximum range UI roundtrip");
                 Check(rules[("category:pistol","damagePercent")]=="125"&&!rules.ContainsKey(("subtype:Pistol_5","damagePercent"))&&rules[("model:Hawker","baseAttackAp")]=="7","Category/model controls and default reset");
+                form.TestControl("firearms","category:energy","batteryCapacityPercent",250);
+                Check(ProfileCodec.Decode(firearms,form.TestCollect()[firearms.FileName])[("category:energy","batteryCapacityPercent")]=="250","Energy battery capacity roundtrip");
+                form.TestControl("firearms","category:energy","batteryCapacityPercent",null);
                 form.TestEdit("economy",0,"value","999");
                 bool rejected=false;try{form.TestCollect();}catch(InvalidDataException){rejected=true;}
                 Check(rejected,"Invalid grid rejected");

@@ -95,7 +95,7 @@ namespace UnderrailBalance.Plugin
                         results.Add(new {
                             path, key, group, name = display, type = def.GetType().Name, id = technicalId.Invoke(def, null), model = visual.Invoke(def, null),
                             weight = weight.GetValue(instance, null), value = value.GetValue(instance, null), baseValue = baseValue.Invoke(def, null), tradeEditable=trade.Editable(def),
-                            armor=armor.Catalog(def), stackLimit = maxStack.Invoke(def, null), durability = !(bool)indestructible.Invoke(def, null) ? maxDurability.GetValue(instance, null) : null, energy = maxEnergy.GetValue(instance, null)
+                            armor=armor.Catalog(def), stackLimit = maxStack.Invoke(def, null), durability = !(bool)indestructible.Invoke(def, null) ? maxDurability.GetValue(instance, null) : null, energy = EnergyWeaponPower.Native(() => maxEnergy.GetValue(instance, null))
                         });
                     }
                     catch (Exception e) { errors.Add(new { path, error = e.GetBaseException().Message }); }

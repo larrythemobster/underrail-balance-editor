@@ -46,6 +46,7 @@ internal sealed record WeaponReference(string name,string id,string visual,strin
         "burstPrecision"=>Percent(burst),
         "extraBurstRounds"=>rounds.ToString(CultureInfo.InvariantCulture)+" rounds",
         "reloadCostPercent"=>Percent(reload),
+        "batteryCapacityPercent"=>battery.HasValue?battery+" energy":"",
         _=>""
     };
     internal int Initial(Field f)=>Math.Clamp(f.Key switch

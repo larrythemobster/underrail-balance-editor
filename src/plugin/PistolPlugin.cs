@@ -5,6 +5,7 @@ using System.Collections;
 using System.Reflection;
 using BepInEx;
 using BepInEx.NET.Common;
+using HarmonyLib;
 
 namespace UnderrailBalance.Plugin
 {
@@ -96,10 +97,12 @@ namespace UnderrailBalance.Plugin
                 var damage1 = Map(module, 0x06009d27, "512e991ba69c5480b4db40da4df4c250de58abb740730e9bea782c271fd19f68", "euf", "a");
                 var damage2 = Map(module, 0x06009d2b, "443c6e14d06abc683f8ea39fd508fc34133acb8704963688d482685c5f834029", "euf", "a");
                 var ap = Map(module, 0x06009cb1, "eba0a4450e4fc07dd013c97560170509b89da1bde7ff52674f3045577686149d", "dcu", "av");
+                var combatStats = Map(module, 0x060026bb, "ce4a9245e138eb4efd4d5d3738790a1184c05d3c1c622adf376cf5de8ebaf6f1", "dm1", "f");
                 PistolReadPatch.Install(HarmonyInstance, build.GetDamage, build.GetAttackAp, subtype,
                     build.GetDamageType, min, max, build.RangeConstructor, build.Mechanical, rules, modelResolver,
                     new PistolReadPatch.Site(tooltip, 5, 1), new PistolReadPatch.Site(damage1, 1, 0),
-                    new PistolReadPatch.Site(damage2, 1, 0), new PistolReadPatch.Site(ap, 0, 1));
+                    new PistolReadPatch.Site(damage2, 1, 0), new PistolReadPatch.Site(ap, 0, 1),
+                    new PistolReadPatch.Site(combatStats, 5, 0));
                 if (modern && profile.HasExtra)
                     FirearmExtraPatch.Install(HarmonyInstance, new[] {
                         Map(module,0x06008980,"0c72e7bc93e426cf463928eb59941b814c3d10152f5994523903be26c03165d7","bke","ai"),
@@ -119,10 +122,22 @@ namespace UnderrailBalance.Plugin
                     Map(module,0x060083f0,"0d8a88bcae5b775cf0df45222666b04135f684915e4676c7582d8b20d9df57af","d54","a"),
                     Map(module,0x0600b201,"18f66ea076cd21bc1902fdd24f96830028df100d2a8f428d463c58b158cb2203","c91","c"),
                     Map(module,0x060083f2,"65bd16017bd38e74a14d6f217ad3376d025faedb25643dfc94335c8a76e8ca85","d54","a"),
-                    Map(module,0x0600bcac,"b9ad7600b2d3ca39129d1e539fd62eb38cf026d5e86b3354b65af7c891f15713","a6u","cl"),profile.HasMaximumRange);
+                    Map(module,0x0600bcac,"b9ad7600b2d3ca39129d1e539fd62eb38cf026d5e86b3354b65af7c891f15713","a6u","cl"),
+                    combatStats,profile.HasMaximumRange);
+                if (modern && profile.HasBattery)
+                    HarmonyInstance.Patch(EnergyWeaponPower.Bind(module), postfix: new HarmonyMethod(typeof(PistolPlugin).GetMethod(nameof(WeaponCapacity), BindingFlags.NonPublic | BindingFlags.Static)));
                 Log.LogInfo("Weapon read patch installed. Configured subtypes: " + rules.Count + "; model rules: " + (modelResolver != null));
             }
             catch (Exception error) { PistolReadPatch.Uninstall(HarmonyInstance); Log.LogError("Pistol read patch not enabled: " + error); }
+        }
+
+        // Read-time maximum energy; the stored charge and definition stay native.
+        private static void WeaponCapacity(object __instance, ref int __result)
+        {
+            if (__result <= 0) return;
+            var weapon = EnergyWeaponPower.EnergyDefinition(__instance);
+            var percent = weapon == null ? null : PistolReadPatch.RuleFor(weapon)?.BatteryCapacityPercent;
+            if (percent.HasValue) __result = PistolReadPatch.Scale(__result, percent.Value);
         }
 
         private static MethodInfo Map(Module module, int token, string hash, string type, string name)

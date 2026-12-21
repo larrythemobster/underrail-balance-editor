@@ -54,7 +54,7 @@ internal static class Friendly
     {
         "damageMin"=>"Minimum damage","damageMax"=>"Maximum damage","damagePercent"=>"Damage multiplier (keeps quality scaling)","baseAttackAp"=>"Base action points per attack","criticalChance"=>"Critical hit chance","criticalDamageBonus"=>"Critical hit damage bonus",
         "precisionBonus"=>"Weapon accuracy bonus","optimalRangeTiles"=>"Effective shooting range","maximumRangeTiles"=>"Maximum shooting range","optimalRangePercent"=>"Legacy effective range (%)","maximumRangePercent"=>"Legacy maximum range (%)","burstPrecision"=>"Burst fire accuracy bonus",
-        "extraBurstRounds"=>"Additional rounds per burst","reloadCostPercent"=>"Reload action point cost",
+        "extraBurstRounds"=>"Additional rounds per burst","reloadCostPercent"=>"Reload action point cost","batteryCapacityPercent"=>"Battery capacity",
         "buyPricePercent"=>"Prices you pay","sellPricePercent"=>"Money you receive","restockIntervalPercent"=>"Time between restocks",
         "merchantCurrencyPercent"=>"Merchant cash reserves","merchantDemandPercent"=>"Items merchants will buy",
         "currencyPercent"=>"Money found in containers","ammoPercent"=>"Ammunition found in containers","consumablePercent"=>"Medical supplies and food",
@@ -62,7 +62,7 @@ internal static class Friendly
         "ripperDexterity"=>"Ripper — Dexterity requirement","ripperWill"=>"Ripper — Will requirement","ripperSkill"=>"Ripper — Melee or Throwing requirement",
         "shieldArmStrength"=>"Shield Arm — Strength requirement","expertiseDamageCap"=>"Expertise — maximum bonus damage",_=>f.Label
     };
-    internal static bool Multiplier(Field f)=>new[]{"damagePercent","optimalRangePercent","maximumRangePercent","reloadCostPercent","buyPricePercent","sellPricePercent","restockIntervalPercent","merchantCurrencyPercent","merchantDemandPercent","currencyPercent","ammoPercent","consumablePercent","skillRequirementPercent","firearmQualityEffectPercent","consumableMaterialPercent"}.Contains(f.Key);
+    internal static bool Multiplier(Field f)=>new[]{"damagePercent","optimalRangePercent","maximumRangePercent","reloadCostPercent","batteryCapacityPercent","buyPricePercent","sellPricePercent","restockIntervalPercent","merchantCurrencyPercent","merchantDemandPercent","currencyPercent","ammoPercent","consumablePercent","skillRequirementPercent","firearmQualityEffectPercent","consumableMaterialPercent"}.Contains(f.Key);
     internal static int Suggested(Field f)=>Multiplier(f)?100:f.Key switch{"optimalRangeTiles"=>10,"maximumRangeTiles"=>15,"baseAttackAp"=>12,"criticalChance"=>10,"criticalDamageBonus"=>100,"ripperDexterity"=>10,"ripperWill"=>5,"ripperSkill"=>50,"shieldArmStrength"=>8,"expertiseDamageCap"=>20,_=>0};
     internal static string Unit(Field f)=>f.Key is "optimalRangeTiles" or "maximumRangeTiles"?"tiles":Multiplier(f)||new[]{"criticalChance","criticalDamageBonus","precisionBonus","burstPrecision"}.Contains(f.Key)?"%":f.Key=="baseAttackAp"?"AP":f.Key=="extraBurstRounds"?"rounds":f.Key is "expertiseDamageCap" or "damageMin" or "damageMax"?"damage":"points";
     internal static string Explain(Field f)=>f.Key switch
@@ -79,6 +79,7 @@ internal static class Friendly
         "burstPrecision"=>"Reduces or increases the accuracy penalty during burst fire. Applies only to supported burst attacks.",
         "extraBurstRounds"=>"Sets the weapon's extra rounds in a burst, not the total number of shots. Does not unlock burst fire or grant feats.",
         "reloadCostPercent"=>"Scales the AP cost to reload. 100% is unchanged.",
+        "batteryCapacityPercent"=>"Scales the weapon's maximum energy, including weapons you already own. 200% doubles the shots per full charge. Combines with the plasma core setting on the Gameplay page.",
         "buyPricePercent"=>"Makes merchant goods cheaper or more expensive for you. 75% means you pay 25% less. Mercantile bonuses still apply.",
         "sellPricePercent"=>"Changes the value merchants offer for your items. 125% means you receive 25% more. Currency face values stay unchanged.",
         "restockIntervalPercent"=>"Scales the time until future restocks. Existing timers are unchanged.",

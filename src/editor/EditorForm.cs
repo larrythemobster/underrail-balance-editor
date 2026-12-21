@@ -50,7 +50,7 @@ internal sealed partial class EditorForm : Form
         foreach(var weapon in Catalog.Panels.Where(p=>p.Sectioned))selections[weapon]=weapon.Selectors[0];
         side.RowStyles.Add(new RowStyle(SizeType.Percent,100));side.RowStyles.Add(new RowStyle(SizeType.Absolute,48));side.RowStyles.Add(new RowStyle(SizeType.Absolute,30));
         side.Controls.Add(summary,0,12);
-        side.Controls.Add(new Label{Text="Balance editor | 0.43 preview",ForeColor=Color.FromArgb(165,183,193),Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft},0,13);
+        side.Controls.Add(new Label{Text="Balance editor | 0.44 preview",ForeColor=Color.FromArgb(165,183,193),Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft},0,13);
         var main=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=1,RowCount=4,Padding=new Padding(22,14,22,12),Margin=new Padding(0)};
         main.RowStyles.Add(new RowStyle(SizeType.Absolute,82));main.RowStyles.Add(new RowStyle(SizeType.Absolute,36));main.RowStyles.Add(new RowStyle(SizeType.Percent,100));main.RowStyles.Add(new RowStyle(SizeType.Absolute,76));
         var toolbar=new FlowLayoutPanel{Dock=DockStyle.Fill,WrapContents=true,AutoScroll=true,Margin=new Padding(0)};
@@ -445,6 +445,7 @@ internal sealed partial class EditorForm : Form
         if(spec.Id=="firearms" && (f.Key is "optimalRangePercent" or "maximumRangePercent"))return false;
         if(spec.Id=="firearms" && (f.Key is "optimalRangeTiles" or "maximumRangeTiles"))return true;
         var group=section.StartsWith("category:")?section:Friendly.Group(section);
+        if(f.Key=="batteryCapacityPercent")return group=="category:energy";
         if(group is "category:pistol" or "category:smg" or "category:assaultRifle" or "category:sniper")return true;
         if(group is "category:crossbow" or "category:energy" or "category:shotgun")
             return f.Key is "criticalChance" or "criticalDamageBonus" or "precisionBonus" or "optimalRangePercent" or "reloadCostPercent" ||
@@ -452,7 +453,7 @@ internal sealed partial class EditorForm : Form
                 f.Key is "burstPrecision" or "extraBurstRounds";
         return false;
     }
-    private static bool Basic(Field f)=>f.Key is "damageMin" or "damageMax" or "damagePercent" or "baseAttackAp" or "criticalChance" or "criticalDamageBonus" or "reloadCostPercent" or "optimalRangePercent" or "maximumRangePercent" or "optimalRangeTiles" or "maximumRangeTiles";
+    private static bool Basic(Field f)=>f.Key is "damageMin" or "damageMax" or "damagePercent" or "baseAttackAp" or "criticalChance" or "criticalDamageBonus" or "reloadCostPercent" or "optimalRangePercent" or "maximumRangePercent" or "optimalRangeTiles" or "maximumRangeTiles" or "batteryCapacityPercent";
     private Control SettingCard(PanelSpec spec,string section,Field f,DirectField direct=null)
     {
         var card=new TableLayoutPanel{Dock=DockStyle.Fill,BackColor=Color.White,ColumnCount=2,RowCount=1,Padding=new Padding(13,9,12,9),Margin=new Padding(0,0,0,9)};
